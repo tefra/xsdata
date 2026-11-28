@@ -1,6 +1,6 @@
 from dataclasses import dataclass, field, make_dataclass
 from decimal import Decimal
-from typing import NewType
+from typing import ForwardRef, NewType
 
 import pytest
 
@@ -27,6 +27,8 @@ class Child:
 
 
 AliasedChild = NewType("AliasedChild", Child)
+MaybeLabel = NewType("MaybeLabel", str | None)
+Weight = NewType("Weight", float)
 
 
 @pytest.mark.parametrize("parser", [XmlParser, JsonParser])
@@ -146,3 +148,118 @@ def test_existing_scalar_annotations_keep_their_converters(
     result = XmlParser().from_string('<Model value="7"/>', model)
     assert result.value == expected
     assert type(result.value) is annotation
+
+
+@pytest.mark.parametrize("parser", [XmlParser, JsonParser])
+@pytest.mark.parametrize(
+    "annotation,metadata,xml,json,expected",
+    [
+        (
+            Count | MaybeLabel,
+            {"type": "Element"},
+            "<value>7</value>",
+            '{"value": 7}',
+            7,
+        ),
+        (
+            Count | MaybeLabel,
+            {"type": "Element"},
+            "<value>label</value>",
+            '{"value": "label"}',
+            "label",
+        ),
+        (Count | MaybeLabel, {"type": "Element"}, "", "{}", None),
+        (
+            list[Count | MaybeLabel],
+            {"type": "Attribute", "tokens": True},
+            'value="7 label"',
+            '{"value": [7, "label"]}',
+            [7, "label"],
+        ),
+        (
+            list[Count | MaybeLabel],
+            {"type": "Element"},
+            "<value>7</value><value>label</value>",
+            '{"value": [7, "label"]}',
+            [7, "label"],
+        ),
+    ],
+)
+def test_newtype_union_supertypes_are_flattened(
+    parser, annotation, metadata, xml, json, expected
+) -> None:
+    model = make_dataclass(
+        "Model", [("value", annotation, field(default=None, metadata=metadata))]
+    )
+    source = json
+    serializer = JsonSerializer()
+    if parser is XmlParser:
+        source = (
+            f"<Model {xml}/>"
+            if metadata["type"] == "Attribute"
+            else f"<Model>{xml}</Model>"
+        )
+        serializer = XmlSerializer()
+    binding = parser()
+    result = binding.from_string(source, model)
+    assert result.value == expected
+    assert binding.from_string(serializer.render(result), model) == result
+    assert model.__annotations__["value"] is annotation
+
+
+@pytest.mark.parametrize("parser", [XmlParser, JsonParser])
+@pytest.mark.parametrize(
+    "supertype,expected",
+    [("Child", Child(id=3)), (ForwardRef("Child"), Child(id=3))],
+)
+@pytest.mark.parametrize("container", [False, True])
+def test_newtype_forward_reference_supertypes(
+    parser, supertype, expected, container
+) -> None:
+    alias = NewType("ForwardChild", supertype)
+    annotation = list[alias] if container else alias | None
+    model = make_dataclass(
+        "Model",
+        [("value", annotation, field(default=None, metadata={"type": "Element"}))],
+        namespace={"__module__": __name__},
+    )
+    source = (
+        "<Model><value><id>3</id></value></Model>"
+        if parser is XmlParser
+        else '{"value": [{"id": 3}]}'
+        if container
+        else '{"value": {"id": 3}}'
+    )
+    binding = parser()
+    result = binding.from_string(source, model)
+    assert result.value == ([expected] if container else expected)
+    serializer = XmlSerializer() if parser is XmlParser else JsonSerializer()
+    assert binding.from_string(serializer.render(result), model) == result
+    assert alias.__supertype__ is supertype
+    assert model.__annotations__["value"] is annotation
+
+
+def test_newtypes_with_the_same_supertype_cannot_distinguish_compound_choices() -> None:
+    model = make_dataclass(
+        "Model",
+        [
+            (
+                "value",
+                Speed | Weight,
+                field(
+                    default=None,
+                    metadata={
+                        "type": "Elements",
+                        "choices": (
+                            {"name": "speed", "type": Speed},
+                            {"name": "weight", "type": Weight},
+                        ),
+                    },
+                ),
+            )
+        ],
+    )
+    with pytest.raises(
+        XmlContextError, match="Compound field contains ambiguous types"
+    ):
+        XmlParser().context.build(model)

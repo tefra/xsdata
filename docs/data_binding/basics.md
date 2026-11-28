@@ -93,6 +93,10 @@ True
 The underlying type must still be supported for that XML field kind. A nominal alias
 does not make an unsupported container annotation valid.
 
+Aliases with the same supertype cannot be distinguished at runtime. For example, `Speed`
+and `Weight` over `float` both resolve to `float` in a union. Using them as separate
+choices of a compound field raises `Compound field contains ambiguous types`.
+
 ## Parser Config
 
 API: [ParserConfig][xsdata.formats.dataclass.parsers.config.ParserConfig]

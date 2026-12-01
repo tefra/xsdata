@@ -396,7 +396,7 @@ class FloatConverter(Converter):
         if value == -self.INF:
             return "-INF"
 
-        return repr(value).upper().replace("E+", "E")
+        return float.__repr__(value).upper().replace("E+", "E")
 
 
 class BytesConverter(Converter):

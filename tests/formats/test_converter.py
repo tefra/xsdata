@@ -214,6 +214,18 @@ class FloatConverterTests(unittest.TestCase):
         self.assertEqual("NaN", self.converter.serialize(float("nan")))
         self.assertEqual("8.77683E-08", self.converter.serialize(float("8.77683E-8")))
 
+    def test_serialize_float_subclass(self) -> None:
+        class CustomFloat(float):
+            def __repr__(self) -> str:
+                return f"CustomFloat({float.__repr__(self)})"
+
+        self.assertEqual("1.23456", converter.serialize(CustomFloat(1.23456)))
+        self.assertEqual("1E20", converter.serialize(CustomFloat(1e20)))
+        self.assertEqual("8.77683E-08", converter.serialize(CustomFloat(8.77683e-8)))
+        self.assertEqual("INF", converter.serialize(CustomFloat("inf")))
+        self.assertEqual("-INF", converter.serialize(CustomFloat("-inf")))
+        self.assertEqual("NaN", converter.serialize(CustomFloat("nan")))
+
 
 class BytesConverterTests(unittest.TestCase):
     def setUp(self) -> None:

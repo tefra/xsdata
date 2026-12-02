@@ -285,6 +285,19 @@ class ElementNodeTests(FactoryTestCase):
         }
         self.assertEqual(expected, params)
 
+    @mock.patch("xsdata.formats.dataclass.parsers.nodes.element.logger.warning")
+    def test_bind_objects_with_tail_and_wildcard_var(self, mock_warning) -> None:
+        self.node.meta = self.context.build(ExtendedListType)
+
+        params = {}
+        objects = [("x", 1), (None, "tail")]
+        self.node.bind_objects(params, objects)
+        expected = {"wildcard": [AnyElement(qname="x", text="1")]}
+        self.assertEqual(expected, params)
+        self.assertEqual([], objects)
+
+        mock_warning.assert_called_once_with("Unassigned parsed object %s", None)
+
     def test_bind_wild_list_var(self) -> None:
         self.node.meta = self.context.build(ExtendedListType)
 

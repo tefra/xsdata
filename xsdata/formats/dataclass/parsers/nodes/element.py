@@ -233,7 +233,9 @@ class ElementNode(XmlNode):
         """Bind children objects.
 
         Emit a warning if an object doesn't fit in any
-        class parameters.
+        class parameters. Tail text of child elements, parsed as
+        objects without a qname, can't fit in a class without mixed
+        content.
 
         Args:
             params: The class parameters
@@ -241,7 +243,7 @@ class ElementNode(XmlNode):
         """
         position = self.position
         for qname, obj in objects[position:]:
-            if not self.bind_object(params, qname, obj):
+            if qname is None or not self.bind_object(params, qname, obj):
                 logger.warning("Unassigned parsed object %s", qname)
 
         del objects[position:]

@@ -88,6 +88,11 @@ class DatesUtilsTests(TestCase):
             "2002-1-01": "%Y",  # Minimum required digits
             "2002": "%Y-%M",  # Run out of value
             "$": "%z",  # Unknown timezone
+            "2002-+1-01": "%Y-%m-%d",  # Sign is not a digit
+            "2002-12-0 1": "%Y-%m-%d",  # Whitespace is not a digit
+            "12:3 :00": "%H:%M:%S",  # Whitespace is not a digit
+            "2002-12-01+5:+3": "%Y-%m-%d%z",  # Sign in offset
+            "2002-12-0\u0661": "%Y-%m-%d",  # Non ascii digit
         }
 
         for value, fmt in cases.items():

@@ -79,6 +79,11 @@ class PycodeSerializer:
                 if "." in name:
                     name = name.split(".")[0]
 
+                if not all(part.isidentifier() for part in module.split(".")):
+                    raise ValueError(f"Invalid module name for import: {module!r}")
+                if not name.isidentifier():
+                    raise ValueError(f"Invalid type name for import: {name!r}")
+
                 imports.add(f"from {module} import {name}\n")
 
         return "".join(sorted(imports))

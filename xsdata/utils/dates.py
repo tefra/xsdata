@@ -237,7 +237,11 @@ class DateTimeParser:
         """Parse the given number of digits."""
         start = self.vidx
         self.vidx += digits
-        return int(self.value[start : self.vidx])
+        raw = self.value[start : self.vidx]
+        if len(raw) != digits or not (raw.isascii() and raw.isdigit()):
+            raise ValueError
+
+        return int(raw)
 
     def parse_minimum_digits(self, min_digits: int) -> int:
         """Parse until the next character is not a digit."""

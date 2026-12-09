@@ -199,6 +199,8 @@ class XmlWriterTests(TestCase):
         self.writer.add_attribute("b", True)
         self.writer.add_attribute("c", "{")
         self.writer.add_attribute("d", "{a}b")
+        self.writer.add_attribute("À30", "e")
+        self.writer.add_attribute("a·b", "f")
         self.writer.add_attribute(QNames.XSI_TYPE, str(DataType.STRING))
 
         expected = {
@@ -206,6 +208,8 @@ class XmlWriterTests(TestCase):
             (None, "b"): "true",
             (None, "c"): "{",
             (None, "d"): "{a}b",
+            (None, "À30"): "e",
+            (None, "a·b"): "f",
             ("http://www.w3.org/2001/XMLSchema-instance", "type"): "xs:string",
         }
 

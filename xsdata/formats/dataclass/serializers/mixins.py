@@ -166,7 +166,14 @@ class EventHandler(abc.ABC):
             value = QName(value)
 
         name_tuple = split_qname(qname)
-        if not re.fullmatch(r"[A-Za-z_][\w.-]*", name_tuple[1]):
+        # Local name per XML 1.0 (fifth edition) NCName character classes.
+        start = (
+            r"A-Z_a-z\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u02FF\u0370-\u037D\u037F-\u1FFF"
+        )
+        start += r"\u200C-\u200D\u2070-\u218F\u2C00-\u2FEF\u3001-\uD7FF\uF900-\uFDCF\uFDF0-\uFFFD"
+        start += r"\U00010000-\U000EFFFF"
+        chars = start + r"\-.0-9\u00B7\u0300-\u036F\u203F-\u2040"
+        if not re.fullmatch(rf"[{start}][{chars}]*", name_tuple[1]):
             raise XmlWriterError(f"Invalid attribute name: {qname!r}")
 
         self.attrs[name_tuple] = self.encode_data(value)

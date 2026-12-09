@@ -125,6 +125,20 @@ class DownloaderTests(TestCase):
             self.assertEqual(content, file_path.read_text())
             self.assertEqual(file_path, self.downloader.downloaded[file_uri])
 
+    def test_write_file_raises_for_path_outside_output(self) -> None:
+        uri = "http://www.example.com/../../escape.xsd"
+
+        with tempfile.TemporaryDirectory() as dir:
+            output_path = Path(dir).joinpath("output")
+            output_path.mkdir()
+            self.downloader.output = output_path
+
+            with self.assertRaises(ValueError) as cm:
+                self.downloader.write_file(uri, None, "foo")
+
+            self.assertIn("Refusing to write outside", str(cm.exception))
+            self.assertFalse(Path(dir).joinpath("escape.xsd").exists())
+
     def test_write_file_raises_for_local_without_location(self) -> None:
         file_uri = fixtures_dir.joinpath("books/schema.xsd").as_uri()
         content = "foo"

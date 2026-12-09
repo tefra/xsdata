@@ -1,4 +1,5 @@
 import abc
+import re
 from abc import ABC
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, field
@@ -165,6 +166,9 @@ class EventHandler(abc.ABC):
             value = QName(value)
 
         name_tuple = split_qname(qname)
+        if not re.fullmatch(r"[A-Za-z_][\w.-]*", name_tuple[1]):
+            raise XmlWriterError(f"Invalid attribute name: {qname!r}")
+
         self.attrs[name_tuple] = self.encode_data(value)
 
     def add_namespace(self, uri: str | None) -> None:

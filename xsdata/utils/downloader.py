@@ -93,6 +93,8 @@ class Downloader:
 
         rel_path = parsed.netloc + "/" + parsed.path.lstrip("/")
         file_path = self.output.joinpath(rel_path)
+        if not file_path.resolve().is_relative_to(self.output.resolve()):
+            raise ValueError(f"Refusing to write outside the output directory: {uri}")
 
         content = self.adjust_imports(file_path.parent, content)
         file_path.parent.mkdir(parents=True, exist_ok=True)

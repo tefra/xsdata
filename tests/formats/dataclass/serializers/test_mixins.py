@@ -211,6 +211,13 @@ class XmlWriterTests(TestCase):
 
         self.assertEqual(expected, self.writer.attrs)
 
+    def test_add_attribute_raises_for_invalid_name(self) -> None:
+        self.writer.start_tag("a")
+        with self.assertRaises(XmlWriterError) as cm:
+            self.writer.add_attribute('x"><XInclude href="/etc/passwd"/><a y="', "v")
+
+        self.assertIn("Invalid attribute name", str(cm.exception))
+
     def test_is_xsi_type(self) -> None:
         self.assertFalse(self.writer.is_xsi_type("key", 1))
         self.assertFalse(self.writer.is_xsi_type(QNames.XSI_TYPE, 1))

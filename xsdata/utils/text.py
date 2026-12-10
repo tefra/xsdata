@@ -209,6 +209,25 @@ def escape_string(value: str) -> str:
     return ESCAPE.sub(replace, value)
 
 
+def partial_escape(value: str) -> int:
+    """Return where an escape sequence cut off by the end of the value starts.
+
+    An escape is cut off when the value ends with an odd run of backslashes,
+    or with an odd run of backslashes followed by the start of a unicode
+    escape. Return the value length when every escape is complete.
+    """
+    stem = value.rstrip("0123456789abcdef")
+    if len(value) - len(stem) < 4 and stem.endswith("u"):
+        head = stem[:-1]
+        if (len(head) - len(head.rstrip("\\"))) % 2:
+            return len(head) - 1
+
+    if (len(value) - len(value.rstrip("\\"))) % 2:
+        return len(value) - 1
+
+    return len(value)
+
+
 __alnum_ascii__ = set(string.digits + string.ascii_letters)
 
 

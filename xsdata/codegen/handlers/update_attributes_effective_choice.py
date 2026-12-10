@@ -1,5 +1,7 @@
+import itertools
 from collections import defaultdict
 
+from xsdata.codegen.handlers.calculate_attribute_paths import CHOICE
 from xsdata.codegen.mixins import HandlerInterface
 from xsdata.codegen.models import Attr, Class, get_restriction_choice
 from xsdata.utils import collections
@@ -150,25 +152,46 @@ class UpdateAttributesEffectiveChoice(HandlerInterface):
                 # they're in different choice blocks and shouldn't be merged
                 choice_ids = {target.attrs[i].restrictions.choice for i in indices}
 
-                # Also check if all occurrences have the same path length
-                # If they have different path lengths within the same choice,
-                # they're in different branches (mutually exclusive)
-                path_lengths = {len(target.attrs[i].restrictions.path) for i in indices}
-
                 if None in choice_ids:
                     # At least one element is outside a choice, so they can co-exist
                     # (e.g., one in outer sequence, one in inner choice branch)
                     result.append(list(range(indices[0], indices[-1] + 1)))
-                elif len(choice_ids) == 1 and len(path_lengths) == 1:
-                    # Check if all occurrences have the same path
-                    # If they have different paths within the same choice,
-                    # they're in different branches (mutually exclusive)
-                    paths = {tuple(target.attrs[i].restrictions.path) for i in indices}
-                    if len(paths) == 1:
-                        # All elements in the same choice at the same nesting level
-                        # This is a repeating pattern, group them
-                        result.append(list(range(indices[0], indices[-1] + 1)))
-                # else: different choices or same choice but different nesting levels
-                # = mutually exclusive branches, don't group
+                elif len(choice_ids) == 1 and not any(
+                    cls.is_exclusive(target.attrs[a], target.attrs[b])
+                    for a, b in itertools.combinations(indices, 2)
+                ):
+                    # All elements can occur together in the same choice
+                    # This is a repeating pattern, group them
+                    result.append(list(range(indices[0], indices[-1] + 1)))
+                # else: different choices or different branches of the same
+                # choice = mutually exclusive, don't group
 
         return result
+
+    @staticmethod
+    def is_exclusive(first: Attr, second: Attr) -> bool:
+        """Return whether the attrs are in different branches of a choice.
+
+        The attr paths split right below their last common container.
+        The attrs exclude each other when that container is a choice.
+        Paths that split below a sequence or a group reference can
+        occur together.
+
+        Args:
+            first: The first attr instance
+            second: The second attr instance
+
+        Returns:
+            The bool result.
+        """
+        first_path = first.restrictions.path
+        second_path = second.restrictions.path
+        if first_path == second_path:
+            return False
+
+        common = 0
+        size = min(len(first_path), len(second_path))
+        while common < size and first_path[common] == second_path[common]:
+            common += 1
+
+        return common > 0 and first_path[common - 1][0] == CHOICE

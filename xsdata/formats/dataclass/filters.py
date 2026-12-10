@@ -620,12 +620,9 @@ class Filters:
             break_long_words=True,
         )
         for i in range(len(lines) - 1):
-            # An odd run of backslashes, optionally a partial \uXXXX
-            partial = re.search(r"(?<!\\)(?:\\\\)*(\\(?:u[0-9a-f]{0,3})?)$", lines[i])
-            if partial:
-                cut = partial.start(1)
-                lines[i + 1] = lines[i][cut:] + lines[i + 1]
-                lines[i] = lines[i][:cut]
+            cut = text.partial_escape(lines[i])
+            lines[i + 1] = lines[i][cut:] + lines[i + 1]
+            lines[i] = lines[i][:cut]
 
         value = "\n".join(f'{" " * next_indent}"{line}"' for line in lines)
         return f"(\n{value}\n{' ' * indent})"

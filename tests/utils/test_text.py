@@ -12,6 +12,7 @@ from xsdata.utils.text import (
     mixed_pascal_case,
     mixed_snake_case,
     original_case,
+    partial_escape,
     pascal_case,
     screaming_snake_case,
     snake_case,
@@ -146,6 +147,18 @@ class TextTests(TestCase):
         self.assertEqual("foo1", alnum("\tfoo*1"))
         self.assertEqual("foo1", alnum(" foo*1"))
         self.assertEqual("1", alnum(" βιβλίο*1"))
+
+    def test_partial_escape(self) -> None:
+        self.assertEqual(3, partial_escape("abc"))
+        self.assertEqual(4, partial_escape("ab\\\\"))
+        self.assertEqual(2, partial_escape("ab\\"))
+        self.assertEqual(4, partial_escape("ab\\\\\\"))
+        self.assertEqual(2, partial_escape("ab\\u"))
+        self.assertEqual(2, partial_escape("ab\\u00f"))
+        self.assertEqual(8, partial_escape("ab\\u001f"))
+        self.assertEqual(7, partial_escape("ab\\\\u00"))
+        self.assertEqual(4, partial_escape("ab\\\\\\u0"))
+        self.assertEqual(4, partial_escape("cafe"))
 
     def test_classify(self) -> None:
         for ltr in string.ascii_uppercase:

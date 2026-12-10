@@ -1,5 +1,5 @@
 from xsdata.codegen.handlers import UpdateAttributesEffectiveChoice
-from xsdata.codegen.models import Restrictions
+from xsdata.codegen.models import Attr, Restrictions
 from xsdata.utils.testing import AttrFactory, ClassFactory, FactoryTestCase
 
 
@@ -256,6 +256,60 @@ class UpdateAttributesEffectiveChoiceTests(FactoryTestCase):
         self.assertEqual(1, target.attrs[1].restrictions.max_occurs)
         self.assertEqual(1, target.attrs[2].restrictions.max_occurs)
 
+    def test_process_elements_in_same_choice_sibling_branches(self) -> None:
+        """Test that elements in sibling branches of a choice are not merged.
+
+        Example XSD pattern:
+            <xs:choice>
+                <xs:sequence>
+                    <xs:element name="a"/>
+                    <xs:element name="b" minOccurs="0"/>
+                </xs:sequence>
+                <xs:sequence>
+                    <xs:element name="b"/>
+                    <xs:element name="a" minOccurs="0"/>
+                </xs:sequence>
+            </xs:choice>
+        Both branches nest at the same level, but only one of them can occur.
+        """
+        first = [("c", 1, 1, 1), ("s", 2, 1, 1)]
+        second = [("c", 1, 1, 1), ("s", 3, 1, 1)]
+        target = ClassFactory.create(
+            attrs=[
+                AttrFactory.element(
+                    name="a",
+                    restrictions=Restrictions(
+                        min_occurs=1, max_occurs=1, choice=1, path=first.copy()
+                    ),
+                ),
+                AttrFactory.element(
+                    name="b",
+                    restrictions=Restrictions(
+                        min_occurs=0, max_occurs=1, choice=1, path=first.copy()
+                    ),
+                ),
+                AttrFactory.element(
+                    name="b",
+                    restrictions=Restrictions(
+                        min_occurs=1, max_occurs=1, choice=1, path=second.copy()
+                    ),
+                ),
+                AttrFactory.element(
+                    name="a",
+                    restrictions=Restrictions(
+                        min_occurs=0, max_occurs=1, choice=1, path=second.copy()
+                    ),
+                ),
+            ]
+        )
+
+        self.processor.process(target)
+
+        self.assertEqual(["a", "b", "b", "a"], [x.name for x in target.attrs])
+        self.assertEqual(
+            [1, 1, 1, 1], [x.restrictions.max_occurs for x in target.attrs]
+        )
+
     def test_process_elements_in_same_choice_same_level(self) -> None:
         """Test that elements in the same choice at the same nesting level are merged.
 
@@ -318,3 +372,64 @@ class UpdateAttributesEffectiveChoiceTests(FactoryTestCase):
         self.assertEqual(2, target.attrs[0].restrictions.max_occurs)
         # 'a' should have a negative choice ID (effective choice marker)
         self.assertEqual(-1, target.attrs[0].restrictions.choice)
+
+    def test_process_elements_in_same_choice_through_group_refs(self) -> None:
+        """Test that elements of a choice reached through two group refs are merged.
+
+        Example XSD pattern:
+            <xs:sequence>
+                <xs:group ref="expr"/>
+                <xs:group ref="expr"/>
+            </xs:sequence>
+        Both refs share the group's choice, and an element can occur once
+        through each ref.
+        """
+        target = ClassFactory.create(
+            attrs=[
+                AttrFactory.element(
+                    name="a",
+                    restrictions=Restrictions(
+                        min_occurs=1,
+                        max_occurs=1,
+                        choice=3,
+                        path=[("s", 1, 1, 1), ("g", 2, 1, 1), ("c", 3, 1, 1)],
+                    ),
+                ),
+                AttrFactory.element(
+                    name="a",
+                    restrictions=Restrictions(
+                        min_occurs=1,
+                        max_occurs=1,
+                        choice=3,
+                        path=[("s", 1, 1, 1), ("g", 4, 1, 1), ("c", 3, 1, 1)],
+                    ),
+                ),
+            ]
+        )
+
+        self.processor.process(target)
+
+        self.assertEqual(["a"], [x.name for x in target.attrs])
+        self.assertEqual(2, target.attrs[0].restrictions.max_occurs)
+
+    def test_is_exclusive(self) -> None:
+        def attr(*path: tuple[str, int, int, int]) -> Attr:
+            return AttrFactory.element(restrictions=Restrictions(path=list(path)))
+
+        seq = ("s", 1, 1, 1)
+        choice = ("c", 2, 1, 1)
+        first = ("s", 3, 1, 1)
+        second = ("s", 4, 1, 1)
+
+        self.assertFalse(self.processor.is_exclusive(attr(), attr()))
+        self.assertFalse(
+            self.processor.is_exclusive(attr(choice, first), attr(choice, first))
+        )
+        self.assertTrue(
+            self.processor.is_exclusive(attr(choice, first), attr(choice, second))
+        )
+        self.assertTrue(self.processor.is_exclusive(attr(choice, first), attr(choice)))
+        self.assertFalse(
+            self.processor.is_exclusive(attr(seq, first, choice), attr(seq, choice))
+        )
+        self.assertFalse(self.processor.is_exclusive(attr(first), attr(second)))

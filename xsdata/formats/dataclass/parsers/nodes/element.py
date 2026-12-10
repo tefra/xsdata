@@ -121,7 +121,7 @@ class ElementNode(XmlNode):
 
         objects.append((qname, obj))
 
-        if not self.tail_processed:
+        if self.mixed and not self.tail_processed:
             tail = ParserUtils.normalize_content(tail)
             if tail:
                 objects.append((None, tail))

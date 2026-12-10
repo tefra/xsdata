@@ -249,7 +249,8 @@ class XmlVar(MetaMixin):
         Cases:
             - value is none or empty tokens list: look for a nillable choice
             - value is a dataclass: look for exact type or a subclass
-            - value is primitive: test value against the converter
+            - value is primitive: look for exact type, test value against
+              the converter, or look for a base type
 
         Args:
             value: The value to match its type to one of the choices
@@ -319,6 +320,7 @@ class XmlVar(MetaMixin):
             The choice xml var instance or None if there are no matches.
         """
         tp = type(value) if not is_tokens else type(value[0])
+        derived = None
         for element in self.elements.values():
             if (element.any_type or element.clazz) or element.tokens != is_tokens:
                 continue
@@ -336,7 +338,16 @@ class XmlVar(MetaMixin):
             if converter.test(value, element.types):
                 return element
 
-        return None
+            # A subclass, e.g. of XmlDateTime, matches its base type when
+            # nothing else does. A bool is an int, but isn't written as one.
+            if (
+                derived is None
+                and tp is not bool
+                and any(issubclass(tp, t) for t in element.types)
+            ):
+                derived = element
+
+        return derived
 
     def is_optional(self, value: Any) -> bool:
         """Verify this var is optional and the value matches the default one.

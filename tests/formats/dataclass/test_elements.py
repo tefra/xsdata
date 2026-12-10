@@ -18,6 +18,7 @@ from tests.fixtures.models import (
 )
 from xsdata.formats.dataclass.context import XmlContext
 from xsdata.formats.dataclass.models.elements import XmlType, XmlVar
+from xsdata.models.datatype import XmlDateTime
 from xsdata.utils.testing import XmlMetaFactory, XmlVarFactory
 
 
@@ -117,6 +118,19 @@ class XmlValTests(TestCase):
         self.assertEqual(choice, var.find_value_choice(color.RED, False))
         self.assertEqual(colors, var.find_value_choice([color.RED], False))
         self.assertEqual(name, var.find_value_choice("red", False))
+
+    def test_find_value_choice_with_primitive_subclass(self) -> None:
+        zoned = type("Zoned", (XmlDateTime,), {})
+        when = XmlVarFactory.create(name="when", types=(XmlDateTime,))
+        count = XmlVarFactory.create(name="count", types=(int,))
+        var = XmlVarFactory.create(
+            xml_type=XmlType.ELEMENTS,
+            name="compound",
+            elements={"when": when, "count": count},
+        )
+
+        self.assertEqual(when, var.find_value_choice(zoned(2024, 1, 2, 3, 4, 5), False))
+        self.assertIsNone(var.find_value_choice(True, False))
 
     def test_is_optional(self) -> None:
         var = XmlVarFactory.create(xml_type=XmlType.ATTRIBUTE, name="att")

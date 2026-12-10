@@ -1,3 +1,33 @@
+## 26.12 (2026-12-13)
+
+**Security**
+
+- Refuse to write downloaded schemas outside the output directory
+  ([#1258](https://github.com/tefra/xsdata/pull/1258))
+- Validate module and type names in generated imports
+  ([#1258](https://github.com/tefra/xsdata/pull/1258))
+- Reject invalid XML attribute names in the serializer
+  ([#1258](https://github.com/tefra/xsdata/pull/1258))
+
+**Fixes**
+
+- Reject signs and whitespace in fixed-width date/time fields
+  ([#1257](https://github.com/tefra/xsdata/pull/1257))
+- Split choice branches only below the shared choice
+  ([#1216](https://github.com/tefra/xsdata/pull/1216))
+- Pass child tails only to mixed content parents
+  ([#1260](https://github.com/tefra/xsdata/pull/1260))
+- Move partial escapes to the next wrapped line
+  ([#1253](https://github.com/tefra/xsdata/pull/1253))
+- Serialize float subclasses as numeric literals
+  ([#1254](https://github.com/tefra/xsdata/pull/1254))
+- Match primitive subclasses to their base type in compound fields
+  ([#1261](https://github.com/tefra/xsdata/pull/1261))
+- Require ASCII digits in the year and fractional seconds
+  ([#1262](https://github.com/tefra/xsdata/pull/1262))
+- Reject timezone offsets outside -14:00..+14:00
+  ([#1264](https://github.com/tefra/xsdata/pull/1264))
+
 ## 26.11.1 (2026-11-27)
 
 **Security**

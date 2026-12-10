@@ -20,6 +20,7 @@ from xsdata.exceptions import ParserError
 from xsdata.formats.dataclass.context import XmlContext
 from xsdata.formats.dataclass.models.elements import XmlType
 from xsdata.formats.dataclass.models.generics import AnyElement, DerivedElement
+from xsdata.formats.dataclass.parsers import XmlParser
 from xsdata.formats.dataclass.parsers.config import ParserConfig
 from xsdata.formats.dataclass.parsers.nodes import (
     ElementNode,
@@ -62,7 +63,7 @@ class ElementNodeTests(FactoryTestCase):
         expected = SequentialType(a0="0", a1={"a": "b"}, x0=1, x1=[1], x2=[2, 3])
 
         self.assertTrue(node.bind("foo", "1", "tail", objects))
-        self.assertListEqual(objects, [("foo", expected), (None, "tail")])
+        self.assertListEqual(objects, [("foo", expected)])
 
     def test_bind_nil_value(self) -> None:
         self.node.xsi_nil = True
@@ -141,7 +142,14 @@ class ElementNodeTests(FactoryTestCase):
         expected = Paragraph(content=["text", AnyElement(qname="a", text="1")])
 
         self.assertTrue(self.node.bind("foo", "text", "tail", objects))
-        self.assertListEqual([("foo", expected), (None, "tail")], objects)
+        self.assertListEqual([("foo", expected)], objects)
+
+    def test_bind_with_child_tail_and_wildcard_var(self) -> None:
+        parser = XmlParser(context=self.context)
+        xml = "<ExtendedType><a>1</a>tail</ExtendedType>"
+
+        actual = parser.from_string(xml, ExtendedType)
+        self.assertEqual(ExtendedType(a=TypeA(1)), actual)
 
     def test_bind_text_with_missing_text(self) -> None:
         text = {"type": "Text"}
@@ -333,6 +341,7 @@ class ElementNodeTests(FactoryTestCase):
             config=ParserConfig(),
             attrs={},
             ns_map={},
+            mixed=True,
         )
 
         self.assertTrue(

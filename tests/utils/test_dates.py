@@ -100,6 +100,7 @@ class DatesUtilsTests(TestCase):
             "200 -01-01": "%Y-%m-%d",  # Whitespace in year
             "2_002-01-01": "%Y-%m-%d",  # Underscore in year
             "\u0662\u0660\u0660\u0662-01-01": "%Y-%m-%d",  # Non ascii year
+            "2002\u0661-01-01": "%Y-%m-%d",  # Non ascii digit after year
             "12:00:00.\u0665": "%H:%M:%S",  # Non ascii fractional second
         }
 

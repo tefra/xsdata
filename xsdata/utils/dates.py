@@ -176,6 +176,10 @@ class DateTimeParser:
         """Return the current evaluated character of the datetime string."""
         return self.value[self.vidx]
 
+    def has_digit(self) -> bool:
+        """Return whether the next character is an ASCII digit."""
+        return self.has_more() and "0" <= self.peek() <= "9"
+
     def skip(self, char: str) -> None:
         """Validate and skip over the given char."""
         if not self.has_more() or self.peek() != char:
@@ -246,9 +250,9 @@ class DateTimeParser:
     def parse_minimum_digits(self, min_digits: int) -> int:
         """Parse until the next character is not a digit."""
         start = self.vidx
-        self.vidx += min_digits
+        self.parse_digits(min_digits)
 
-        while self.has_more() and self.peek().isdigit():
+        while self.has_digit():
             self.vidx += 1
 
         return int(self.value[start : self.vidx])
@@ -257,7 +261,7 @@ class DateTimeParser:
         """Parse a fixed number of digits."""
         start = self.vidx
         just = max_digits
-        while max_digits and self.has_more() and self.peek().isdigit():
+        while max_digits and self.has_digit():
             self.vidx += 1
             max_digits -= 1
 

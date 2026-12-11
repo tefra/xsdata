@@ -50,6 +50,9 @@ class DatesUtilsTests(TestCase):
         args = parse_date_args("9999", "%Y")
         self.assertEqual(9999, next(args))
 
+        args = parse_date_args("12002", "%Y")
+        self.assertEqual(12002, next(args))
+
         with self.assertRaises(ValueError):
             next(parse_date_args("09999", "%Y"))
 
@@ -93,6 +96,12 @@ class DatesUtilsTests(TestCase):
             "12:3 :00": "%H:%M:%S",  # Whitespace is not a digit
             "2002-12-01+5:+3": "%Y-%m-%d%z",  # Sign in offset
             "2002-12-0\u0661": "%Y-%m-%d",  # Non ascii digit
+            "+2024-01-01": "%Y-%m-%d",  # Sign in year
+            "200 -01-01": "%Y-%m-%d",  # Whitespace in year
+            "2_002-01-01": "%Y-%m-%d",  # Underscore in year
+            "\u0662\u0660\u0660\u0662-01-01": "%Y-%m-%d",  # Non ascii year
+            "2002\u0661-01-01": "%Y-%m-%d",  # Non ascii digit after year
+            "12:00:00.\u0665": "%H:%M:%S",  # Non ascii fractional second
         }
 
         for value, fmt in cases.items():

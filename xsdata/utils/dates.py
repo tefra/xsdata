@@ -251,7 +251,11 @@ class DateTimeParser:
         while self.has_more() and self.peek().isdigit():
             self.vidx += 1
 
-        return int(self.value[start : self.vidx])
+        raw = self.value[start : self.vidx]
+        if not (raw.isascii() and raw.isdigit()):
+            raise ValueError
+
+        return int(raw)
 
     def parse_fixed_digits(self, max_digits: int) -> int:
         """Parse a fixed number of digits."""
@@ -261,7 +265,11 @@ class DateTimeParser:
             self.vidx += 1
             max_digits -= 1
 
-        return int(self.value[start : self.vidx].ljust(just, "0"))
+        raw = self.value[start : self.vidx]
+        if not raw.isascii():
+            raise ValueError
+
+        return int(raw.ljust(just, "0"))
 
     def parse_offset(self) -> int | None:
         """Parse the xml timezone offset as minutes."""

@@ -117,6 +117,7 @@ def validate_time(hour: int, minute: int, second: int, franctional_second: int) 
 
 
 SIMPLE_TWO_DIGITS_FORMATS = ("d", "m", "H", "M")
+MAX_OFFSET = 14 * 60
 
 
 class DateTimeParser:
@@ -279,10 +280,14 @@ class DateTimeParser:
 
         if ctrl in ("-", "+"):
             self.vidx += 1
-            offset = self.parse_digits(2) * 60
+            hours = self.parse_digits(2)
             self.skip(":")
-            offset += self.parse_digits(2)
-            offset *= -1 if ctrl == "-" else 1
-            return offset
+            minutes = self.parse_digits(2)
+            # xs:dateTimeZone offsets range from -14:00 to +14:00
+            if minutes > 59 or hours * 60 + minutes > MAX_OFFSET:
+                raise ValueError
+
+            offset = hours * 60 + minutes
+            return -offset if ctrl == "-" else offset
 
         raise ValueError

@@ -78,6 +78,12 @@ class DatesUtilsTests(TestCase):
         self.assertIsNone(None, next(args))
         self.assertIsNone(next(args, None))
 
+    def test_parse_date_args_offset_bounds(self) -> None:
+        self.assertEqual([840], list(parse_date_args("+14:00", "%z")))
+        self.assertEqual([-840], list(parse_date_args("-14:00", "%z")))
+        self.assertEqual([779], list(parse_date_args("+12:59", "%z")))
+        self.assertEqual([-779], list(parse_date_args("-12:59", "%z")))
+
     def test_parse_date_args_trim_input(self) -> None:
         args = parse_date_args("\n Z ", "%z")
 
@@ -102,6 +108,11 @@ class DatesUtilsTests(TestCase):
             "\u0662\u0660\u0660\u0662-01-01": "%Y-%m-%d",  # Non ascii year
             "2002\u0661-01-01": "%Y-%m-%d",  # Non ascii digit after year
             "12:00:00.\u0665": "%H:%M:%S",  # Non ascii fractional second
+            "+14:01": "%z",  # Offset above 14:00
+            "-14:01": "%z",  # Offset below -14:00
+            "+24:00": "%z",  # Offset hours out of range
+            "+99:99": "%z",  # Offset hours and minutes out of range
+            "+13:60": "%z",  # Offset minutes out of range
         }
 
         for value, fmt in cases.items():

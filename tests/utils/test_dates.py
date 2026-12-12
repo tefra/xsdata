@@ -1,6 +1,13 @@
+from datetime import datetime, timedelta, timezone
 from unittest import TestCase
 
-from xsdata.utils.dates import parse_date_args, validate_date, validate_time
+from xsdata.utils.dates import (
+    calculate_offset,
+    parse_date_args,
+    validate_date,
+    validate_offset,
+    validate_time,
+)
 
 
 class DatesUtilsTests(TestCase):
@@ -102,6 +109,7 @@ class DatesUtilsTests(TestCase):
             "\u0662\u0660\u0660\u0662-01-01": "%Y-%m-%d",  # Non ascii year
             "2002\u0661-01-01": "%Y-%m-%d",  # Non ascii digit after year
             "12:00:00.\u0665": "%H:%M:%S",  # Non ascii fractional second
+            "+13:60": "%z",  # Offset minutes above 59
         }
 
         for value, fmt in cases.items():
@@ -145,3 +153,22 @@ class DatesUtilsTests(TestCase):
                 validate_time(*args)
 
             self.assertEqual(msg, str(cm.exception))
+
+    def test_validate_offset(self) -> None:
+        for offset in (None, 0, -840, 840):
+            validate_offset(offset)
+
+        for offset in (-841, 841):
+            with self.assertRaises(ValueError) as cm:
+                validate_offset(offset)
+
+            self.assertEqual("Offset must be in -14:00..+14:00", str(cm.exception))
+
+    def test_calculate_offset(self) -> None:
+        tz = timezone(timedelta(hours=-5, minutes=-30))
+        self.assertEqual(-330, calculate_offset(datetime(2000, 1, 1, tzinfo=tz)))
+        self.assertIsNone(calculate_offset(datetime(2000, 1, 1)))
+
+        tz = timezone(timedelta(hours=15))
+        with self.assertRaises(ValueError):
+            calculate_offset(datetime(2000, 1, 1, tzinfo=tz))

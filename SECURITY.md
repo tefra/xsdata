@@ -27,6 +27,12 @@ Parsing untrusted XML or JSON at runtime is supported, but the caller is respons
 configuring the parser for untrusted input. XInclude processing, external DTD loading
 and entity resolution are off by default; keep them off for untrusted documents.
 
+Pass an explicit `clazz` when parsing untrusted input. Without one, the parser picks the
+target model from the application's imported dataclasses based on the document's
+contents. Model code such as `__post_init__` hooks and custom class factories belongs to
+the application; reports that rely on what that code does with parsed values are out of
+scope.
+
 Reports that need an untrusted schema, host or generated-code input are out of scope and
 will be closed without an advisory. Reports about the runtime parser's defaults are in
 scope. Functional bugs in these cases are still welcome as regular issues.

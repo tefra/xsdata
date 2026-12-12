@@ -13,6 +13,7 @@ from xsdata.utils.dates import (
     format_time,
     parse_date_args,
     validate_date,
+    validate_offset,
     validate_time,
 )
 
@@ -89,6 +90,7 @@ class XmlDate(NamedTuple):
         assert month is not None
         assert day is not None
         validate_date(year, month, day)
+        validate_offset(offset)
         return cls(year, month, day, offset)
 
     @classmethod
@@ -214,6 +216,7 @@ class XmlDateTime(NamedTuple):
 
         validate_date(year, month, day)
         validate_time(hour, minute, second, fractional_second)
+        validate_offset(offset)
 
         return cls(year, month, day, hour, minute, second, fractional_second, offset)
 
@@ -409,6 +412,7 @@ class XmlTime(NamedTuple):
         assert fractional_second is not None
 
         validate_time(hour, minute, second, fractional_second)
+        validate_offset(offset)
         return cls(hour, minute, second, fractional_second, offset)
 
     @classmethod
@@ -678,6 +682,7 @@ class XmlPeriod(UserString):
                 year, offset = parse_date_args(value, DateFormat.G_YEAR)
 
         validate_date(0, month or 1, day or 1)
+        validate_offset(offset)
 
         return TimePeriod(year=year, month=month, day=day, offset=offset)
 

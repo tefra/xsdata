@@ -33,6 +33,7 @@ class XmlDateTests(TestCase):
             "2001-13-45",
             "2001-00-00",
             "2001-10-32",
+            "2001-10-01+14:01",
         ]
         for example in examples:
             with self.assertRaises(ValueError, msg=example):
@@ -148,6 +149,7 @@ class XmlDateTimeTests(TestCase):
             "2002-01-01T12-01:01",
             "2002-01-01T12:01-01",
             "2002-01-01T12:01:01U",
+            "2002-01-01T12:01:01-14:01",
         ]
         for example in examples:
             with self.assertRaises(ValueError, msg=example):
@@ -302,6 +304,7 @@ class XmlTimeTests(TestCase):
             "12-01:01",
             "12:01-01",
             "12:01:01U",
+            "12:01:01+99:00",
         ]
         for example in examples:
             with self.assertRaises(ValueError, msg=example):
@@ -533,7 +536,7 @@ class XmlPeriodTests(TestCase):
             "--30-",
             "---35",
             "---5",
-            "15"
+            "15",
             # gMonth
             "-01-",
             "--13",
@@ -550,6 +553,7 @@ class XmlPeriodTests(TestCase):
             "2001-13",
             "2001-13-26+02:00",
             "01-10",
+            "2001+14:01",
         ]
 
         for value in fixtures:

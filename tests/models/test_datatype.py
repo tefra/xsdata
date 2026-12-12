@@ -452,6 +452,14 @@ class XmlDurationTests(TestCase):
             "P2M1Y",
             "P",
             "PT15.S",
+            "P\u0661Y",
+            "P\u0661M",
+            "P\u0661D",
+            "PT\u0661H",
+            "PT\u0661M",
+            "PT\u0661S",
+            "PT1.\u0665S",
+            "PT1_5S",
         ]
 
         for fixture in fixtures:

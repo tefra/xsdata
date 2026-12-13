@@ -2,7 +2,7 @@
 
 Generating from remote resources is not a great idea, the cli includes a command to
 download schemas and wsdl locally. The command will download any included schemas
-recursively.
+recursively, and mirror the host and path of each one under the output directory.
 
 ```console exec="1" source="console"
 $ xsdata download --help
@@ -12,17 +12,16 @@ $ xsdata download --help
 
 ```console
 ❯ xsdata download https://www.w3.org/Math/XMLSchema/mathml3/mathml3.xsd -o ~/schemas
-========= xsdata v24.6.1 / Python 3.11.8 / Platform linux =========
+========= xsdata v26.12 / Python 3.11.15 / Platform darwin =========
 
-Setting base path to https:/www.w3.org/Math/XMLSchema/mathml3
 Fetching https://www.w3.org/Math/XMLSchema/mathml3/mathml3.xsd
 Fetching https://www.w3.org/Math/XMLSchema/mathml3/mathml3-content.xsd
 Fetching https://www.w3.org/Math/XMLSchema/mathml3/mathml3-strict-content.xsd
-Writing /home/chris/schemas/mathml3-strict-content.xsd
-Writing /home/chris/schemas/mathml3-content.xsd
+Writing /Users/chris/schemas/www.w3.org/Math/XMLSchema/mathml3/mathml3-strict-content.xsd
+Writing /Users/chris/schemas/www.w3.org/Math/XMLSchema/mathml3/mathml3-content.xsd
 Fetching https://www.w3.org/Math/XMLSchema/mathml3/mathml3-presentation.xsd
-Writing /home/chris/schemas/mathml3-presentation.xsd
+Writing /Users/chris/schemas/www.w3.org/Math/XMLSchema/mathml3/mathml3-presentation.xsd
 Fetching https://www.w3.org/Math/XMLSchema/mathml3/mathml3-common.xsd
-Writing /home/chris/schemas/mathml3-common.xsd
-Writing /home/chris/schemas/mathml3.xsd
+Writing /Users/chris/schemas/www.w3.org/Math/XMLSchema/mathml3/mathml3-common.xsd
+Writing /Users/chris/schemas/www.w3.org/Math/XMLSchema/mathml3/mathml3.xsd
 ```

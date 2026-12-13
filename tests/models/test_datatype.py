@@ -460,11 +460,18 @@ class XmlDurationTests(TestCase):
             "PT\u0661S",
             "PT1.\u0665S",
             "PT1_5S",
+            "P1Y\u00a0",
+            "P1Y\x0b",
         ]
 
         for fixture in fixtures:
             with self.assertRaises(ValueError, msg=fixture):
                 XmlDuration(fixture)
+
+    def test_init_strips_xml_whitespace(self) -> None:
+        obj = XmlDuration(" \t\nP1Y\r\n ")
+        self.assertEqual("P1Y", str(obj))
+        self.assertEqual(1, obj.years)
 
     def test_repr(self) -> None:
         obj = XmlDuration("PT20M")

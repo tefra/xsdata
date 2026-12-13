@@ -65,30 +65,70 @@ jobs:
       - name: Generated models diff
         run: |
           git -C w3c-tests diff --stat output
-  samples:
-    name: Samples
+  samples-suites:
+    name: Samples Suites
     runs-on: ubuntu-latest
+    outputs:
+      suites: ${{ steps.list.outputs.suites }}
     steps:
-      - uses: actions/checkout@v7
       - uses: actions/checkout@v7
         with:
           repository: tefra/xsdata-samples
           ref: main
-          submodules: recursive
+          persist-credentials: false
+      - name: List suites
+        id: list
+        run: |
+          python - <<'EOF' >> "$GITHUB_OUTPUT"
+          import ast, json
+
+          # SUITES in tasks.py is the source of truth for the suite names
+          tree = ast.parse(open("tasks.py").read())
+          for node in tree.body:
+              if isinstance(node, ast.Assign) and node.targets[0].id == "SUITES":
+                  print(f"suites={json.dumps(list(ast.literal_eval(node.value)))}")
+          EOF
+  samples:
+    name: Samples ${{ matrix.suite }}
+    needs: samples-suites
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: ${{ fromJSON(needs.samples-suites.outputs.suites) }}
+    env:
+      SUITE: ${{ matrix.suite }}
+    steps:
+      # Sibling checkouts: nested under xsdata, pytest would pick up its pyproject.toml addopts
+      - uses: actions/checkout@v7
+        with:
+          path: xsdata
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: tefra/xsdata-samples
+          ref: main
           path: samples
-      - uses: actions/setup-python@v7
+          persist-credentials: false
+      # Only the suite's own submodule; some .gitmodules urls use ssh
+      - name: Checkout suite submodules
+        run: >-
+          git -C samples -c url.https://github.com/.insteadOf=git@github.com:
+          submodule update --init --recursive --depth 1 -- "$SUITE"
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           python-version: '3.11'
+          activate-environment: true
+          enable-cache: true
+          cache-dependency-glob: samples/requirements.txt
       - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          python -m pip install .[lxml,cli] -r <(grep -v '^xsdata' samples/requirements.txt)
+        run: uv pip install ./xsdata[lxml,cli] -r <(grep -v '^xsdata' samples/requirements.txt)
       - name: Build, test and mypy
         working-directory: samples
-        run: invoke all
+        run: invoke all --suite "$SUITE"
       - name: Generated models diff
         run: |
-          git -C samples diff --stat
+          git -C samples diff --stat -- "$SUITE"
   benchmark:
     name: Benchmarks
     runs-on: ubuntu-latest

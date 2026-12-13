@@ -6,6 +6,9 @@ on:
   pull_request:
     branches: [ main ]
 
+permissions:
+  contents: read
+
 # A new push to a PR cancels its running checks; every push to main runs in full
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}

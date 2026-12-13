@@ -211,6 +211,16 @@ class XmlDateTimeTests(TestCase):
         self.assertEqual(actual, XmlDateTime.from_datetime(obj))
         self.assertEqual(obj, actual.to_datetime())
 
+        # 24:00:00 is the first instant of the next day
+        self.assertEqual(
+            datetime(2010, 9, 20, tzinfo=UTC),
+            XmlDateTime(2010, 9, 19, 24, 0, 0, 0, 0).to_datetime(),
+        )
+        self.assertEqual(
+            datetime(2011, 1, 1),
+            XmlDateTime.from_string("2010-12-31T24:00:00").to_datetime(),
+        )
+
         now = datetime.now().replace(microsecond=0, second=0, minute=1)
         self.assertEqual(
             XmlDateTime.from_datetime(now),
@@ -357,6 +367,9 @@ class XmlTimeTests(TestCase):
         actual = XmlTime(12, 1, 1, 1000, 0)
         self.assertEqual(actual, XmlTime.from_time(obj))
         self.assertEqual(obj, actual.to_time())
+
+        # 24:00:00 is the same time of day as 00:00:00
+        self.assertEqual(time(0, 0, 0, tzinfo=UTC), XmlTime(24, 0, 0, 0, 0).to_time())
 
         now = datetime.now().replace(microsecond=0, second=0, minute=1)
         self.assertEqual(

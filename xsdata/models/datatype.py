@@ -535,7 +535,15 @@ class XmlDuration(UserString):
     """
 
     def __init__(self, value: str) -> None:
-        """Initialize with the given string."""
+        """Initialize with the given string.
+
+        Leading and trailing XML whitespace is dropped, as the
+        xs:duration whiteSpace facet is collapse.
+        """
+        if not isinstance(value, str):
+            raise ValueError("Value must be string")
+
+        value = value.strip(" \t\n\r")
         super().__init__(value)
         self._interval = self._parse_interval(value)
 
@@ -576,9 +584,6 @@ class XmlDuration(UserString):
 
     @classmethod
     def _parse_interval(cls, value: str) -> TimeInterval:
-        if not isinstance(value, str):
-            raise ValueError("Value must be string")
-
         if len(value) < 3 or value.endswith("T"):
             raise ValueError(f"Invalid format '{value}'")
 

@@ -245,7 +245,18 @@ class XmlDateTime(NamedTuple):
         return cls.from_datetime(datetime.datetime.now(datetime.UTC))
 
     def to_datetime(self) -> datetime.datetime:
-        """Return a `datetime.datetime` instance."""
+        """Return a `datetime.datetime` instance.
+
+        The end of day `24:00:00` becomes `00:00:00` of the following day,
+        the value XML Schema 1.1 gives it.
+        """
+        tz_info = calculate_timezone(self.offset)
+        if self.hour == 24:
+            midnight = datetime.datetime(
+                self.year, self.month, self.day, tzinfo=tz_info
+            )
+            return midnight + datetime.timedelta(days=1)
+
         return datetime.datetime(
             self.year,
             self.month,
@@ -254,7 +265,7 @@ class XmlDateTime(NamedTuple):
             self.minute,
             self.second,
             self.microsecond,
-            tzinfo=calculate_timezone(self.offset),
+            tzinfo=tz_info,
         )
 
     def replace(
@@ -437,9 +448,13 @@ class XmlTime(NamedTuple):
         return cls.from_time(datetime.datetime.now(datetime.UTC).time())
 
     def to_time(self) -> datetime.time:
-        """Convert to a `datetime.time` instance."""
+        """Convert to a `datetime.time` instance.
+
+        The end of day `24:00:00` becomes `00:00:00`, the value XML Schema 1.1
+        gives it.
+        """
         return datetime.time(
-            self.hour,
+            0 if self.hour == 24 else self.hour,
             self.minute,
             self.second,
             self.microsecond,

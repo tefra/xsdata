@@ -65,6 +65,30 @@ jobs:
       - name: Generated models diff
         run: |
           git -C w3c-tests diff --stat output
+  samples:
+    name: Samples
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          repository: tefra/xsdata-samples
+          ref: main
+          submodules: recursive
+          path: samples
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install .[lxml,cli] -r <(grep -v '^xsdata' samples/requirements.txt)
+      - name: Build, test and mypy
+        working-directory: samples
+        run: invoke all
+      - name: Generated models diff
+        run: |
+          git -C samples diff --stat
   benchmark:
     name: Benchmarks
     runs-on: ubuntu-latest

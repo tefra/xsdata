@@ -269,12 +269,15 @@ class DateTimeParser:
         return int(self.value[start : self.vidx])
 
     def parse_fixed_digits(self, max_digits: int) -> int:
-        """Parse a fixed number of digits."""
+        """Parse one up to max_digits digits, right padded with zeros."""
         start = self.vidx
         just = max_digits
         while max_digits and self.has_digit():
             self.vidx += 1
             max_digits -= 1
+
+        if self.vidx == start:
+            raise ValueError
 
         return int(self.value[start : self.vidx].ljust(just, "0"))
 

@@ -38,7 +38,7 @@ jobs:
         run: |
           pytest --cov=./xsdata --cov-report=xml --cov-branch --doctest-glob="docs/*.md"
       - name: Upload coverage to Codecov
-        uses: codecov/codecov-action@v7
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
           fail_ci_if_error: true
@@ -171,7 +171,7 @@ jobs:
     steps:
     - uses: actions/checkout@v7
     - uses: actions/setup-python@v7
-    - uses: pre-commit/action@v3.0.1
+    - uses: pre-commit/action@2c7b3805fd2a0fd8c1884dcaebf91fc102a13ecd # v3.0.1
   check-package:
     name: Build & Inspect Package.
     runs-on: ubuntu-latest
@@ -181,4 +181,4 @@ jobs:
         uses: actions/setup-python@v7
         with:
           python-version: 3.11
-      - uses: hynek/build-and-inspect-python-package@v3.0.2
+      - uses: hynek/build-and-inspect-python-package@67230f7b8410ae0052b39c1efc89d89fff43ff10 # v3.0.2

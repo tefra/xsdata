@@ -5,7 +5,7 @@ from urllib.parse import urljoin
 from xml.etree import ElementInclude as xinclude
 from xml.etree import ElementTree as etree
 
-from xsdata.exceptions import XmlHandlerError
+from xsdata.exceptions import ParserError, XmlHandlerError
 from xsdata.formats.dataclass.parsers.mixins import XmlHandler
 from xsdata.models.enums import EventType
 from xsdata.utils import namespaces
@@ -59,6 +59,9 @@ class XmlEventHandler(XmlHandler):
         element_ns_map: dict = {}
         for event, element in context:
             if event == EventType.START:
+                if len(self.queue) >= 256:
+                    raise ParserError("Maximum element depth of 256 exceeded")
+
                 self.parser.start(
                     self.clazz,
                     self.queue,

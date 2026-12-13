@@ -11,6 +11,7 @@ from xsdata.exceptions import ParserError, XmlHandlerError
 from xsdata.formats.dataclass.parsers.bases import RecordParser
 from xsdata.formats.dataclass.parsers.handlers import XmlEventHandler
 from xsdata.formats.dataclass.parsers.handlers.native import get_base_url
+from xsdata.formats.dataclass.parsers.tree import TreeParser
 
 
 class XmlEventHandlerTests(TestCase):
@@ -41,6 +42,17 @@ class XmlEventHandlerTests(TestCase):
     def test_parse_with_xml_syntax_error(self) -> None:
         with self.assertRaises(ParserError):
             self.parser.from_string("<", Books)
+
+    def test_parse_rejects_elements_deeper_than_256(self) -> None:
+        parser = TreeParser(handler=XmlEventHandler)
+        xml = "<node>" * 256 + "</node>" * 256
+        parser.from_string(xml)
+
+        xml = "<node>" * 257 + "</node>" * 257
+        with self.assertRaises(ParserError) as cm:
+            parser.from_string(xml)
+
+        self.assertEqual("Maximum element depth of 256 exceeded", str(cm.exception))
 
     def test_parse_with_element_or_tree(self) -> None:
         path = fixtures_dir.joinpath("books/books.xml")

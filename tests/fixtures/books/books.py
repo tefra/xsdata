@@ -1,5 +1,7 @@
 from __future__ import annotations
+
 from dataclasses import dataclass, field
+
 from xsdata.models.datatype import XmlDate
 
 __NAMESPACE__ = "urn:books"
@@ -20,6 +22,7 @@ class BookForm:
         id: International Standard Book Number
         lang: Language ISO Code
     """
+
     author: str = field(
         metadata={
             "type": "Element",
@@ -60,15 +63,17 @@ class BookForm:
         default=None,
         metadata={
             "type": "Attribute",
-        }
+        },
     )
     lang: str = field(
         init=False,
-        default='en',
+        default="en",
         metadata={
             "type": "Attribute",
-        }
+        },
     )
+
+
 @dataclass(kw_only=True)
 class BooksForm:
     book: list[BookForm] = field(
@@ -76,13 +81,16 @@ class BooksForm:
         metadata={
             "type": "Element",
             "namespace": "",
-        }
+        },
     )
+
+
 @dataclass(kw_only=True)
 class Books(BooksForm):
     """
     Το βιβλίο.
     """
+
     class Meta:
         name = "books"
         namespace = "urn:books"

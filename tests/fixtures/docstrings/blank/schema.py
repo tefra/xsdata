@@ -1,4 +1,5 @@
 from __future__ import annotations
+
 from dataclasses import dataclass, field
 from enum import StrEnum
 
@@ -9,19 +10,29 @@ __NAMESPACE__ = "urn:docs"
 class DoubleQuotesDescription:
     class Meta:
         namespace = "urn:docs"
+
+
 @dataclass(kw_only=True)
 class DoubleQuotesSummary:
     class Meta:
         namespace = "urn:docs"
+
+
 class RootEnum(StrEnum):
-    A = 'A'
-    B = 'B'
+    A = "A"
+    B = "B"
+
+
 class RootB(StrEnum):
-    YES = 'Yes'
-    NO = 'No'
+    YES = "Yes"
+    NO = "No"
+
+
 class RootD(StrEnum):
-    TRUE = 'true'
-    FALSE = 'false'
+    TRUE = "true"
+    FALSE = "false"
+
+
 @dataclass(kw_only=True)
 class Root:
     class Meta:

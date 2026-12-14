@@ -1,4 +1,5 @@
 from __future__ import annotations
+
 from dataclasses import dataclass, field
 
 __NAMESPACE__ = "xsdata"
@@ -15,6 +16,8 @@ class Alphas:
             "type": "Element",
         }
     )
+
+
 @dataclass(kw_only=True)
 class Bravos:
     class Meta:
@@ -26,8 +29,10 @@ class Bravos:
         metadata={
             "type": "Element",
             "min_occurs": 1,
-        }
+        },
     )
+
+
 @dataclass(kw_only=True)
 class Charlie:
     class Meta:
@@ -39,8 +44,10 @@ class Charlie:
         default=None,
         metadata={
             "type": "Attribute",
-        }
+        },
     )
+
+
 @dataclass(kw_only=True)
 class Charlies:
     class Meta:
@@ -52,8 +59,10 @@ class Charlies:
         metadata={
             "type": "Element",
             "min_occurs": 1,
-        }
+        },
     )
+
+
 @dataclass(kw_only=True)
 class Wrapper:
     class Meta:
@@ -72,7 +81,7 @@ class Wrapper:
             "wrapper": "bravos",
             "type": "Element",
             "min_occurs": 1,
-        }
+        },
     )
     charlie: list[Charlie] = field(
         default_factory=list,
@@ -80,5 +89,5 @@ class Wrapper:
             "wrapper": "charlies",
             "type": "Element",
             "min_occurs": 1,
-        }
+        },
     )

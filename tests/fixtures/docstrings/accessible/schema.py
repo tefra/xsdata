@@ -1,4 +1,5 @@
 from __future__ import annotations
+
 from dataclasses import dataclass, field
 from enum import StrEnum
 
@@ -12,18 +13,24 @@ class DoubleQuotesDescription:
 
     Dont trip on quotes: "A", "B", "C", "D" My\\Ipsum.
     """
+
     class Meta:
         namespace = "urn:docs"
+
+
 @dataclass(kw_only=True)
 class DoubleQuotesSummary:
     """
     Dont trip on quotes: "A", "B", "C", "D" My\\Ipsum.
     """
+
     class Meta:
         namespace = "urn:docs"
+
+
 class RootEnum(StrEnum):
-    A = 'A'
-    B = 'B'
+    A = "A"
+    B = "B"
 
 
 RootEnum.A.__doc__ = "Lorem ipsum dolor"
@@ -31,9 +38,11 @@ RootEnum.B.__doc__ = (
     "Lorem ipsum dolor '''sit''' amet, consectetur adipiscing elit. Morbi "
     "dapibus. My\\Ipsum"
 )
+
+
 class RootB(StrEnum):
-    YES = 'Yes'
-    NO = 'No'
+    YES = "Yes"
+    NO = "No"
 
 
 RootB.YES.__doc__ = (
@@ -41,9 +50,13 @@ RootB.YES.__doc__ = (
     "consectetur adipiscing elit. Etiam mollis."
 )
 RootB.NO.__doc__ = "Lorem ipsum dolor\nMy\\Ipsum"
+
+
 class RootD(StrEnum):
-    TRUE = 'true'
-    FALSE = 'false'
+    TRUE = "true"
+    FALSE = "false"
+
+
 @dataclass(kw_only=True)
 class Root:
     """
@@ -54,6 +67,7 @@ class Root:
     Donec imperdiet lacus sed sagittis scelerisque. Ut sodales metus:
     "sit", "amet", "lectus" My\\Ipsum.
     """
+
     class Meta:
         namespace = "urn:docs"
 
@@ -93,6 +107,7 @@ class Root:
         """
         This is an inner type documentation.
         """
+
         sub_a: str = field(
             metadata={
                 "type": "Element",

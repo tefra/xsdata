@@ -1,7 +1,5 @@
 from __future__ import annotations
-
 from dataclasses import dataclass, field
-
 from xsdata.models.datatype import XmlDate, XmlPeriod
 
 __NAMESPACE__ = "http://musicbrainz.org/ns/mmd-2.0#"
@@ -17,7 +15,7 @@ class Alias:
         default=None,
         metadata={
             "type": "Attribute",
-        },
+        }
     )
     sort_name: str = field(
         metadata={
@@ -30,24 +28,22 @@ class Alias:
         metadata={
             "name": "type",
             "type": "Attribute",
-        },
+        }
     )
     type_id: None | str = field(
         default=None,
         metadata={
             "name": "type-id",
             "type": "Attribute",
-        },
+        }
     )
     primary: None | str = field(
         default=None,
         metadata={
             "type": "Attribute",
-        },
+        }
     )
     value: str = field()
-
-
 @dataclass(kw_only=True)
 class BeginArea:
     class Meta:
@@ -70,8 +66,6 @@ class BeginArea:
             "type": "Element",
         }
     )
-
-
 @dataclass(kw_only=True)
 class Gender:
     class Meta:
@@ -84,8 +78,6 @@ class Gender:
         }
     )
     value: str = field()
-
-
 @dataclass(kw_only=True)
 class IpiList:
     class Meta:
@@ -97,10 +89,8 @@ class IpiList:
         metadata={
             "type": "Element",
             "min_occurs": 1,
-        },
+        }
     )
-
-
 @dataclass(kw_only=True)
 class IsniList:
     class Meta:
@@ -112,10 +102,8 @@ class IsniList:
         metadata={
             "type": "Element",
             "min_occurs": 1,
-        },
+        }
     )
-
-
 @dataclass(kw_only=True)
 class Iso31661CodeList:
     class Meta:
@@ -128,8 +116,6 @@ class Iso31661CodeList:
             "type": "Element",
         }
     )
-
-
 @dataclass(kw_only=True)
 class Iso31662CodeList:
     class Meta:
@@ -142,8 +128,6 @@ class Iso31662CodeList:
             "type": "Element",
         }
     )
-
-
 @dataclass(kw_only=True)
 class LifeSpan:
     class Meta:
@@ -159,16 +143,14 @@ class LifeSpan:
         default=None,
         metadata={
             "type": "Element",
-        },
+        }
     )
     ended: None | bool = field(
         default=None,
         metadata={
             "type": "Element",
-        },
+        }
     )
-
-
 @dataclass(kw_only=True)
 class AliasList:
     class Meta:
@@ -185,10 +167,8 @@ class AliasList:
         metadata={
             "type": "Element",
             "min_occurs": 1,
-        },
+        }
     )
-
-
 @dataclass(kw_only=True)
 class Area:
     class Meta:
@@ -217,8 +197,6 @@ class Area:
             "type": "Element",
         }
     )
-
-
 @dataclass(kw_only=True)
 class EndArea:
     class Meta:
@@ -247,8 +225,6 @@ class EndArea:
             "type": "Element",
         }
     )
-
-
 @dataclass(kw_only=True)
 class Artist:
     class Meta:
@@ -287,20 +263,20 @@ class Artist:
         default=None,
         metadata={
             "type": "Element",
-        },
+        }
     )
     ipi: None | str = field(
         default=None,
         metadata={
             "type": "Element",
-        },
+        }
     )
     ipi_list: None | IpiList = field(
         default=None,
         metadata={
             "name": "ipi-list",
             "type": "Element",
-        },
+        }
     )
     isni_list: IsniList = field(
         metadata={
@@ -312,7 +288,7 @@ class Artist:
         default=None,
         metadata={
             "type": "Element",
-        },
+        }
     )
     country: str = field(
         metadata={
@@ -335,7 +311,7 @@ class Artist:
         metadata={
             "name": "end-area",
             "type": "Element",
-        },
+        }
     )
     life_span: LifeSpan = field(
         metadata={
@@ -349,8 +325,6 @@ class Artist:
             "type": "Element",
         }
     )
-
-
 @dataclass(kw_only=True)
 class Metadata:
     class Meta:

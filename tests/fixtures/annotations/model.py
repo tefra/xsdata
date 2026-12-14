@@ -1,7 +1,5 @@
 from __future__ import annotations
-
 from dataclasses import dataclass, field
-
 from tests.fixtures.annotations.units import unit
 
 __NAMESPACE__ = "http://domain.org/schema/model"
@@ -14,10 +12,8 @@ class Measurement:
         default=None,
         metadata={
             "type": "Attribute",
-        },
+        }
     )
-
-
 @dataclass(kw_only=True)
 class Weight(Measurement):
     class Meta:

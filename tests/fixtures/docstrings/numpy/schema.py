@@ -1,5 +1,4 @@
 from __future__ import annotations
-
 from dataclasses import dataclass, field
 from enum import StrEnum
 
@@ -13,21 +12,15 @@ class DoubleQuotesDescription:
 
     Dont trip on quotes: "A", "B", "C", "D" My\\Ipsum.
     """
-
     class Meta:
         namespace = "urn:docs"
-
-
 @dataclass(kw_only=True)
 class DoubleQuotesSummary:
     """
     Dont trip on quotes: "A", "B", "C", "D" My\\Ipsum.
     """
-
     class Meta:
         namespace = "urn:docs"
-
-
 class RootEnum(StrEnum):
     """
     Properties
@@ -38,11 +31,8 @@ class RootEnum(StrEnum):
         Lorem ipsum dolor '''sit''' amet, consectetur adipiscing elit. Morbi
         dapibus. My\\Ipsum
     """
-
-    A = "A"
-    B = "B"
-
-
+    A = 'A'
+    B = 'B'
 class RootB(StrEnum):
     """
     Properties
@@ -53,16 +43,11 @@ class RootB(StrEnum):
     NO
         Lorem ipsum dolor My\\Ipsum
     """
-
-    YES = "Yes"
-    NO = "No"
-
-
+    YES = 'Yes'
+    NO = 'No'
 class RootD(StrEnum):
-    TRUE = "true"
-    FALSE = "false"
-
-
+    TRUE = 'true'
+    FALSE = 'false'
 @dataclass(kw_only=True)
 class Root:
     """
@@ -83,7 +68,6 @@ class Root:
     c
     d
     """
-
     class Meta:
         namespace = "urn:docs"
 
@@ -124,7 +108,6 @@ class Root:
             dolor sit amet, consectetur adipiscing elit. Vivamus efficitur.
             My\\Ipsum
         """
-
         sub_a: str = field(
             metadata={
                 "type": "Element",

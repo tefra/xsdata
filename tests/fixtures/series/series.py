@@ -1,7 +1,5 @@
 from __future__ import annotations
-
 from dataclasses import dataclass, field
-
 from xsdata.models.datatype import XmlDate
 
 
@@ -24,10 +22,8 @@ class Country:
         default=None,
         metadata={
             "type": "Element",
-        },
+        }
     )
-
-
 @dataclass(kw_only=True)
 class Externals:
     class Meta:
@@ -42,15 +38,13 @@ class Externals:
         default=None,
         metadata={
             "type": "Element",
-        },
+        }
     )
     imdb: str = field(
         metadata={
             "type": "Element",
         }
     )
-
-
 @dataclass(kw_only=True)
 class Image:
     class Meta:
@@ -66,8 +60,6 @@ class Image:
             "type": "Element",
         }
     )
-
-
 @dataclass(kw_only=True)
 class Previousepisode:
     class Meta:
@@ -78,8 +70,6 @@ class Previousepisode:
             "type": "Element",
         }
     )
-
-
 @dataclass(kw_only=True)
 class Rating:
     class Meta:
@@ -90,8 +80,6 @@ class Rating:
             "type": "Element",
         }
     )
-
-
 @dataclass(kw_only=True)
 class Schedule:
     class Meta:
@@ -107,10 +95,8 @@ class Schedule:
         metadata={
             "type": "Element",
             "min_occurs": 1,
-        },
+        }
     )
-
-
 @dataclass(kw_only=True)
 class Self:
     class Meta:
@@ -121,8 +107,6 @@ class Self:
             "type": "Element",
         }
     )
-
-
 @dataclass(kw_only=True)
 class Links:
     class Meta:
@@ -139,8 +123,6 @@ class Links:
             "type": "Element",
         }
     )
-
-
 @dataclass(kw_only=True)
 class Network:
     class Meta:
@@ -150,7 +132,7 @@ class Network:
         default=None,
         metadata={
             "type": "Element",
-        },
+        }
     )
     name: str = field(
         metadata={
@@ -162,8 +144,6 @@ class Network:
             "type": "Element",
         }
     )
-
-
 @dataclass(kw_only=True)
 class Series:
     class Meta:
@@ -178,7 +158,7 @@ class Series:
         default=None,
         metadata={
             "type": "Element",
-        },
+        }
     )
     name: str = field(
         metadata={
@@ -201,7 +181,7 @@ class Series:
         metadata={
             "type": "Element",
             "min_occurs": 1,
-        },
+        }
     )
     status: str = field(
         metadata={
@@ -238,7 +218,7 @@ class Series:
         default=None,
         metadata={
             "type": "Element",
-        },
+        }
     )
     network: Network = field(
         metadata={
@@ -250,7 +230,7 @@ class Series:
         metadata={
             "name": "webChannel",
             "type": "Element",
-        },
+        }
     )
     externals: Externals = field(
         metadata={
@@ -261,7 +241,7 @@ class Series:
         default=None,
         metadata={
             "type": "Element",
-        },
+        }
     )
     summary: str = field(
         metadata={
@@ -278,5 +258,5 @@ class Series:
         metadata={
             "name": "_links",
             "type": "Element",
-        },
+        }
     )

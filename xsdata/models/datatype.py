@@ -638,7 +638,7 @@ class XmlPeriod(UserString):
 
     def __init__(self, value: str) -> None:
         """Initialize a xs:period."""
-        value = value.strip()
+        value = value.strip(" \t\n\r")
         super().__init__(value)
         self._period = self._parse_period(value)
 

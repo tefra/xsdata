@@ -1,5 +1,4 @@
 from __future__ import annotations
-
 from dataclasses import dataclass, field
 from enum import StrEnum
 
@@ -7,33 +6,21 @@ from enum import StrEnum
 @dataclass(kw_only=True)
 class Body:
     value: str = field()
-
-
 @dataclass(kw_only=True)
 class Origin:
     value: str = field()
-
-
 class PostStatus(StrEnum):
-    DRAFT = "draft"
-    PUBLISHED = "published"
-
-
+    DRAFT = 'draft'
+    PUBLISHED = 'published'
 @dataclass(kw_only=True)
 class Source:
     value: str = field()
-
-
 @dataclass(kw_only=True)
 class Tag:
     value: str = field()
-
-
 @dataclass(kw_only=True)
 class Title:
     value: str = field()
-
-
 @dataclass(kw_only=True)
 class Tags:
     tag: list[Tag] = field(
@@ -41,10 +28,8 @@ class Tags:
         metadata={
             "name": "Tag",
             "type": "Element",
-        },
+        }
     )
-
-
 @dataclass(kw_only=True)
 class Post:
     status: PostStatus = field(
@@ -52,15 +37,15 @@ class Post:
         metadata={
             "type": "Attribute",
             "required": True,
-        },
+        }
     )
     lang: str = field(
-        default="en",
+        default='en',
         metadata={
             "type": "Attribute",
             "namespace": "http://www.w3.org/XML/1998/namespace",
             "required": True,
-        },
+        }
     )
     created_at: str = field(
         metadata={
@@ -77,14 +62,14 @@ class Post:
         metadata={
             "name": "Origin",
             "type": "Element",
-        },
+        }
     )
     source: list[Source] = field(
         default_factory=list,
         metadata={
             "name": "Source",
             "type": "Element",
-        },
+        }
     )
     title: Title = field(
         metadata={
@@ -104,8 +89,6 @@ class Post:
             "type": "Element",
         }
     )
-
-
 @dataclass(kw_only=True)
 class Blog:
     post: list[Post] = field(
@@ -114,5 +97,5 @@ class Blog:
             "name": "Post",
             "type": "Element",
             "min_occurs": 1,
-        },
+        }
     )

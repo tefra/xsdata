@@ -1,7 +1,7 @@
 from tests.fixtures.books.books import (
     BookForm,
-    Books,
     BooksForm,
+    Books,
 )
 
 __all__ = [

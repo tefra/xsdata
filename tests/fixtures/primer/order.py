@@ -1,8 +1,6 @@
 from __future__ import annotations
-
 from dataclasses import dataclass, field
 from decimal import Decimal
-
 from xsdata.models.datatype import XmlDate
 
 
@@ -43,21 +41,17 @@ class Usaddress:
     )
     country: str = field(
         init=False,
-        default="US",
+        default='US',
         metadata={
             "type": "Attribute",
-        },
+        }
     )
-
-
 @dataclass(kw_only=True)
 class Comment:
     class Meta:
         name = "comment"
 
     value: str = field()
-
-
 @dataclass(kw_only=True)
 class Items:
     item: list[Items.Item] = field(
@@ -65,7 +59,7 @@ class Items:
         metadata={
             "type": "Element",
             "namespace": "",
-        },
+        }
     )
 
     @dataclass(kw_only=True)
@@ -82,7 +76,6 @@ class Items:
         part_num
             Stock Keeping Unit
         """
-
         product_name: str = field(
             metadata={
                 "name": "productName",
@@ -108,7 +101,7 @@ class Items:
             default=None,
             metadata={
                 "type": "Element",
-            },
+            }
         )
         ship_date: None | XmlDate = field(
             default=None,
@@ -116,17 +109,15 @@ class Items:
                 "name": "shipDate",
                 "type": "Element",
                 "namespace": "",
-            },
+            }
         )
         part_num: str = field(
             metadata={
                 "name": "partNum",
                 "type": "Attribute",
-                "pattern": r"\d{3}-[A-Z]{2}",
+                "pattern": r'\d{3}-[A-Z]{2}',
             }
         )
-
-
 @dataclass(kw_only=True)
 class PurchaseOrderType:
     """
@@ -144,7 +135,6 @@ class PurchaseOrderType:
     items
     order_date
     """
-
     ship_to: Usaddress = field(
         metadata={
             "name": "shipTo",
@@ -163,7 +153,7 @@ class PurchaseOrderType:
         default=None,
         metadata={
             "type": "Element",
-        },
+        }
     )
     items: Items = field(
         metadata={
@@ -176,10 +166,8 @@ class PurchaseOrderType:
         metadata={
             "name": "orderDate",
             "type": "Attribute",
-        },
+        }
     )
-
-
 @dataclass(kw_only=True)
 class PurchaseOrder(PurchaseOrderType):
     class Meta:

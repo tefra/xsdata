@@ -545,6 +545,14 @@ class XmlPeriodTests(TestCase):
         for value, expected in fixtures.items():
             self.assertEqual(expected, filter_none(XmlPeriod(value).as_dict()))
 
+    def test_init_strips_xml_whitespace(self) -> None:
+        obj = XmlPeriod(" \t\n--05\r\n ")
+        self.assertEqual(5, obj.month)
+
+        for value in ("\u00a0--05", "--05\x0b", "\x85--05"):
+            with self.assertRaises(ValueError, msg=repr(value)):
+                XmlPeriod(value)
+
     def test_init_invalid(self) -> None:
         fixtures = [
             # gDay

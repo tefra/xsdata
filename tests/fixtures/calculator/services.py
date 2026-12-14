@@ -1,5 +1,4 @@
 from __future__ import annotations
-
 from dataclasses import dataclass, field
 
 __NAMESPACE__ = "http://tempuri.org/"
@@ -22,8 +21,6 @@ class Add:
             "type": "Element",
         }
     )
-
-
 @dataclass(kw_only=True)
 class AddResponse:
     class Meta:
@@ -35,8 +32,6 @@ class AddResponse:
             "type": "Element",
         }
     )
-
-
 @dataclass(kw_only=True)
 class Divide:
     class Meta:
@@ -54,8 +49,6 @@ class Divide:
             "type": "Element",
         }
     )
-
-
 @dataclass(kw_only=True)
 class DivideResponse:
     class Meta:
@@ -67,8 +60,6 @@ class DivideResponse:
             "type": "Element",
         }
     )
-
-
 @dataclass(kw_only=True)
 class Multiply:
     class Meta:
@@ -86,8 +77,6 @@ class Multiply:
             "type": "Element",
         }
     )
-
-
 @dataclass(kw_only=True)
 class MultiplyResponse:
     class Meta:
@@ -99,8 +88,6 @@ class MultiplyResponse:
             "type": "Element",
         }
     )
-
-
 @dataclass(kw_only=True)
 class Subtract:
     class Meta:
@@ -118,8 +105,6 @@ class Subtract:
             "type": "Element",
         }
     )
-
-
 @dataclass(kw_only=True)
 class SubtractResponse:
     class Meta:
@@ -131,8 +116,6 @@ class SubtractResponse:
             "type": "Element",
         }
     )
-
-
 @dataclass(kw_only=True)
 class CalculatorSoapAddInput:
     class Meta:
@@ -155,8 +138,6 @@ class CalculatorSoapAddInput:
                 "namespace": "http://tempuri.org/",
             }
         )
-
-
 @dataclass(kw_only=True)
 class CalculatorSoapAddOutput:
     class Meta:
@@ -178,14 +159,14 @@ class CalculatorSoapAddOutput:
                 "name": "AddResponse",
                 "type": "Element",
                 "namespace": "http://tempuri.org/",
-            },
+            }
         )
         fault: None | CalculatorSoapAddOutput.Body.Fault = field(
             default=None,
             metadata={
                 "name": "Fault",
                 "type": "Element",
-            },
+            }
         )
 
         @dataclass(kw_only=True)
@@ -207,17 +188,15 @@ class CalculatorSoapAddOutput:
                 metadata={
                     "type": "Element",
                     "namespace": "",
-                },
+                }
             )
             detail: None | str = field(
                 default=None,
                 metadata={
                     "type": "Element",
                     "namespace": "",
-                },
+                }
             )
-
-
 @dataclass(kw_only=True)
 class CalculatorSoapDivideInput:
     class Meta:
@@ -240,8 +219,6 @@ class CalculatorSoapDivideInput:
                 "namespace": "http://tempuri.org/",
             }
         )
-
-
 @dataclass(kw_only=True)
 class CalculatorSoapDivideOutput:
     class Meta:
@@ -263,14 +240,14 @@ class CalculatorSoapDivideOutput:
                 "name": "DivideResponse",
                 "type": "Element",
                 "namespace": "http://tempuri.org/",
-            },
+            }
         )
         fault: None | CalculatorSoapDivideOutput.Body.Fault = field(
             default=None,
             metadata={
                 "name": "Fault",
                 "type": "Element",
-            },
+            }
         )
 
         @dataclass(kw_only=True)
@@ -292,17 +269,15 @@ class CalculatorSoapDivideOutput:
                 metadata={
                     "type": "Element",
                     "namespace": "",
-                },
+                }
             )
             detail: None | str = field(
                 default=None,
                 metadata={
                     "type": "Element",
                     "namespace": "",
-                },
+                }
             )
-
-
 @dataclass(kw_only=True)
 class CalculatorSoapMultiplyInput:
     class Meta:
@@ -325,8 +300,6 @@ class CalculatorSoapMultiplyInput:
                 "namespace": "http://tempuri.org/",
             }
         )
-
-
 @dataclass(kw_only=True)
 class CalculatorSoapMultiplyOutput:
     class Meta:
@@ -348,14 +321,14 @@ class CalculatorSoapMultiplyOutput:
                 "name": "MultiplyResponse",
                 "type": "Element",
                 "namespace": "http://tempuri.org/",
-            },
+            }
         )
         fault: None | CalculatorSoapMultiplyOutput.Body.Fault = field(
             default=None,
             metadata={
                 "name": "Fault",
                 "type": "Element",
-            },
+            }
         )
 
         @dataclass(kw_only=True)
@@ -377,17 +350,15 @@ class CalculatorSoapMultiplyOutput:
                 metadata={
                     "type": "Element",
                     "namespace": "",
-                },
+                }
             )
             detail: None | str = field(
                 default=None,
                 metadata={
                     "type": "Element",
                     "namespace": "",
-                },
+                }
             )
-
-
 @dataclass(kw_only=True)
 class CalculatorSoapSubtractInput:
     class Meta:
@@ -410,8 +381,6 @@ class CalculatorSoapSubtractInput:
                 "namespace": "http://tempuri.org/",
             }
         )
-
-
 @dataclass(kw_only=True)
 class CalculatorSoapSubtractOutput:
     class Meta:
@@ -433,14 +402,14 @@ class CalculatorSoapSubtractOutput:
                 "name": "SubtractResponse",
                 "type": "Element",
                 "namespace": "http://tempuri.org/",
-            },
+            }
         )
         fault: None | CalculatorSoapSubtractOutput.Body.Fault = field(
             default=None,
             metadata={
                 "name": "Fault",
                 "type": "Element",
-            },
+            }
         )
 
         @dataclass(kw_only=True)
@@ -462,17 +431,15 @@ class CalculatorSoapSubtractOutput:
                 metadata={
                     "type": "Element",
                     "namespace": "",
-                },
+                }
             )
             detail: None | str = field(
                 default=None,
                 metadata={
                     "type": "Element",
                     "namespace": "",
-                },
+                }
             )
-
-
 class CalculatorSoapAdd:
     style = "document"
     location = "http://www.dneonline.com/calculator.asmx"
@@ -480,8 +447,6 @@ class CalculatorSoapAdd:
     soap_action = "http://tempuri.org/Add"
     input = CalculatorSoapAddInput
     output = CalculatorSoapAddOutput
-
-
 class CalculatorSoapDivide:
     style = "document"
     location = "http://www.dneonline.com/calculator.asmx"
@@ -489,8 +454,6 @@ class CalculatorSoapDivide:
     soap_action = "http://tempuri.org/Divide"
     input = CalculatorSoapDivideInput
     output = CalculatorSoapDivideOutput
-
-
 class CalculatorSoapMultiply:
     style = "document"
     location = "http://www.dneonline.com/calculator.asmx"
@@ -498,8 +461,6 @@ class CalculatorSoapMultiply:
     soap_action = "http://tempuri.org/Multiply"
     input = CalculatorSoapMultiplyInput
     output = CalculatorSoapMultiplyOutput
-
-
 class CalculatorSoapSubtract:
     style = "document"
     location = "http://www.dneonline.com/calculator.asmx"

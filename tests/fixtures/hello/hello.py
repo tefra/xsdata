@@ -1,5 +1,4 @@
 from __future__ import annotations
-
 from dataclasses import dataclass, field
 
 __NAMESPACE__ = "http://hello/"
@@ -15,10 +14,8 @@ class HelloByeError:
         metadata={
             "type": "Element",
             "namespace": "",
-        },
+        }
     )
-
-
 @dataclass(kw_only=True)
 class HelloError:
     class Meta:
@@ -29,10 +26,8 @@ class HelloError:
         metadata={
             "type": "Element",
             "namespace": "",
-        },
+        }
     )
-
-
 @dataclass(kw_only=True)
 class GetHelloAsString:
     class Meta:
@@ -45,8 +40,6 @@ class GetHelloAsString:
             "namespace": "",
         }
     )
-
-
 @dataclass(kw_only=True)
 class GetHelloAsStringResponse:
     class Meta:
@@ -60,8 +53,6 @@ class GetHelloAsStringResponse:
             "namespace": "",
         }
     )
-
-
 @dataclass(kw_only=True)
 class HelloGetHelloAsStringInput:
     class Meta:
@@ -84,8 +75,6 @@ class HelloGetHelloAsStringInput:
                 "namespace": "http://hello/",
             }
         )
-
-
 @dataclass(kw_only=True)
 class HelloGetHelloAsStringOutput:
     class Meta:
@@ -107,14 +96,14 @@ class HelloGetHelloAsStringOutput:
                 "name": "getHelloAsStringResponse",
                 "type": "Element",
                 "namespace": "http://hello/",
-            },
+            }
         )
         fault: None | HelloGetHelloAsStringOutput.Body.Fault = field(
             default=None,
             metadata={
                 "name": "Fault",
                 "type": "Element",
-            },
+            }
         )
 
         @dataclass(kw_only=True)
@@ -136,16 +125,14 @@ class HelloGetHelloAsStringOutput:
                 metadata={
                     "type": "Element",
                     "namespace": "",
-                },
+                }
             )
-            detail: None | HelloGetHelloAsStringOutput.Body.Fault.Detail = (
-                field(
-                    default=None,
-                    metadata={
-                        "type": "Element",
-                        "namespace": "",
-                    },
-                )
+            detail: None | HelloGetHelloAsStringOutput.Body.Fault.Detail = field(
+                default=None,
+                metadata={
+                    "type": "Element",
+                    "namespace": "",
+                }
             )
 
             @dataclass(kw_only=True)
@@ -156,7 +143,7 @@ class HelloGetHelloAsStringOutput:
                         "name": "HelloError",
                         "type": "Element",
                         "namespace": "http://hello/",
-                    },
+                    }
                 )
                 hello_bye_error: None | HelloByeError = field(
                     default=None,
@@ -164,10 +151,8 @@ class HelloGetHelloAsStringOutput:
                         "name": "HelloByeError",
                         "type": "Element",
                         "namespace": "http://hello/",
-                    },
+                    }
                 )
-
-
 class HelloGetHelloAsString:
     style = "rpc"
     location = "http://localhost:9999/ws/hello"

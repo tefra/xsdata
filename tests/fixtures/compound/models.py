@@ -1,5 +1,4 @@
 from __future__ import annotations
-
 from dataclasses import dataclass, field
 
 
@@ -13,10 +12,8 @@ class Alpha:
         default=True,
         metadata={
             "type": "Attribute",
-        },
+        }
     )
-
-
 @dataclass(kw_only=True)
 class Bravo:
     class Meta:
@@ -27,10 +24,8 @@ class Bravo:
         default=True,
         metadata={
             "type": "Attribute",
-        },
+        }
     )
-
-
 @dataclass(kw_only=True)
 class Root:
     class Meta:
@@ -57,5 +52,5 @@ class Root:
                     "tokens": True,
                 },
             ),
-        },
+        }
     )

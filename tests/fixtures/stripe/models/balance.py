@@ -1,5 +1,4 @@
 from __future__ import annotations
-
 from dataclasses import dataclass, field
 
 
@@ -18,8 +17,6 @@ class ConnectReserved:
             "type": "Element",
         }
     )
-
-
 @dataclass(order=True, frozen=True, kw_only=True)
 class SourceTypes:
     class Meta:
@@ -35,8 +32,6 @@ class SourceTypes:
             "type": "Element",
         }
     )
-
-
 @dataclass(order=True, frozen=True, kw_only=True)
 class Available:
     class Meta:
@@ -57,8 +52,6 @@ class Available:
             "type": "Element",
         }
     )
-
-
 @dataclass(order=True, frozen=True, kw_only=True)
 class Pending:
     class Meta:
@@ -79,8 +72,6 @@ class Pending:
             "type": "Element",
         }
     )
-
-
 @dataclass(order=True, frozen=True, kw_only=True)
 class Balance:
     class Meta:
@@ -97,14 +88,14 @@ class Balance:
         metadata={
             "type": "Element",
             "min_occurs": 1,
-        },
+        }
     )
     connect_reserved: tuple[ConnectReserved, ...] = field(
         default_factory=tuple,
         metadata={
             "type": "Element",
             "min_occurs": 1,
-        },
+        }
     )
     livemode: bool = field(
         metadata={
@@ -116,5 +107,5 @@ class Balance:
         metadata={
             "type": "Element",
             "min_occurs": 1,
-        },
+        }
     )

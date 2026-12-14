@@ -4,7 +4,6 @@ import binascii
 import math
 import re
 from collections.abc import Callable, Sequence
-from contextlib import suppress
 from datetime import date, datetime, time
 from decimal import Decimal, InvalidOperation
 from enum import Enum, EnumMeta
@@ -94,9 +93,11 @@ class ConverterFactory:
             The converted value
         """
         for data_type in types:
-            with suppress(ConverterError):
+            try:
                 instance = self.type_converter(data_type)
                 return instance.deserialize(value, data_type=data_type, **kwargs)
+            except ConverterError:
+                continue
 
         type_names = " | ".join(tp.__name__ for tp in types)
         raise ConverterError(f"`{value}` is not a valid `{type_names}`")
@@ -200,9 +201,10 @@ class ConverterFactory:
         Returns:
             A converter instance
         """
-        with suppress(KeyError):
-            # Quick in and out, without checking the whole mro.
-            return self.registry[data_type]
+        # Quick in and out, without checking the whole mro.
+        converter = self.registry.get(data_type)
+        if converter is not None:
+            return converter
 
         if isinstance(data_type, EnumMeta):
             return self.registry[Enum]

@@ -23,6 +23,9 @@ from sources you trust, such as your own project or a vendor you have agreed to 
 with. `xsdata download` fetches the URLs you name, so the content of those hosts is
 trusted too.
 
+The service named in a SOAP client's `Config.location` is trusted too, and so are the
+redirects it returns.
+
 Parsing untrusted XML or JSON at runtime is supported, but the caller is responsible for
 configuring the parser for untrusted input. XInclude processing, external DTD loading
 and entity resolution are off by default; keep them off for untrusted documents.

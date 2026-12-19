@@ -4,6 +4,7 @@ from typing import Any, cast
 
 from xsdata.exceptions import ParserError
 from xsdata.formats.dataclass.context import XmlContext
+from xsdata.formats.dataclass.parsers import nodes
 from xsdata.formats.dataclass.parsers.mixins import (
     EventsHandler,
     PushParser,
@@ -84,12 +85,10 @@ class NodeParser(PushParser):
             attrs: The element attributes
             ns_map: The element namespace prefix-URI map
         """
-        from xsdata.formats.dataclass.parsers.nodes import ElementNode, WrapperNode
-
         try:
             item = queue[-1]
-            if isinstance(item, ElementNode) and qname in item.meta.wrappers:
-                child = cast(XmlNode, WrapperNode(parent=item, qname=qname))
+            if isinstance(item, nodes.ElementNode) and qname in item.meta.wrappers:
+                child = cast(XmlNode, nodes.WrapperNode(parent=item, qname=qname))
             else:
                 child = item.child(qname, attrs, ns_map, len(objects))
         except IndexError:
@@ -114,7 +113,7 @@ class NodeParser(PushParser):
 
             xsi_nil = ParserUtils.xsi_nil(attrs)
 
-            child = ElementNode(
+            child = nodes.ElementNode(
                 position=0,
                 meta=meta,
                 config=self.config,

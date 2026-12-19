@@ -1,8 +1,9 @@
-from dataclasses import make_dataclass
+from dataclasses import dataclass, field, make_dataclass
 from unittest import TestCase
 
 from tests import fixtures_dir
 from tests.fixtures.books.fixtures import books
+from xsdata.formats.dataclass.parsers import XmlParser
 from xsdata.formats.dataclass.serializers import XmlSerializer
 from xsdata.formats.dataclass.serializers.config import SerializerConfig
 from xsdata.formats.dataclass.serializers.writers import XmlEventWriter
@@ -27,6 +28,30 @@ class XmlEventWriterTests(TestCase):
         actual = self.serializer.render(books, {None: "urn:books"})
         expected = fixtures_dir.joinpath("books/books_default_ns.xml").read_text()
         self.assertEqual(expected, actual)
+
+    def test_default_namespace_does_not_apply_to_attributes(self) -> None:
+        @dataclass
+        class Title:
+            lang: str = field(metadata={"type": "Attribute", "namespace": "urn:lang"})
+
+        @dataclass
+        class Book:
+            class Meta:
+                namespace = "urn:books"
+
+            code: str = field(metadata={"type": "Attribute"})
+            book_code: str = field(
+                metadata={"type": "Attribute", "namespace": "urn:books", "name": "code"}
+            )
+            title: Title = field(metadata={"type": "Element", "namespace": "urn:title"})
+
+        book = Book(code="local", book_code="qualified", title=Title(lang="en"))
+        for prefix in ("ns0", "ns2", "ns3"):
+            with self.subTest(prefix=prefix):
+                actual = self.serializer.render(
+                    book, {None: "urn:books", prefix: "urn:lang"}
+                )
+                self.assertEqual(book, XmlParser().from_string(actual, Book))
 
     def test_encoding(self) -> None:
         self.serializer.config.encoding = "ISO-8859-1"

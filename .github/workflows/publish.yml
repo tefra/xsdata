@@ -5,6 +5,9 @@ on:
   release:
     types: [released]
 
+permissions:
+  contents: read
+
 jobs:
   build:
     name: Build Python 🐍 distributions 📦

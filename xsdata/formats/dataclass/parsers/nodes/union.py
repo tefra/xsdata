@@ -7,7 +7,7 @@ from typing import Any
 from xsdata.exceptions import ParserError
 from xsdata.formats.dataclass.context import XmlContext
 from xsdata.formats.dataclass.models.elements import XmlMeta, XmlVar
-from xsdata.formats.dataclass.parsers.bases import NodeParser
+from xsdata.formats.dataclass.parsers import bases
 from xsdata.formats.dataclass.parsers.config import ParserConfig
 from xsdata.formats.dataclass.parsers.mixins import EventsHandler, XmlNode
 from xsdata.formats.dataclass.parsers.utils import ParserUtils
@@ -161,7 +161,7 @@ class UnionNode(XmlNode):
             with suppress(Exception):
                 if self.context.class_type.is_model(candidate):
                     self.context.build(candidate, parent_ns=parent_namespace)
-                    parser = NodeParser(
+                    parser = bases.NodeParser(
                         config=config,
                         context=self.context,
                         handler=EventsHandler,

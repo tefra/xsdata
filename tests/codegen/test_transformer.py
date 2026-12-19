@@ -200,6 +200,37 @@ class ResourceTransformerTests(FactoryTestCase):
             sorted(x.qname for x in self.transformer.classes),
         )
 
+    def test_process_schemas_import_without_namespace(self) -> None:
+        tmpdir = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        xs = 'xmlns:xs="http://www.w3.org/2001/XMLSchema"'
+        shared = tmpdir / "shared.xsd"
+        shared.write_text(
+            f'<xs:schema {xs}><xs:complexType name="Record"/>'
+            '<xs:element name="item" type="Record"/></xs:schema>'
+        )
+        main = tmpdir / "main.xsd"
+        main.write_text(
+            f'<xs:schema {xs} targetNamespace="urn:main" xmlns="urn:main">'
+            '<xs:import schemaLocation="shared.xsd"/>'
+            '<xs:complexType name="Record"/>'
+            '<xs:element name="item" type="Record"/>'
+            '<xs:element name="root"><xs:complexType><xs:sequence>'
+            '<xs:element xmlns="" ref="item"/><xs:element ref="item"/>'
+            "</xs:sequence></xs:complexType></xs:element></xs:schema>"
+        )
+
+        self.transformer.process_schemas([shared.as_uri(), main.as_uri()])
+
+        classes = {obj.qname: obj for obj in self.transformer.classes}
+        self.assertEqual(5, len(self.transformer.classes))
+        self.assertEqual("", classes["Record"].namespace)
+        self.assertEqual("", classes["item"].namespace)
+        self.assertEqual("Record", classes["item"].extensions[0].type.qname)
+        self.assertEqual(
+            [("item", ""), ("{urn:main}item", "urn:main")],
+            [(a.types[0].qname, a.namespace) for a in classes["{urn:main}root"].attrs],
+        )
+
     @mock.patch.object(ClassUtils, "reduce_classes")
     @mock.patch.object(ElementMapper, "map")
     @mock.patch.object(TreeParser, "from_bytes")
@@ -355,7 +386,7 @@ class ResourceTransformerTests(FactoryTestCase):
         schema = Schema(target_namespace="thug", location="main")
         schema.includes.append(Include(location="foo"))
         schema.overrides.append(Override())
-        schema.imports.append(Import(location="bar"))
+        schema.imports.append(Import(location="bar", namespace="urn:other"))
         schema.imports.append(Import(location="fails"))
 
         mock_generate_classes.return_value = ClassFactory.list(2)
@@ -365,8 +396,8 @@ class ResourceTransformerTests(FactoryTestCase):
         self.assertEqual(2, len(self.transformer.classes))
         mock_process_schema.assert_has_calls(
             [
-                mock.call("bar", "thug"),
-                mock.call("fails", "thug"),
+                mock.call("bar", "urn:other"),
+                mock.call("fails", ""),
                 mock.call("foo", "thug"),
             ]
         )

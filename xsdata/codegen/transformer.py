@@ -34,7 +34,7 @@ from xsdata.formats.dataclass.parsers import TreeParser
 from xsdata.logger import logger
 from xsdata.models.config import GeneratorConfig
 from xsdata.models.wsdl import Definitions
-from xsdata.models.xsd import Schema
+from xsdata.models.xsd import Import, Schema
 from xsdata.utils import collections
 
 TYPE_UNKNOWN = 0
@@ -223,7 +223,11 @@ class ResourceTransformer:
             else:
                 chameleons.append(schema)
 
-        included = {location for location, namespace in self.compiled if namespace}
+        # An empty namespace marks an explicit import, unlike a standalone
+        # schema (None) that may still be included under another namespace.
+        included = {
+            location for location, namespace in self.compiled if namespace is not None
+        }
         for schema in chameleons:
             if schema.location not in included:
                 self.convert_schema(schema)
@@ -330,7 +334,12 @@ class ResourceTransformer:
         """
         for sub in schema.included():
             if sub.location:
-                self.process_schema(sub.location, schema.target_namespace)
+                namespace = (
+                    (sub.namespace or "")
+                    if isinstance(sub, Import)
+                    else schema.target_namespace
+                )
+                self.process_schema(sub.location, namespace)
 
         self.classes.extend(self.generate_classes(schema))
 

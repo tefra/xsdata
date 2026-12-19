@@ -264,12 +264,22 @@ class SchemaParser(UserXmlParser):
     def set_schema_namespaces(self, obj: xsd.Schema) -> None:
         """Set the schema target namespace.
 
-        If the schema was imported and doesn't have a target namespace,
-        it automatically inherits the parent schema target namespace.
+        Includes inherit the parent target namespace. In a schema importing
+        the absent namespace, unprefixed QNames with no default namespace
+        must instead resolve to that import.
 
         Args:
             obj: The xsd schema instance
         """
+        if self.target_namespace == "" or (
+            obj.target_namespace and any(not imp.namespace for imp in obj.imports)
+        ):
+            pending = list(obj.children())
+            while pending:
+                child = pending.pop()
+                child.ns_map.setdefault(None, "")
+                pending.extend(child.children())
+
         obj.target_namespace = obj.target_namespace or self.target_namespace
 
     def resolve_schemas_locations(self, obj: xsd.Schema) -> None:

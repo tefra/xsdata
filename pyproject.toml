@@ -49,7 +49,7 @@ cli = [
     "ruff>=0.9.8"
 ]
 docs = [
-    "mkdocs",
+    "mkdocs<2",
     "mkdocs-gen-files",
     "mkdocs-literate-nav",
     "mkdocs-material",

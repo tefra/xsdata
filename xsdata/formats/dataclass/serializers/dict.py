@@ -70,6 +70,9 @@ class DictEncoder:
         if var and var.wrapper and not wrapped:
             return self.dict_factory(((var.local_name, self.encode(value, var, True)),))
 
+        if type(value) in collections.SCALAR_TYPES:
+            return value
+
         if self.context.class_type.is_model(value):
             return self.dict_factory(self.next_value(value))
 

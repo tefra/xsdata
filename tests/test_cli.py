@@ -61,7 +61,7 @@ class CliTests(TestCase):
     @mock.patch.object(ResourceTransformer, "process")
     @mock.patch.object(ResourceTransformer, "__init__", return_value=None)
     def test_generate_with_configuration_file(self, mock_init, mock_process) -> None:
-        file_path = Path(tempfile.mktemp())
+        file_path = Path(self.enterContext(tempfile.TemporaryDirectory()), "file")
         config = GeneratorConfig()
         config.output.package = "foo.bar"
         config.output.structure_style = StructureStyle.NAMESPACES
@@ -82,7 +82,6 @@ class CliTests(TestCase):
         self.assertFalse(config.output.format.eq)
         self.assertEqual(StructureStyle.NAMESPACES, config.output.structure_style)
         self.assertEqual([source.as_uri()], mock_process.call_args[0][0])
-        file_path.unlink()
 
     @mock.patch.object(ResourceTransformer, "process")
     @mock.patch.object(ResourceTransformer, "__init__", return_value=None)
@@ -92,8 +91,7 @@ class CliTests(TestCase):
 
     @mock.patch("xsdata.cli.logger.info")
     def test_init_config(self, mock_info) -> None:
-        output = tempfile.mktemp()
-        output_path = Path(output)
+        output_path = Path(self.enterContext(tempfile.TemporaryDirectory()), "file")
         result = self.runner.invoke(cli, ["init-config", str(output_path)])
 
         self.assertIsNone(result.exception)
@@ -109,12 +107,12 @@ class CliTests(TestCase):
                 mock.call("Initializing configuration file %s", str(output_path)),
             ]
         )
-        output_path.unlink()
 
     @mock.patch("xsdata.cli.logger.info")
     def test_init_config_when_file_exists(self, mock_info) -> None:
-        output = tempfile.mktemp()
-        output_path = Path(output).resolve()
+        output_path = Path(
+            self.enterContext(tempfile.TemporaryDirectory()), "file"
+        ).resolve()
 
         config = GeneratorConfig.create()
         config.version = "20.8"
@@ -137,7 +135,6 @@ class CliTests(TestCase):
                 mock.call("Updating configuration file %s", str(output_path)),
             ]
         )
-        output_path.unlink()
 
     @mock.patch.object(Downloader, "wget")
     @mock.patch.object(Downloader, "__init__", return_value=None)

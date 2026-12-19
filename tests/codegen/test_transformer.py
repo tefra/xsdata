@@ -418,7 +418,7 @@ class ResourceTransformerTests(FactoryTestCase):
         self.assertEqual(4, self.transformer.classify_resource("a.xml"))
         self.assertEqual(5, self.transformer.classify_resource("a.json"))
 
-        file_path = Path(tempfile.mktemp())
+        file_path = Path(self.enterContext(tempfile.TemporaryDirectory()), "file")
         file_path.write_bytes(b"</xs:schema>  \n")
         self.assertEqual(1, self.transformer.classify_resource(file_path.as_uri()))
 
@@ -441,8 +441,6 @@ class ResourceTransformerTests(FactoryTestCase):
         file_path.write_bytes(b"aaa\n")
         self.transformer.preloaded.clear()
         self.assertEqual(0, self.transformer.classify_resource(file_path.as_uri()))
-
-        file_path.unlink()
 
     @mock.patch("xsdata.codegen.transformer.logger.warning")
     def test_load_resource_missing(self, mock_warning) -> None:

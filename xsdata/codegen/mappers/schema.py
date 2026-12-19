@@ -247,6 +247,8 @@ class SchemaMapper:
         if prefix or (obj.is_ref and None in obj.ns_map):
             return obj.ns_map.get(prefix)
 
+        # Types from a no-namespace import need an explicit empty namespace,
+        # otherwise at runtime they inherit the namespace of their parent.
         if target_namespace == "" and isinstance(obj, ComplexType):
             return ""
 

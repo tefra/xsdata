@@ -39,11 +39,16 @@ class MetaMixin:
     def __iter__(self) -> Iterator:
         """Implement iteration."""
         for name in self.__slots__:
-            yield getattr(self, name)
+            if not name.startswith("_"):
+                yield getattr(self, name)
 
     def __repr__(self) -> str:
         """Implement representation."""
-        params = (f"{name}={getattr(self, name)!r}" for name in self.__slots__)
+        params = (
+            f"{name}={getattr(self, name)!r}"
+            for name in self.__slots__
+            if not name.startswith("_")
+        )
         return f"{self.__class__.__qualname__}({', '.join(params)})"
 
 
@@ -425,6 +430,8 @@ class XmlMeta(MetaMixin):
     """
 
     __slots__ = (
+        # Lazy caches
+        "_children",
         "any_attributes",
         "attributes",
         "choices",
@@ -440,6 +447,8 @@ class XmlMeta(MetaMixin):
         "wildcards",
         "wrappers",
     )
+
+    _children: dict[str, tuple[XmlVar, ...]]
 
     def __init__(
         self,
@@ -565,6 +574,31 @@ class XmlMeta(MetaMixin):
 
     def find_children(self, qname: str) -> Iterator[XmlVar]:
         """Find all class vars that match the given qname.
+
+        Declared element qnames are resolved once, when the meta
+        is built. Any other qname can only match a wildcard.
+
+        Args:
+            qname: The namespace qualified name
+
+        Returns:
+            An iterator of all the class vars that match the given qname.
+        """
+        try:
+            children = self._children.get(qname)
+        except AttributeError:
+            qnames = itertools.chain(
+                self.elements, *(choice.elements for choice in self.choices)
+            )
+            self._children = {name: tuple(self.match_children(name)) for name in qnames}
+            children = self._children.get(qname)
+        if children is None:
+            return self.match_children(qname)
+
+        return iter(children)
+
+    def match_children(self, qname: str) -> Iterator[XmlVar]:
+        """Match all class vars to the given qname.
 
         Go through the elements, choices and wildcards. Sometimes
         a class might contain more than one var with the same

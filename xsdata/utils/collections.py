@@ -7,9 +7,15 @@ from typing import (
 
 T = TypeVar("T")
 
+# Exact builtin types that can never be generators, checked before the abc lookup.
+SCALAR_TYPES = frozenset((str, int, float, bool, dict, type(None)))
+
 
 def is_array(value: Any) -> bool:
     """Return whether the value is a list style type."""
+    if type(value) in SCALAR_TYPES:
+        return False
+
     if isinstance(value, tuple):
         return not hasattr(value, "_fields")
 

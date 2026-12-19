@@ -46,7 +46,10 @@ def _resolve_newtypes(
     if not args or origin not in UNION_TYPES + ITERABLE_TYPES + (dict, Mapping, type):
         return annotation
 
-    resolved = tuple(_resolve_newtypes(arg, globalns, localns, seen) for arg in args)
+    resolved = tuple(
+        arg if type(arg) is type else _resolve_newtypes(arg, globalns, localns, seen)
+        for arg in args
+    )
     if resolved == args:
         return annotation
 

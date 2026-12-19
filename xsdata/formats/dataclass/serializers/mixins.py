@@ -511,7 +511,7 @@ class EventGenerator:
         Args:
             obj: A user model, or derived element instance
 
-        Yields:
+        Returns:
             An iterator of sax events.
         """
         qname = xsi_type = None
@@ -523,7 +523,7 @@ class EventGenerator:
             obj = obj.value
             xsi_type = self.real_xsi_type(qname, meta.target_qname)
 
-        yield from self.convert_dataclass(obj, qname=qname, xsi_type=xsi_type)
+        return self.convert_dataclass(obj, qname=qname, xsi_type=xsi_type)
 
     def convert_dataclass(
         self,
@@ -592,28 +592,26 @@ class EventGenerator:
             var: The field metadata instance
             namespace: The field namespace URI
 
-        Yields:
+        Returns:
             An iterator of sax events.
         """
         if var.is_wildcard:
             choice = var.find_value_choice(value, True)
             if choice:
-                yield from self.convert_value(value, choice, namespace)
-            else:
-                yield from self.convert_dataclass(value, namespace)
-        elif var.is_element:
+                return self.convert_value(value, choice, namespace)
+            return self.convert_dataclass(value, namespace)
+        if var.is_element:
             xsi_type = self.xsi_type(var, value, namespace)
-            yield from self.convert_dataclass(
+            return self.convert_dataclass(
                 value,
                 namespace,
                 var.qname,
                 var.nillable,
                 xsi_type,
             )
-        else:
-            # var elements/compound
-            meta = self.context.fetch(value.__class__, namespace)
-            yield from self.convert_dataclass(value, qname=meta.target_qname)
+        # var elements/compound
+        meta = self.context.fetch(value.__class__, namespace)
+        return self.convert_dataclass(value, qname=meta.target_qname)
 
     def convert_value(
         self, value: Any, var: XmlVar, namespace: str | None
@@ -628,21 +626,20 @@ class EventGenerator:
             var: The field metadata instance
             namespace: The class namespace URI
 
-        Yields:
+        Returns:
             An iterator of sax events.
         """
         if var.mixed:
-            yield from self.convert_mixed_content(value, var, namespace)
-        elif var.is_text:
-            yield from self.convert_data(value, var)
-        elif var.tokens:
-            yield from self.convert_tokens(value, var, namespace)
-        elif var.is_elements:
-            yield from self.convert_elements(value, var, namespace)
-        elif var.list_element and collections.is_array(value):
-            yield from self.convert_list(value, var, namespace)
-        else:
-            yield from self.convert_any_type(value, var, namespace)
+            return self.convert_mixed_content(value, var, namespace)
+        if var.is_text:
+            return self.convert_data(value, var)
+        if var.tokens:
+            return self.convert_tokens(value, var, namespace)
+        if var.is_elements:
+            return self.convert_elements(value, var, namespace)
+        if var.list_element and collections.is_array(value):
+            return self.convert_list(value, var, namespace)
+        return self.convert_any_type(value, var, namespace)
 
     def convert_list(
         self,
@@ -712,19 +709,18 @@ class EventGenerator:
             var: The field metadata instance
             namespace: The class namespace
 
-        Yields:
+        Returns:
             An iterator of sax events.
         """
         if isinstance(value, self.context.class_type.any_element):
-            yield from self.convert_any_element(value, var, namespace)
-        elif isinstance(value, self.context.class_type.derived_element):
-            yield from self.convert_derived_element(value, namespace)
-        elif self.context.class_type.is_model(value):
-            yield from self.convert_xsi_type(value, var, namespace)
-        elif var.is_element:
-            yield from self.convert_element(value, var, namespace)
-        else:
-            yield from self.convert_data(value, var)
+            return self.convert_any_element(value, var, namespace)
+        if isinstance(value, self.context.class_type.derived_element):
+            return self.convert_derived_element(value, namespace)
+        if self.context.class_type.is_model(value):
+            return self.convert_xsi_type(value, var, namespace)
+        if var.is_element:
+            return self.convert_element(value, var, namespace)
+        return self.convert_data(value, var)
 
     def convert_derived_element(
         self, value: Any, namespace: str | None
@@ -841,7 +837,7 @@ class EventGenerator:
             var: The field metadata instance
             namespace: The class namespace
 
-        Yields:
+        Returns:
             An iterator of sax events.
 
         Raises:
@@ -873,7 +869,7 @@ class EventGenerator:
                 f"XmlElements undefined choice: `{var.name}` for `{type(value)}`"
             )
 
-        yield from func(value, choice, namespace)
+        return func(value, choice, namespace)
 
     def convert_element(
         self,

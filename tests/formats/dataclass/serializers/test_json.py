@@ -1,4 +1,5 @@
 import json
+from unittest import mock
 from unittest.case import TestCase
 
 from tests.fixtures.books import BookForm, Books
@@ -64,6 +65,16 @@ class JsonSerializerTests(TestCase):
         actual = serializer.render(self.books)
 
         self.assertEqual(self.expected, json.loads(actual))
+
+    def test_render_with_dump_factory(self) -> None:
+        dump_factory = mock.Mock(wraps=json.dump)
+        serializer = JsonSerializer(
+            dict_factory=DictFactory.FILTER_NONE, dump_factory=dump_factory
+        )
+        actual = serializer.render(self.books)
+
+        self.assertEqual(self.expected, json.loads(actual))
+        dump_factory.assert_called_once()
 
     def test_indent(self) -> None:
         config = SerializerConfig(indent="    ")

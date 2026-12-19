@@ -118,11 +118,10 @@ class DictDecoder:
             return self.bind_derived_dataclass(data, clazz)
 
         meta = self.context.build(clazz)
-        xml_vars = meta.get_all_vars()
 
         params = {}
         for key, value in data.items():
-            var = self.find_var(xml_vars, key, value)
+            var = self.find_var(meta.find_vars(key), key, value)
 
             if var is None:
                 if self.config.fail_on_unknown_properties:

@@ -435,6 +435,7 @@ class XmlMeta(MetaMixin):
         "_attribute_vars",
         "_children",
         "_element_vars",
+        "_vars_by_name",
         "any_attributes",
         "attributes",
         "choices",
@@ -455,6 +456,7 @@ class XmlMeta(MetaMixin):
     _attribute_vars: tuple[XmlVar, ...]
     _children: dict[str, tuple[XmlVar, ...]]
     _element_vars: tuple[XmlVar, ...]
+    _vars_by_name: dict[str, tuple[XmlVar, ...]]
 
     def __init__(
         self,
@@ -525,6 +527,29 @@ class XmlMeta(MetaMixin):
             result = itertools.chain(self.get_element_vars(), self.get_attribute_vars())
             self._all_vars = tuple(sorted(result, key=get_index))
             return self._all_vars
+
+    def find_vars(self, name: str) -> tuple[XmlVar, ...]:
+        """Find all class vars with the given local or wrapper name.
+
+        Args:
+            name: The local or wrapper name
+
+        Returns:
+            A sorted tuple of the matching class vars.
+        """
+        try:
+            return self._vars_by_name.get(name, ())
+        except AttributeError:
+            vars_by_name: dict[str, list[XmlVar]] = {}
+            for var in self.get_all_vars():
+                for key in dict.fromkeys((var.local_name, var.wrapper)):
+                    if key:
+                        vars_by_name.setdefault(key, []).append(var)
+
+            self._vars_by_name = {
+                key: tuple(named_vars) for key, named_vars in vars_by_name.items()
+            }
+            return self._vars_by_name.get(name, ())
 
     def find_attribute(self, qname: str) -> XmlVar | None:
         """Find an attribute var with the given qname.

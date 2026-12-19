@@ -47,6 +47,15 @@ class NamespacesTests(TestCase):
         }
         self.assertEqual(expected, ns_map)
 
+    def test_generate_prefix_preserves_existing_bindings(self) -> None:
+        ns_map = {"ns3": "a", "ns4": "b", "xs": "c"}
+        self.assertEqual("ns5", generate_prefix("d", ns_map))
+        self.assertEqual("ns6", generate_prefix(Namespace.XS.uri, ns_map))
+        self.assertEqual(
+            {"ns3": "a", "ns4": "b", "xs": "c", "ns5": "d", "ns6": Namespace.XS.uri},
+            ns_map,
+        )
+
     def test_prefix_exists(self) -> None:
         self.assertFalse(prefix_exists("a", {}))
         self.assertTrue(prefix_exists("a", {"foo": "a"}))

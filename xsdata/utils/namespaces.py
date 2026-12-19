@@ -25,10 +25,12 @@ def load_prefix(uri: str, ns_map: dict) -> str | None:
 def generate_prefix(uri: str, ns_map: dict) -> str:
     """Generate a prefix for the given uri and append it in the prefix-URI map."""
     namespace = Namespace.get_enum(uri)
-    if namespace:
+    if namespace and ns_map.get(namespace.prefix, uri) == uri:
         prefix = namespace.prefix
     else:
         number = len(ns_map)
+        while f"ns{number}" in ns_map:
+            number += 1
         prefix = f"ns{number}"
 
     ns_map[prefix] = uri

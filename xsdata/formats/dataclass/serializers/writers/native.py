@@ -3,6 +3,7 @@ from xml.sax.saxutils import XMLGenerator
 
 from xsdata.formats.dataclass.serializers.config import SerializerConfig
 from xsdata.formats.dataclass.serializers.mixins import XmlWriter
+from xsdata.utils.namespaces import generate_prefix
 
 
 class XmlEventWriter(XmlWriter):
@@ -46,6 +47,20 @@ class XmlEventWriter(XmlWriter):
             encoding=self.config.encoding,
             short_empty_elements=True,
         )
+
+    def reset_default_namespace(self) -> None:
+        """Give attributes a named prefix before resetting the default namespace."""
+        uri = self.ns_map.get(None)
+        # XMLGenerator uses the last prefix for a URI for both elements and
+        # attributes, but unprefixed attributes are always unqualified.
+        if (
+            uri
+            and any(ns == uri for ns, _ in self.attrs)
+            and not any(prefix and ns == uri for prefix, ns in self.ns_map.items())
+        ):
+            generate_prefix(uri, self.ns_map)
+
+        super().reset_default_namespace()
 
     def start_tag(self, qname: str) -> None:
         """Start tag notification receiver.

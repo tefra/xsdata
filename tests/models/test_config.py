@@ -20,7 +20,7 @@ class GeneratorConfigTests(TestCase):
         self.maxDiff = None
 
     def test_create(self) -> None:
-        file_path = Path(tempfile.mktemp())
+        file_path = Path(self.enterContext(tempfile.TemporaryDirectory()), "file")
         obj = GeneratorConfig.create()
         with file_path.open("w") as fp:
             obj.write(fp, obj)
@@ -64,7 +64,6 @@ class GeneratorConfigTests(TestCase):
             "</Config>\n"
         )
         self.assertEqual(expected, file_path.read_text())
-        file_path.unlink()
 
     def test_read(self) -> None:
         existing = (
@@ -79,7 +78,7 @@ class GeneratorConfigTests(TestCase):
             "  <Substitutions/>\n"
             "</Config>\n"
         )
-        file_path = Path(tempfile.mktemp())
+        file_path = Path(self.enterContext(tempfile.TemporaryDirectory()), "file")
         file_path.write_text(existing, encoding="utf-8")
         config = GeneratorConfig.read(file_path)
         with file_path.open("w") as fp:
@@ -123,7 +122,7 @@ class GeneratorConfigTests(TestCase):
             "  </Output>\n"
             "</Config>\n"
         )
-        file_path = Path(tempfile.mktemp())
+        file_path = Path(self.enterContext(tempfile.TemporaryDirectory()), "file")
         file_path.write_text(existing, encoding="utf-8")
         with self.assertRaises(ParserError):
             GeneratorConfig.read(file_path)

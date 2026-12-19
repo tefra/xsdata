@@ -791,9 +791,8 @@ class EventGeneratorTests(TestCase):
         )
         value = TypeA(1)
 
-        result = self.generator.convert_value(value, var, "xsdata")
         with self.assertRaises(SerializerError) as cm:
-            list(result)
+            list(self.generator.convert_value(value, var, "xsdata"))
 
         self.assertEqual("TypeA is not derived from BookForm", str(cm.exception))
 

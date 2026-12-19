@@ -113,6 +113,8 @@ class XmlVar(MetaMixin):
     """
 
     __slots__ = (
+        # Lazy caches
+        "_choices_by_type",
         "any_type",
         "clazz",
         "default",
@@ -148,6 +150,8 @@ class XmlVar(MetaMixin):
         "wrapper",
         "wrapper_qname",
     )
+
+    _choices_by_type: dict[type, XmlVar]
 
     def __init__(
         self,
@@ -301,18 +305,26 @@ class XmlVar(MetaMixin):
         Returns:
             The choice xml var instance or None if there are no matches.
         """
-        derived = None
-        for element in self.elements.values():
-            if not element.clazz:
-                continue
+        try:
+            choices_by_type = self._choices_by_type
+        except AttributeError:
+            choices_by_type = {}
+            for element in self.elements.values():
+                if element.clazz:
+                    for tp in element.types:
+                        choices_by_type.setdefault(tp, element)
 
-            if clazz in element.types:
+            self._choices_by_type = choices_by_type
+
+        exact = choices_by_type.get(clazz)
+        if exact is not None:
+            return exact
+
+        for element in self.elements.values():
+            if element.clazz and any(issubclass(clazz, t) for t in element.types):
                 return element
 
-            if derived is None and any(issubclass(clazz, t) for t in element.types):
-                derived = element
-
-        return derived
+        return None
 
     def find_primitive_choice(self, value: Any, is_tokens: bool) -> XmlVar | None:
         """Match and return a choice field that matches the given primitive value.

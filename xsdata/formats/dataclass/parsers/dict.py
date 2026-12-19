@@ -1,4 +1,4 @@
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from contextlib import suppress
 from dataclasses import dataclass, field, replace
 from typing import Any, get_args, get_origin
@@ -401,7 +401,7 @@ class DictDecoder:
     @classmethod
     def find_var(
         cls,
-        xml_vars: list[XmlVar],
+        xml_vars: Sequence[XmlVar],
         key: str,
         value: Any,
     ) -> XmlVar | None:

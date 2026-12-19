@@ -141,8 +141,12 @@ class XmlContext:
         if not has_valid_module:
             return False
 
-        return not self.models_package or clazz.__module__.startswith(
-            self.models_package
+        if not self.models_package:
+            return True
+
+        module = clazz.__module__
+        return module == self.models_package or module.startswith(
+            f"{self.models_package}."
         )
 
     def find_types(self, qname: str) -> list[type[T]]:

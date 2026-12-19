@@ -2,7 +2,7 @@ from unittest import mock
 
 from xsdata.codegen.container import ClassContainer
 from xsdata.codegen.handlers import RenameDuplicateClasses
-from xsdata.models.config import GeneratorConfig
+from xsdata.models.config import GeneratorConfig, StructureStyle
 from xsdata.models.enums import Tag
 from xsdata.utils.testing import (
     AttrFactory,
@@ -40,6 +40,44 @@ class RenameDuplicateClassesTests(FactoryTestCase):
         self.assertEqual("{foo}a_2", classes[1].qname)
         self.assertEqual("_b_1", classes[3].qname)
         self.assertEqual("b_2", classes[4].qname)
+
+    def test_run_renames_classes_with_duplicate_names_per_location(self) -> None:
+        classes = [
+            ClassFactory.create(
+                qname="{a}CS", location="common.xsd", tag=Tag.COMPLEX_TYPE
+            ),
+            ClassFactory.create(
+                qname="{b}CS", location="common.xsd", tag=Tag.COMPLEX_TYPE
+            ),
+            ClassFactory.create(
+                qname="{c}CS_2", location="common.xsd", tag=Tag.COMPLEX_TYPE
+            ),
+        ]
+        self.container.extend(classes)
+        self.processor.run()
+
+        self.assertEqual(
+            ["{a}CS_1", "{b}CS_3", "{c}CS_2"],
+            [x.qname for x in classes],
+        )
+
+    def test_run_ignores_duplicate_names_per_location_with_namespaces(self) -> None:
+        self.container.config.output.structure_style = StructureStyle.NAMESPACES
+        processor = RenameDuplicateClasses(container=self.container)
+        self.container.extend(
+            [
+                ClassFactory.create(
+                    qname="{a}CS", location="common.xsd", tag=Tag.COMPLEX_TYPE
+                ),
+                ClassFactory.create(
+                    qname="{b}CS", location="common.xsd", tag=Tag.COMPLEX_TYPE
+                ),
+                ClassFactory.create(qname="{a}Other", location="other.xsd"),
+            ]
+        )
+        processor.run()
+
+        self.assertEqual({}, processor.renames)
 
     @mock.patch.object(RenameDuplicateClasses, "add_numeric_suffix")
     def test_rename_classes(self, mock_add_numeric_suffix) -> None:
@@ -87,7 +125,9 @@ class RenameDuplicateClassesTests(FactoryTestCase):
         self.processor.container.add(target)
         self.processor.container.add(ClassFactory.create(qname="{foo}a_1"))
         self.processor.container.add(ClassFactory.create(qname="{foo}A_2"))
-        self.processor.container.add(ClassFactory.create(qname="{bar}a_3"))
+        self.processor.container.add(
+            ClassFactory.create(qname="{bar}a_3", location="bar.xsd")
+        )
         self.processor.add_numeric_suffix(target)
 
         self.assertEqual("{foo}_a_3", target.qname)

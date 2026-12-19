@@ -1,3 +1,5 @@
+from collections.abc import Callable, Hashable
+
 from xsdata.codegen.mixins import ContainerHandlerInterface, ContainerInterface
 from xsdata.codegen.models import (
     Attr,
@@ -20,33 +22,57 @@ class RenameDuplicateClasses(ContainerHandlerInterface):
 
     Attributes:
         use_names: Whether names or qualified names should be used to group classes
+        use_modules: Whether names must also be unique per source location
         renames: The renamed instructions applied at the end
         reserved: The reserved class names or qualified names
     """
 
-    __slots__ = ("merges", "renames", "reserved", "use_names")
+    __slots__ = ("merges", "renames", "reserved", "use_modules", "use_names")
 
     def __init__(self, container: ContainerInterface):
         """Initialize the rename duplicate class handler."""
         super().__init__(container)
 
         self.use_names = self.should_use_names()
+        self.use_modules = self.should_use_modules()
         self.renames: dict[int, str] = {}
         self.merges: dict[int, int] = {}
-        self.reserved: set[str] = set()
+        self.reserved: set[str | tuple[str | None, str]] = set()
 
     def run(self) -> None:
         """Detect and resolve class name conflicts."""
         getter = get_name if self.use_names else get_qname
-        groups = collections.group_by(self.container, lambda x: text.alnum(getter(x)))
+        self.rename_groups(lambda x: text.alnum(getter(x)))
 
-        for classes in groups.values():
-            if len(classes) > 1:
-                self.rename_classes(classes)
+        if self.use_modules:
+            self.rename_groups(lambda x: (x.location, text.alnum(x.name)))
 
         if self.renames or self.merges:
             for target in self.container:
                 self.update_references(target)
+
+    def rename_groups(self, key: Callable[[Class], Hashable]) -> None:
+        """Rename the classes that share the same group key.
+
+        Args:
+            key: The class group key callable
+        """
+        groups = collections.group_by(self.container, key)
+        for classes in groups.values():
+            if len(classes) > 1:
+                self.rename_classes(classes)
+
+    def should_use_modules(self) -> bool:
+        """Determine if names must also be unique per source location.
+
+        Chameleon schemas included by more than one namespace produce
+        classes with the same name and location but a different
+        namespace, which end up in the same module.
+        """
+        return (
+            not self.use_names
+            and self.container.config.output.structure_style == StructureStyle.FILENAMES
+        )
 
     def should_use_names(self) -> bool:
         """Determine if names or qualified names should be used for detection.
@@ -97,7 +123,7 @@ class RenameDuplicateClasses(ContainerHandlerInterface):
             target: The target class instance to rename
         """
         namespace, name = namespaces.split_qname(target.qname)
-        new_qname = self.next_qname(namespace, name)
+        new_qname = self.next_qname(namespace, name, target.location)
         self.rename_class(target, new_qname)
 
     def rename_class(self, target: Class, new_qname: str) -> None:
@@ -114,12 +140,13 @@ class RenameDuplicateClasses(ContainerHandlerInterface):
         self.container.reset(target, qname)
         self.renames[target.ref] = new_qname
 
-    def next_qname(self, namespace: str, name: str) -> str:
+    def next_qname(self, namespace: str, name: str, location: str | None) -> str:
         """Use int suffixes to get the next available qualified name.
 
         Args:
             namespace: The class namespace
             name: The class name
+            location: The class source location
         """
         index = 0
         reserved = self.get_reserved()
@@ -129,16 +156,23 @@ class RenameDuplicateClasses(ContainerHandlerInterface):
             new_name = f"{name}_{index}"
             qname = namespaces.build_qname(namespace, new_name)
             cmp = text.alnum(new_name if self.use_names else qname)
+            module = (location, text.alnum(new_name))
 
-            if cmp not in reserved:
-                reserved.add(cmp)
-                return qname
+            if cmp in reserved or (self.use_modules and module in reserved):
+                continue
 
-    def get_reserved(self) -> set[str]:
+            reserved.add(cmp)
+            reserved.add(module)
+            return qname
+
+    def get_reserved(self) -> set[str | tuple[str | None, str]]:
         """Build the reserved names or qualified names of the container."""
         if not self.reserved:
             getter = get_name if self.use_names else get_qname
             self.reserved = {text.alnum(getter(obj)) for obj in self.container}
+            self.reserved.update(
+                (obj.location, text.alnum(obj.name)) for obj in self.container
+            )
 
         return self.reserved
 

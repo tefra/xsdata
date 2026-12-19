@@ -121,15 +121,16 @@ class EventHandler(abc.ABC):
                 root=True,
             )
 
-        for name, *args in events:
+        for event in events:
+            name = event[0]
             if name == XmlWriterEvent.START:
-                self.start_tag(*args)
+                self.start_tag(event[1])
             elif name == XmlWriterEvent.END:
-                self.end_tag(*args)
+                self.end_tag(event[1])
             elif name == XmlWriterEvent.ATTR:
-                self.add_attribute(*args)
+                self.add_attribute(*event[1:])
             elif name == XmlWriterEvent.DATA:
-                self.set_data(*args)
+                self.set_data(event[1])
             else:
                 raise XmlWriterError(f"Unhandled event: `{name}`")
 

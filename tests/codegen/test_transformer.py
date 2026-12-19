@@ -151,13 +151,54 @@ class ResourceTransformerTests(FactoryTestCase):
         )
         mock_convert_definitions.assert_called_once_with(fist_def)
 
-    @mock.patch.object(ResourceTransformer, "process_schema")
-    def test_process_schemas(self, mock_process_schema) -> None:
-        uris = ["http://xsdata/foo.xsd", "http://xsdata/bar.xsd"]
+    @mock.patch.object(ResourceTransformer, "convert_schema")
+    @mock.patch.object(ResourceTransformer, "parse_schema")
+    def test_process_schemas(self, mock_parse_schema, mock_convert_schema) -> None:
+        uris = ["http://xsdata/foo.xsd", "http://xsdata/bar.xsd", "missing"]
+        foo = Schema(location=uris[0])
+        bar = Schema(location=uris[1], target_namespace="bar")
+        mock_parse_schema.side_effect = [foo, bar, None]
 
         self.transformer.process_schemas(uris)
 
-        mock_process_schema.assert_has_calls([mock.call(uri) for uri in uris])
+        mock_parse_schema.assert_has_calls([mock.call(uri, None) for uri in uris])
+        mock_convert_schema.assert_has_calls([mock.call(bar), mock.call(foo)])
+
+    @mock.patch.object(ResourceTransformer, "convert_schema")
+    @mock.patch.object(ResourceTransformer, "parse_schema")
+    def test_process_schemas_skips_included_chameleons(
+        self, mock_parse_schema, mock_convert_schema
+    ) -> None:
+        uris = ["http://xsdata/common.xsd", "http://xsdata/main.xsd"]
+        common = Schema(location=uris[0])
+        main = Schema(location=uris[1], target_namespace="main")
+        mock_parse_schema.side_effect = [common, main]
+        self.transformer.compiled.add((uris[0], "main"))
+
+        self.transformer.process_schemas(uris)
+
+        mock_convert_schema.assert_called_once_with(main)
+
+    def test_process_schemas_compiles_chameleons_per_namespace(self) -> None:
+        tmpdir = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        xs = 'xmlns:xs="http://www.w3.org/2001/XMLSchema"'
+        tmpdir.joinpath("common.xsd").write_text(
+            f'<xs:schema {xs}><xs:simpleType name="CS">'
+            '<xs:restriction base="xs:token"/></xs:simpleType></xs:schema>'
+        )
+        for name in ("a", "b"):
+            tmpdir.joinpath(f"{name}.xsd").write_text(
+                f'<xs:schema {xs} targetNamespace="urn:{name}">'
+                '<xs:include schemaLocation="common.xsd"/></xs:schema>'
+            )
+        uris = [tmpdir.joinpath(x).as_uri() for x in ("a.xsd", "b.xsd", "common.xsd")]
+
+        self.transformer.process_schemas(sorted(uris))
+
+        self.assertEqual(
+            ["{urn:a}CS", "{urn:b}CS"],
+            sorted(x.qname for x in self.transformer.classes),
+        )
 
     @mock.patch.object(ClassUtils, "reduce_classes")
     @mock.patch.object(ElementMapper, "map")
@@ -365,7 +406,8 @@ class ResourceTransformerTests(FactoryTestCase):
         schema = self.transformer.parse_schema(uri, "foo.bar")
         self.assertIsInstance(schema, Schema)
         self.assertEqual(2, len(schema.complex_types))
-        self.assertIsNone(self.transformer.parse_schema(uri, None))  # Once
+        self.assertIsNone(self.transformer.parse_schema(uri, "foo.bar"))  # Once
+        self.assertIsNone(self.transformer.parse_schema(uri, None))  # Same namespace
 
     @mock.patch.object(ResourceTransformer, "process_schema")
     @mock.patch.object(Definitions, "merge")

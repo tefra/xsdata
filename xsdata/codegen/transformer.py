@@ -107,9 +107,20 @@ class ResourceTransformer:
         classes: A list of class instances
         processed: A list of processed uris
         preloaded: A uri/content map used as cache
+        sources: A uri/content map of the loaded schemas
+        parsed: The parsed schema uri/namespace pairs
+        compiled: The parsed schema uri/target namespace pairs
     """
 
-    __slots__ = ("classes", "config", "preloaded", "processed")
+    __slots__ = (
+        "classes",
+        "compiled",
+        "config",
+        "parsed",
+        "preloaded",
+        "processed",
+        "sources",
+    )
 
     def __init__(self, config: GeneratorConfig):
         """Initialize the transformer."""
@@ -117,6 +128,9 @@ class ResourceTransformer:
         self.classes: list[Class] = []
         self.processed: list[str] = []
         self.preloaded: dict = {}
+        self.sources: dict[str, bytes] = {}
+        self.parsed: set[tuple[str, str | None]] = set()
+        self.compiled: set[tuple[str, str | None]] = set()
 
     def process(self, uris: list[str], cache: bool = False) -> None:
         """Process a list of resolved URI strings.
@@ -191,11 +205,28 @@ class ResourceTransformer:
     def process_schemas(self, uris: list[str]) -> None:
         """Process a list of xsd resources.
 
+        Schemas without a target namespace are compiled last, and
+        only if no other schema included them, so that they inherit
+        the namespace of the including schemas.
+
         Args:
             uris: A list of xsd URI strings to process
         """
+        chameleons = []
         for uri in uris:
-            self.process_schema(uri)
+            schema = self.parse_schema(uri, None)
+            if schema is None:
+                continue
+
+            if schema.target_namespace:
+                self.convert_schema(schema)
+            else:
+                chameleons.append(schema)
+
+        included = {location for location, namespace in self.compiled if namespace}
+        for schema in chameleons:
+            if schema.location not in included:
+                self.convert_schema(schema)
 
     def process_dtds(self, uris: list[str]) -> None:
         """Process a list of dtd resources.
@@ -322,17 +353,35 @@ class ResourceTransformer:
     def parse_schema(self, uri: str, namespace: str | None) -> Schema | None:
         """Parse the given URI and return the schema instance.
 
+        A schema is returned once per target namespace, chameleon
+        schemas inherit the namespace of the including schema.
+
         Args:
             uri: The resource URI
             namespace: The target namespace
         """
-        input_stream = self.load_resource(uri)
-        if input_stream is None:
+        key = (uri, namespace)
+        if key in self.parsed:
             return None
+
+        self.parsed.add(key)
+        input_stream = self.sources.get(uri)
+        if input_stream is None:
+            input_stream = self.load_resource(uri)
+            if input_stream is None:
+                return None
+
+            self.sources[uri] = input_stream
 
         logger.info("Parsing schema %s", uri)
         parser = SchemaParser(target_namespace=namespace, location=uri)
-        return parser.from_bytes(input_stream, Schema)
+        schema = parser.from_bytes(input_stream, Schema)
+        compiled = (uri, schema.target_namespace)
+        if compiled in self.compiled:
+            return None
+
+        self.compiled.add(compiled)
+        return schema
 
     def parse_definitions(
         self,

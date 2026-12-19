@@ -20,8 +20,10 @@ produces simple dataclasses with type hints and simple binding metadata.
 The included XML and JSON parser/serializer are highly optimized and adaptable, with
 multiple handlers and configuration properties.
 
-xsData is constantly tested against the
-[W3C XML Schema 1.1 test suite](https://github.com/tefra/xsdata-w3c-tests).
+xsData puts correctness first. Every commit is checked against the
+[W3C XML Schema 1.1 test suite](https://github.com/tefra/xsdata-w3c-tests) and against
+real-world standards like NeTEx, UBL and AUTOSAR in the
+[samples](https://github.com/tefra/xsdata-samples) repository.
 
 ## Getting started
 

@@ -290,6 +290,72 @@ class DictDecoderTests(FactoryTestCase):
 
         self.assertIsInstance(actual.element, BaseC)
 
+    def test_bind_dataclass_subclasses_with_tied_scores(self) -> None:
+        @dataclass
+        class Shape:
+            name: str = field(metadata={"type": "Element"})
+
+        @dataclass
+        class Circle(Shape):
+            size: int = field(metadata={"type": "Element"})
+
+        @dataclass
+        class Disc(Circle):
+            pass
+
+        @dataclass
+        class Square(Shape):
+            size: int = field(metadata={"type": "Element"})
+
+        @dataclass
+        class Drawing:
+            shape: Shape = field(metadata={"type": "Element"})
+
+        data = {"shape": {"name": "a"}}
+        actual = self.decoder.bind_dataclass(data, Drawing)
+        self.assertIs(Shape, type(actual.shape))
+
+        data = {"shape": {"name": "a", "size": 1}}
+        actual = self.decoder.bind_dataclass(data, Drawing)
+        self.assertIs(Circle, type(actual.shape))
+
+    def test_bind_dataclass_subclasses_with_slots(self) -> None:
+        @dataclass(slots=True)
+        class Shape:
+            name: str = field(metadata={"type": "Element"})
+
+        @dataclass(slots=True)
+        class Circle(Shape):
+            size: int = field(metadata={"type": "Element"})
+
+        @dataclass(slots=True)
+        class Drawing:
+            shape: Shape = field(metadata={"type": "Element"})
+
+        data = {"shape": {"name": "a", "size": 1}}
+        actual = self.decoder.bind_dataclass(data, Drawing)
+        self.assertIs(Circle, type(actual.shape))
+
+    def test_bind_dataclass_elements_with_tied_scores(self) -> None:
+        types = [
+            make_dataclass(name, [("x", int, field(metadata={"type": "Element"}))])
+            for name in ("First", "Second", "Third", "Fourth")
+        ]
+        choices = [{"name": tp.__name__, "type": tp} for tp in types]
+        compound = make_dataclass(
+            "Compound",
+            [
+                (
+                    "choice",
+                    object,
+                    field(metadata={"type": "Elements", "choices": choices}),
+                )
+            ],
+        )
+
+        actual = self.decoder.bind_dataclass({"choice": {"x": 1}}, compound)
+        self.assertIs(types[0], type(actual.choice))
+
     def test_bind_attributes(self) -> None:
         data = {"attrs": {"a": 1, "b": 2}, "index": 1}
 

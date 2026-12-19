@@ -236,9 +236,13 @@ class XmlVar(MetaMixin):
             self.is_text = True
 
     @property
-    def element_types(self) -> set[type]:
-        """Return the unique element types."""
-        return {tp for element in self.elements.values() for tp in element.types}
+    def element_types(self) -> tuple[type, ...]:
+        """Return the unique element types, in declaration order."""
+        return tuple(
+            dict.fromkeys(
+                tp for element in self.elements.values() for tp in element.types
+            )
+        )
 
     def find_choice(self, qname: str) -> XmlVar | None:
         """Match and return a choice field by its qualified name.
@@ -501,14 +505,16 @@ class XmlMeta(MetaMixin):
         self.wrappers = wrappers
 
     @property
-    def element_types(self) -> set[type]:
-        """Return a unique list of all elements types."""
-        return {
-            tp
-            for elements in self.elements.values()
-            for element in elements
-            for tp in element.types
-        }
+    def element_types(self) -> tuple[type, ...]:
+        """Return the unique types of all elements, in declaration order."""
+        return tuple(
+            dict.fromkeys(
+                tp
+                for elements in self.elements.values()
+                for element in elements
+                for tp in element.types
+            )
+        )
 
     def get_element_vars(self) -> tuple[XmlVar, ...]:
         """Return a sorted tuple of the class element variables."""

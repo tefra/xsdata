@@ -197,7 +197,7 @@ class DictDecoder:
 
         Args:
             data: The derived element dictionary
-            classes: The target class types to try
+            classes: The target class types to try, the first one wins on a tie
 
         Returns:
             An instance of one of the class types representing the parsed content.
@@ -339,11 +339,17 @@ class DictDecoder:
 
         assert var.clazz is not None
 
-        subclasses = set(self.context.get_subclasses(var.clazz))
+        # With slots=True dataclass replaces the class it decorates, and both stay
+        # in __subclasses__ until the next garbage collection: keep the last one
+        subclasses = {
+            (clazz.__module__, clazz.__qualname__): clazz
+            for clazz in self.context.get_subclasses(var.clazz)
+        }
         if subclasses:
-            # field annotation is an abstract/base type
-            subclasses.add(var.clazz)
-            return self.bind_best_dataclass(data, subclasses)
+            # field annotation is an abstract/base type, it wins the ties,
+            # then any class wins over its own subclasses
+            candidates = sorted(subclasses.values(), key=lambda c: len(c.__mro__))
+            return self.bind_best_dataclass(data, (var.clazz, *candidates))
 
         return self.bind_dataclass(data, var.clazz)
 

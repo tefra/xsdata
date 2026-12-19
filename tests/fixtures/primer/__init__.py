@@ -7,9 +7,9 @@ from tests.fixtures.primer.order import (
 )
 
 __all__ = [
+    "Comment",
     "Items",
+    "PurchaseOrder",
     "PurchaseOrderType",
     "Usaddress",
-    "Comment",
-    "PurchaseOrder",
 ]

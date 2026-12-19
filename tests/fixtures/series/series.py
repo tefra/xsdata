@@ -20,7 +20,7 @@ class Country:
             "type": "Element",
         }
     )
-    timezone: None | str = field(
+    timezone: str | None = field(
         default=None,
         metadata={
             "type": "Element",
@@ -38,7 +38,7 @@ class Externals:
             "type": "Element",
         }
     )
-    thetvdb: None | int = field(
+    thetvdb: int | None = field(
         default=None,
         metadata={
             "type": "Element",
@@ -146,7 +146,7 @@ class Network:
     class Meta:
         name = "network"
 
-    id: None | int = field(
+    id: int | None = field(
         default=None,
         metadata={
             "type": "Element",
@@ -174,7 +174,7 @@ class Series:
             "type": "Element",
         }
     )
-    url: None | str = field(
+    url: str | None = field(
         default=None,
         metadata={
             "type": "Element",
@@ -234,7 +234,7 @@ class Series:
             "type": "Element",
         }
     )
-    weight: None | int = field(
+    weight: int | None = field(
         default=None,
         metadata={
             "type": "Element",
@@ -245,7 +245,7 @@ class Series:
             "type": "Element",
         }
     )
-    web_channel: None | object = field(
+    web_channel: object | None = field(
         default=None,
         metadata={
             "name": "webChannel",
@@ -257,7 +257,7 @@ class Series:
             "type": "Element",
         }
     )
-    image: None | Image = field(
+    image: Image | None = field(
         default=None,
         metadata={
             "type": "Element",
@@ -273,7 +273,7 @@ class Series:
             "type": "Element",
         }
     )
-    links: None | Links = field(
+    links: Links | None = field(
         default=None,
         metadata={
             "name": "_links",

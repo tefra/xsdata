@@ -9,11 +9,11 @@ from tests.fixtures.hello.hello import (
 )
 
 __all__ = [
+    "GetHelloAsString",
+    "GetHelloAsStringResponse",
     "HelloByeError",
     "HelloError",
     "HelloGetHelloAsString",
     "HelloGetHelloAsStringInput",
     "HelloGetHelloAsStringOutput",
-    "GetHelloAsString",
-    "GetHelloAsStringResponse",
 ]

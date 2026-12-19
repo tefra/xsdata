@@ -12,10 +12,10 @@ from tests.fixtures.series.series import (
 )
 
 __all__ = [
-    "Links",
     "Country",
     "Externals",
     "Image",
+    "Links",
     "Network",
     "Previousepisode",
     "Rating",

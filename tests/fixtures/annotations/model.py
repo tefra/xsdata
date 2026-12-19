@@ -10,7 +10,7 @@ __NAMESPACE__ = "http://domain.org/schema/model"
 @dataclass(kw_only=True)
 class Measurement:
     value: float = field()
-    unit: None | unit = field(
+    unit: unit | None = field(
         default=None,
         metadata={
             "type": "Attribute",

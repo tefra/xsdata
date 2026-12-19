@@ -11,7 +11,7 @@ __all__ = [
     "DoubleQuotesDescription",
     "DoubleQuotesSummary",
     "Root",
-    "RootEnum",
     "RootB",
     "RootD",
+    "RootEnum",
 ]

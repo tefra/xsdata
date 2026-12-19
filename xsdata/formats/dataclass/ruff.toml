@@ -7,6 +7,6 @@ quote-style = "double"
 indent-style = "space"
 
 [lint]
-select = ["I", "UP", "F401"]
+select = ["I", "UP", "F401", "RUF022"]
 future-annotations = true
 fixable = ["ALL"]

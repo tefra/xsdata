@@ -680,14 +680,14 @@ class FiltersTests(FactoryTestCase):
         self.assertEqual("FooBar", self.filters.field_type(self.obj, attr))
 
         attr.restrictions.nillable = True
-        self.assertEqual("None | FooBar", self.filters.field_type(self.obj, attr))
+        self.assertEqual("FooBar | None", self.filters.field_type(self.obj, attr))
 
     def test_field_type_with_optional_value(self) -> None:
         attr = AttrFactory.create(types=AttrTypeFactory.list(1, qname="foo_bar"))
         self.assertEqual("FooBar", self.filters.field_type(self.obj, attr))
 
         attr.restrictions.min_occurs = 0
-        self.assertEqual("None | FooBar", self.filters.field_type(self.obj, attr))
+        self.assertEqual("FooBar | None", self.filters.field_type(self.obj, attr))
 
     def test_field_type_with_circular_reference(self) -> None:
         attr = AttrFactory.create(
@@ -748,15 +748,15 @@ class FiltersTests(FactoryTestCase):
             types=AttrTypeFactory.list(1, qname="foo_bar"),
             restrictions=Restrictions(max_occurs=2, nillable=True),
         )
-        self.assertEqual("list[None | FooBar]", self.filters.field_type(self.obj, attr))
+        self.assertEqual("list[FooBar | None]", self.filters.field_type(self.obj, attr))
 
         attr.restrictions.tokens = True
         self.assertEqual(
-            "list[None | list[FooBar]]", self.filters.field_type(self.obj, attr)
+            "list[list[FooBar] | None]", self.filters.field_type(self.obj, attr)
         )
 
         attr.restrictions.max_occurs = 1
-        self.assertEqual("None | list[FooBar]", self.filters.field_type(self.obj, attr))
+        self.assertEqual("list[FooBar] | None", self.filters.field_type(self.obj, attr))
 
     def test_field_type_with_alias(self) -> None:
         attr = AttrFactory.create(
@@ -823,7 +823,7 @@ class FiltersTests(FactoryTestCase):
             restrictions=Restrictions(min_occurs=0, max_occurs=1),
         )
 
-        expected = "None | str | int | list[Decimal]"
+        expected = "str | int | list[Decimal] | None"
         self.assertEqual(expected, self.filters.field_type(self.obj, attr))
 
         attr.restrictions.max_occurs = 2

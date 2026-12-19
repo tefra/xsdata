@@ -85,6 +85,12 @@ class DictEncoderTests(TestCase):
         self.assertIs(str, type(actual))
         self.assertEqual("red", actual)
 
+    def test_encode_with_str_subclass(self) -> None:
+        code = type("Code", (str,), {})("a")
+        var = XmlVarFactory.create(types=(str,))
+
+        self.assertIs(code, self.encoder.encode(code, var))
+
     def test_convert_namedtuple(self) -> None:
         var = XmlVarFactory.create(types=(Telephone,))
         actual = self.encoder.encode(Telephone(30, 234, 56783), var)

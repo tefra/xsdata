@@ -1,3 +1,4 @@
+import itertools
 import logging
 import re
 from collections.abc import Iterator
@@ -136,9 +137,20 @@ class DependenciesResolver:
             for index, cur in enumerate(group):
                 cmp = group[index + 1] if index == 0 else group[index - 1]
                 parts = re.split("[_.]", cur.source)
-                diff = set(parts) - set(re.split("[_.]", cmp.source))
+                cmp_parts = re.split("[_.]", cmp.source)
+                diff = set(parts) - set(cmp_parts)
 
                 add = "_".join(part for part in parts if part in diff)
+                if not add:
+                    # Every part also occurs in the other source, e.g.
+                    # pkg_a.pkg_a and pkg_a.pkg_b, compare by position.
+                    pairs = itertools.zip_longest(parts, cmp_parts)
+                    add = "_".join(
+                        part for part, other in pairs if part and part != other
+                    )
+                if not add:
+                    add = cur.source.split(".")[-1]
+
                 cur.alias = f"{add}:{cur.name}"
 
     def get_class_module(self, qname: str) -> str:

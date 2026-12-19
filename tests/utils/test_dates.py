@@ -100,6 +100,9 @@ class DatesUtilsTests(TestCase):
             "$": "%z",  # Unknown timezone
             "2002-+1-01": "%Y-%m-%d",  # Sign is not a digit
             "2002-12-0 1": "%Y-%m-%d",  # Whitespace is not a digit
+            "\u00a02002-12-01": "%Y-%m-%d",  # Not XML whitespace
+            "2002-12-01\x0b": "%Y-%m-%d",  # Not XML whitespace
+            "\x852002-12-01": "%Y-%m-%d",  # Not XML whitespace
             "12:3 :00": "%H:%M:%S",  # Whitespace is not a digit
             "2002-12-01+5:+3": "%Y-%m-%d%z",  # Sign in offset
             "2002-12-0\u0661": "%Y-%m-%d",  # Non ascii digit

@@ -531,6 +531,7 @@ class XmlPeriodTests(TestCase):
             "---15": {"day": 15},
             "---31": {"day": 31},
             "--05": {"month": 5},
+            " \t\n--05\r\n ": {"month": 5},
             "--11Z": {"month": 11, "offset": 0},
             "--11+02:00": {"month": 11, "offset": 120},
             "--11-04:00": {"month": 11, "offset": -240},
@@ -582,6 +583,10 @@ class XmlPeriodTests(TestCase):
             "2001-13-26+02:00",
             "01-10",
             "2001+14:01",
+            # Not XML whitespace
+            "\u00a0--05",
+            "--05\x0b",
+            "\x85--05",
         ]
 
         for value in fixtures:

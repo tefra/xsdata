@@ -9,7 +9,7 @@ def parse_date_args(value: Any, fmt: str) -> Iterator[int | None]:
     if not isinstance(value, str):
         raise ValueError("")
 
-    parser = DateTimeParser(value.strip(), fmt)
+    parser = DateTimeParser(value.strip(" \t\n\r"), fmt)
     return parser.parse()
 
 

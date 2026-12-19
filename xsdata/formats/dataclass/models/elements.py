@@ -431,7 +431,10 @@ class XmlMeta(MetaMixin):
 
     __slots__ = (
         # Lazy caches
+        "_all_vars",
+        "_attribute_vars",
         "_children",
+        "_element_vars",
         "any_attributes",
         "attributes",
         "choices",
@@ -448,7 +451,10 @@ class XmlMeta(MetaMixin):
         "wrappers",
     )
 
+    _all_vars: tuple[XmlVar, ...]
+    _attribute_vars: tuple[XmlVar, ...]
     _children: dict[str, tuple[XmlVar, ...]]
+    _element_vars: tuple[XmlVar, ...]
 
     def __init__(
         self,
@@ -490,36 +496,35 @@ class XmlMeta(MetaMixin):
             for tp in element.types
         }
 
-    def get_element_vars(self) -> list[XmlVar]:
-        """Return a sorted list of the class element variables."""
-        result = list(
-            itertools.chain(self.wildcards, self.choices, *self.elements.values())
-        )
-        if self.text:
-            result.append(self.text)
-
-        return sorted(result, key=get_index)
-
-    def get_attribute_vars(self) -> list[XmlVar]:
-        """Return a sorted list of the class attribute variables."""
-        result = itertools.chain(self.any_attributes, self.attributes.values())
-        return sorted(result, key=get_index)
-
-    def get_all_vars(self) -> list[XmlVar]:
-        """Return a sorted list of all the class variables."""
-        result = list(
-            itertools.chain(
-                self.wildcards,
-                self.choices,
-                self.any_attributes,
-                self.attributes.values(),
-                *self.elements.values(),
+    def get_element_vars(self) -> tuple[XmlVar, ...]:
+        """Return a sorted tuple of the class element variables."""
+        try:
+            return self._element_vars
+        except AttributeError:
+            text_vars = (self.text,) if self.text else ()
+            result = itertools.chain(
+                self.wildcards, self.choices, *self.elements.values(), text_vars
             )
-        )
-        if self.text:
-            result.append(self.text)
+            self._element_vars = tuple(sorted(result, key=get_index))
+            return self._element_vars
 
-        return sorted(result, key=get_index)
+    def get_attribute_vars(self) -> tuple[XmlVar, ...]:
+        """Return a sorted tuple of the class attribute variables."""
+        try:
+            return self._attribute_vars
+        except AttributeError:
+            result = itertools.chain(self.any_attributes, self.attributes.values())
+            self._attribute_vars = tuple(sorted(result, key=get_index))
+            return self._attribute_vars
+
+    def get_all_vars(self) -> tuple[XmlVar, ...]:
+        """Return a sorted tuple of all the class variables."""
+        try:
+            return self._all_vars
+        except AttributeError:
+            result = itertools.chain(self.get_element_vars(), self.get_attribute_vars())
+            self._all_vars = tuple(sorted(result, key=get_index))
+            return self._all_vars
 
     def find_attribute(self, qname: str) -> XmlVar | None:
         """Find an attribute var with the given qname.

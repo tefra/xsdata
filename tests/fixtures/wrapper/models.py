@@ -40,7 +40,7 @@ class Charlie:
         namespace = "xsdata"
 
     value: str = field()
-    lang: None | object = field(
+    lang: object | None = field(
         default=None,
         metadata={
             "type": "Attribute",

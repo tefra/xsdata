@@ -172,7 +172,7 @@ class CalculatorSoapAddOutput:
 
     @dataclass(kw_only=True)
     class Body:
-        add_response: None | AddResponse = field(
+        add_response: AddResponse | None = field(
             default=None,
             metadata={
                 "name": "AddResponse",
@@ -180,7 +180,7 @@ class CalculatorSoapAddOutput:
                 "namespace": "http://tempuri.org/",
             },
         )
-        fault: None | CalculatorSoapAddOutput.Body.Fault = field(
+        fault: CalculatorSoapAddOutput.Body.Fault | None = field(
             default=None,
             metadata={
                 "name": "Fault",
@@ -202,14 +202,14 @@ class CalculatorSoapAddOutput:
                     "namespace": "",
                 }
             )
-            faultactor: None | str = field(
+            faultactor: str | None = field(
                 default=None,
                 metadata={
                     "type": "Element",
                     "namespace": "",
                 },
             )
-            detail: None | str = field(
+            detail: str | None = field(
                 default=None,
                 metadata={
                     "type": "Element",
@@ -257,7 +257,7 @@ class CalculatorSoapDivideOutput:
 
     @dataclass(kw_only=True)
     class Body:
-        divide_response: None | DivideResponse = field(
+        divide_response: DivideResponse | None = field(
             default=None,
             metadata={
                 "name": "DivideResponse",
@@ -265,7 +265,7 @@ class CalculatorSoapDivideOutput:
                 "namespace": "http://tempuri.org/",
             },
         )
-        fault: None | CalculatorSoapDivideOutput.Body.Fault = field(
+        fault: CalculatorSoapDivideOutput.Body.Fault | None = field(
             default=None,
             metadata={
                 "name": "Fault",
@@ -287,14 +287,14 @@ class CalculatorSoapDivideOutput:
                     "namespace": "",
                 }
             )
-            faultactor: None | str = field(
+            faultactor: str | None = field(
                 default=None,
                 metadata={
                     "type": "Element",
                     "namespace": "",
                 },
             )
-            detail: None | str = field(
+            detail: str | None = field(
                 default=None,
                 metadata={
                     "type": "Element",
@@ -342,7 +342,7 @@ class CalculatorSoapMultiplyOutput:
 
     @dataclass(kw_only=True)
     class Body:
-        multiply_response: None | MultiplyResponse = field(
+        multiply_response: MultiplyResponse | None = field(
             default=None,
             metadata={
                 "name": "MultiplyResponse",
@@ -350,7 +350,7 @@ class CalculatorSoapMultiplyOutput:
                 "namespace": "http://tempuri.org/",
             },
         )
-        fault: None | CalculatorSoapMultiplyOutput.Body.Fault = field(
+        fault: CalculatorSoapMultiplyOutput.Body.Fault | None = field(
             default=None,
             metadata={
                 "name": "Fault",
@@ -372,14 +372,14 @@ class CalculatorSoapMultiplyOutput:
                     "namespace": "",
                 }
             )
-            faultactor: None | str = field(
+            faultactor: str | None = field(
                 default=None,
                 metadata={
                     "type": "Element",
                     "namespace": "",
                 },
             )
-            detail: None | str = field(
+            detail: str | None = field(
                 default=None,
                 metadata={
                     "type": "Element",
@@ -427,7 +427,7 @@ class CalculatorSoapSubtractOutput:
 
     @dataclass(kw_only=True)
     class Body:
-        subtract_response: None | SubtractResponse = field(
+        subtract_response: SubtractResponse | None = field(
             default=None,
             metadata={
                 "name": "SubtractResponse",
@@ -435,7 +435,7 @@ class CalculatorSoapSubtractOutput:
                 "namespace": "http://tempuri.org/",
             },
         )
-        fault: None | CalculatorSoapSubtractOutput.Body.Fault = field(
+        fault: CalculatorSoapSubtractOutput.Body.Fault | None = field(
             default=None,
             metadata={
                 "name": "Fault",
@@ -457,14 +457,14 @@ class CalculatorSoapSubtractOutput:
                     "namespace": "",
                 }
             )
-            faultactor: None | str = field(
+            faultactor: str | None = field(
                 default=None,
                 metadata={
                     "type": "Element",
                     "namespace": "",
                 },
             )
-            detail: None | str = field(
+            detail: str | None = field(
                 default=None,
                 metadata={
                     "type": "Element",

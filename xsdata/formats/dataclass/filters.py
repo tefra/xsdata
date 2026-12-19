@@ -866,12 +866,12 @@ class Filters:
 
         if attr.is_list:
             if attr.is_nillable:
-                result = f"None | {result}"
+                result = f"{result} | None"
 
             return iterable_fmt.format(result)
 
         if attr.is_tokens:
-            return f"None | {result}" if attr.is_nillable else result
+            return f"{result} | None" if attr.is_nillable else result
 
         if attr.is_dict:
             if self.generic_collections:
@@ -880,7 +880,7 @@ class Filters:
             return "dict[str, str]"
 
         if attr.is_nillable or (attr.default is None and attr.is_optional):
-            return f"None | {result}"
+            return f"{result} | None"
 
         return result
 
@@ -908,7 +908,7 @@ class Filters:
             return iterable_fmt.format(result)
 
         if attr.is_optional:
-            return f"None | {result}"
+            return f"{result} | None"
 
         return result
 

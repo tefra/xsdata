@@ -13,7 +13,7 @@ class Alias:
         name = "alias"
         namespace = "http://musicbrainz.org/ns/mmd-2.0#"
 
-    locale: None | str = field(
+    locale: str | None = field(
         default=None,
         metadata={
             "type": "Attribute",
@@ -25,21 +25,21 @@ class Alias:
             "type": "Attribute",
         }
     )
-    type_value: None | str = field(
+    type_value: str | None = field(
         default=None,
         metadata={
             "name": "type",
             "type": "Attribute",
         },
     )
-    type_id: None | str = field(
+    type_id: str | None = field(
         default=None,
         metadata={
             "name": "type-id",
             "type": "Attribute",
         },
     )
-    primary: None | str = field(
+    primary: str | None = field(
         default=None,
         metadata={
             "type": "Attribute",
@@ -155,13 +155,13 @@ class LifeSpan:
             "type": "Element",
         }
     )
-    end: None | XmlDate = field(
+    end: XmlDate | None = field(
         default=None,
         metadata={
             "type": "Element",
         },
     )
-    ended: None | bool = field(
+    ended: bool | None = field(
         default=None,
         metadata={
             "type": "Element",
@@ -283,19 +283,19 @@ class Artist:
             "type": "Element",
         }
     )
-    disambiguation: None | str = field(
+    disambiguation: str | None = field(
         default=None,
         metadata={
             "type": "Element",
         },
     )
-    ipi: None | str = field(
+    ipi: str | None = field(
         default=None,
         metadata={
             "type": "Element",
         },
     )
-    ipi_list: None | IpiList = field(
+    ipi_list: IpiList | None = field(
         default=None,
         metadata={
             "name": "ipi-list",
@@ -308,7 +308,7 @@ class Artist:
             "type": "Element",
         }
     )
-    gender: None | Gender = field(
+    gender: Gender | None = field(
         default=None,
         metadata={
             "type": "Element",
@@ -330,7 +330,7 @@ class Artist:
             "type": "Element",
         }
     )
-    end_area: None | EndArea = field(
+    end_area: EndArea | None = field(
         default=None,
         metadata={
             "name": "end-area",

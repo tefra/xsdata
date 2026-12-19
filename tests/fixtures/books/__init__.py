@@ -6,6 +6,6 @@ from tests.fixtures.books.books import (
 
 __all__ = [
     "BookForm",
-    "BooksForm",
     "Books",
+    "BooksForm",
 ]

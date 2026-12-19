@@ -10,7 +10,7 @@ class HelloByeError:
     class Meta:
         namespace = "http://hello/"
 
-    message: None | str = field(
+    message: str | None = field(
         default=None,
         metadata={
             "type": "Element",
@@ -24,7 +24,7 @@ class HelloError:
     class Meta:
         namespace = "http://hello/"
 
-    message: None | str = field(
+    message: str | None = field(
         default=None,
         metadata={
             "type": "Element",
@@ -101,7 +101,7 @@ class HelloGetHelloAsStringOutput:
 
     @dataclass(kw_only=True)
     class Body:
-        get_hello_as_string_response: None | GetHelloAsStringResponse = field(
+        get_hello_as_string_response: GetHelloAsStringResponse | None = field(
             default=None,
             metadata={
                 "name": "getHelloAsStringResponse",
@@ -109,7 +109,7 @@ class HelloGetHelloAsStringOutput:
                 "namespace": "http://hello/",
             },
         )
-        fault: None | HelloGetHelloAsStringOutput.Body.Fault = field(
+        fault: HelloGetHelloAsStringOutput.Body.Fault | None = field(
             default=None,
             metadata={
                 "name": "Fault",
@@ -131,14 +131,14 @@ class HelloGetHelloAsStringOutput:
                     "namespace": "",
                 }
             )
-            faultactor: None | str = field(
+            faultactor: str | None = field(
                 default=None,
                 metadata={
                     "type": "Element",
                     "namespace": "",
                 },
             )
-            detail: None | HelloGetHelloAsStringOutput.Body.Fault.Detail = (
+            detail: HelloGetHelloAsStringOutput.Body.Fault.Detail | None = (
                 field(
                     default=None,
                     metadata={
@@ -150,7 +150,7 @@ class HelloGetHelloAsStringOutput:
 
             @dataclass(kw_only=True)
             class Detail:
-                hello_error: None | HelloError = field(
+                hello_error: HelloError | None = field(
                     default=None,
                     metadata={
                         "name": "HelloError",
@@ -158,7 +158,7 @@ class HelloGetHelloAsStringOutput:
                         "namespace": "http://hello/",
                     },
                 )
-                hello_bye_error: None | HelloByeError = field(
+                hello_bye_error: HelloByeError | None = field(
                     default=None,
                     metadata={
                         "name": "HelloByeError",

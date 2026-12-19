@@ -23,7 +23,7 @@ class ElementBase:
         init=False,
         metadata={"type": "Ignore"},
     )
-    ns_map: dict[str, str] = field(
+    ns_map: dict[str | None, str] = field(
         default_factory=dict,
         init=False,
         metadata={"type": "Ignore"},

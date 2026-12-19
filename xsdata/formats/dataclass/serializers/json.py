@@ -40,4 +40,9 @@ class JsonSerializer(DictEncoder):
             out: The output text stream
             obj: The input model instance to serialize
         """
-        self.dump_factory(self.encode(obj), out, indent=self.config.indent)
+        data = self.encode(obj)
+        if self.dump_factory is json.dump:
+            # json.dumps can use the C encoder, json.dump never does
+            out.write(json.dumps(data, indent=self.config.indent))
+        else:
+            self.dump_factory(data, out, indent=self.config.indent)

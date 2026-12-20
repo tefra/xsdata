@@ -43,8 +43,8 @@ class CreateWrapperFields(RelativeHandlerInterface):
     def wrap_field(cls, source: Attr, attr: Attr, inner: bool):
         """Create a wrapper field.
 
-        Clone the source attr, keep the wrapper name as the field name
-        and set the wrapper attribute.
+        Clone the source attr, keep the wrapper name and docs for the
+        field and set the wrapper attribute.
 
         Args:
             source: The source attr instance
@@ -52,10 +52,12 @@ class CreateWrapperFields(RelativeHandlerInterface):
             inner: Specify if the source is from an inner class
         """
         name = attr.name
+        help = attr.help
         wrapper = attr.local_name
 
         attr.swap(source)
         attr.name = name
+        attr.help = help
         attr.wrapper = wrapper
         attr.types[0].forward = False
 

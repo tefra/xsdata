@@ -213,7 +213,7 @@ class FlattenClassExtensions(RelativeHandlerInterface):
     def find_dependency(self, attr_type: AttrType) -> Class | None:
         """Find dependency for the given extension type with priority.
 
-        Search priority: xs:SimpleType >  xs:ComplexType
+        Search priority: xs:SimpleType > xs:ComplexType > xs:Element
 
         Args:
             attr_type: The attr type instance
@@ -224,6 +224,7 @@ class FlattenClassExtensions(RelativeHandlerInterface):
         conditions = (
             lambda x: x.tag == Tag.SIMPLE_TYPE,
             lambda x: x.tag == Tag.COMPLEX_TYPE,
+            lambda x: x.tag == Tag.ELEMENT,
         )
 
         for condition in conditions:

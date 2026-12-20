@@ -43,6 +43,9 @@ class ElementTests(TestCase):
         obj.ns_map["xs"] = Namespace.XS.uri
         self.assertEqual(["xs:anyType"], list(obj.bases))
 
+        obj.substitution_group = "a b"
+        self.assertEqual(["a"], list(obj.bases))
+
         obj.type = "foo"
         self.assertEqual(["foo"], list(obj.bases))
 

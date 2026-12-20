@@ -312,57 +312,6 @@ class GeneratorConventions:
 
 
 @dataclass
-class GeneratorAlias:
-    """Generator alias model representation.
-
-    Define an alias for a module, package, class and field Alias definition
-    model.
-
-    Each alias has a source attribute that refers to the original name
-    in the schema definition and the target attribute for output name.
-    For package and module aliases the source refers to the schema
-    filename or target namespace depending on the selected output
-    structure.
-
-    Args:
-        source: The source name from schema definition
-        target: The target name of the object.
-    """
-
-    source: str = field(metadata={"type": "Attribute", "required": True})
-    target: str = field(metadata={"type": "Attribute", "required": True})
-
-
-@dataclass
-class GeneratorAliases:
-    """Generator aliases model representation.
-
-    Generator aliases for classes, fields, packages and modules
-    that bypass the global naming conventions. The aliases
-    are not validated as valid python identifiers.
-
-    Args:
-        class_name: A list of class name aliases
-        field_name: A list of field name aliases
-        package_name: A list of package name aliases
-        module_name: A list of module name aliases
-    """
-
-    class_name: list[GeneratorAlias] = field(
-        default_factory=list, metadata={"type": "Element"}
-    )
-    field_name: list[GeneratorAlias] = field(
-        default_factory=list, metadata={"type": "Element"}
-    )
-    package_name: list[GeneratorAlias] = field(
-        default_factory=list, metadata={"type": "Element"}
-    )
-    module_name: list[GeneratorAlias] = field(
-        default_factory=list, metadata={"type": "Element"}
-    )
-
-
-@dataclass
 class GeneratorSubstitution:
     """Generator substitution model representation.
 

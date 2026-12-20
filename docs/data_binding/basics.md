@@ -173,7 +173,7 @@ Person(first_name='CHRIS', last_name='FOO')
 
 **Type:** `Callable[[Type[T], Dict[str, Any]], T]`
 
-**Default:** `lambda: cls, params: return cls(**params)`
+**Default:** `default_class_factory`, which returns `cls(**params)`
 
 ### `fail_on_unknown_properties`
 
@@ -362,4 +362,6 @@ types.
 
 ```
 
-**Type**: `Optional[Dict[str, Callable]]` None
+**Type:** `dict[str, Callable] | None`
+
+**Default:** `None`

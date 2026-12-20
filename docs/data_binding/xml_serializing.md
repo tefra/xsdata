@@ -212,8 +212,9 @@ writing.
 
 !!! Hint
 
-    Generate the models with `--generic-collections` to annotate list fields as
-    `Iterable` instead of `List`, so type checkers accept generators.
+    Type checkers reject a generator on these fields, because they are annotated as
+    `list`, or `Sequence` with `--generic-collections`. The serializer accepts any
+    iterable at runtime, so silence the checker at the call site.
 
 ## Working with wildcards
 

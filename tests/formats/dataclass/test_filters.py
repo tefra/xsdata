@@ -1110,6 +1110,7 @@ class FiltersTests(FactoryTestCase):
             '"\\\\\'+print(\\"x\\")#\\""',
             self.filters.format_pattern('\\\'+print("x")#"'),
         )
+        self.assertEqual('"\\\\"', self.filters.format_pattern("\\"))
 
     def test_format_metadata(self) -> None:
         data = {

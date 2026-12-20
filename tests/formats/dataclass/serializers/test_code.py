@@ -149,7 +149,11 @@ class PycodeSerializerTests(TestCase):
         actual = self.serializer.build_imports({Parent.Inner})
         self.assertEqual(expected, actual)
 
-    def test_build_imports_raises_for_invalid_module_name(self) -> None:
+    def test_build_imports_raises_for_invalid_names(self) -> None:
         tp = type("Model", (), {"__module__": "os\nprint('pwned')"})
+        with self.assertRaises(ValueError):
+            self.serializer.build_imports({tp})
+
+        tp = type("Model;print('pwned')", (), {"__module__": "os"})
         with self.assertRaises(ValueError):
             self.serializer.build_imports({tp})

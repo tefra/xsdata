@@ -440,6 +440,12 @@ class EnumConverterTests(unittest.TestCase):
 
         self.assertIs(Code.SINGLE, self.converter.deserialize("A\tB", data_type=Code))
 
+    def test_deserialize_with_empty_enum_falls_back_to_next_type(self) -> None:
+        class Empty(Enum):
+            pass
+
+        self.assertEqual(42, converter.deserialize("42", [Empty, int]))
+
     def test_serialize(self) -> None:
         ns_map = {}
         self.assertEqual("ns0:b", self.converter.serialize(EnumA.A, ns_map=ns_map))

@@ -639,15 +639,12 @@ class EnumConverter(Converter):
 
         if collections.is_array(value):
             values = value
-        elif isinstance(value, str):
-            values = value.split()
-            if value != " ".join(values):
-                # Whitespace can distinguish string members before token normalization.
-                exact = self._exact_string_member(data_type, value)
-                if exact is not None:
-                    return exact
-
-            value = value.strip()
+        elif isinstance(value, str) and data_type.__members__:
+            try:
+                return data_type(value)
+            except ValueError:
+                value = value.strip()
+                values = value.split()
         else:
             values = [value]
 
@@ -690,14 +687,6 @@ class EnumConverter(Converter):
             return True
 
         return False
-
-    @staticmethod
-    def _exact_string_member(data_type: EnumMeta, value: str) -> Enum | None:
-        for member in cast(type[Enum], data_type):
-            if isinstance(member.value, str) and member.value == value:
-                return member
-
-        return None
 
     @classmethod
     def _match_list(cls, raw: Sequence, real: Sequence, **kwargs: Any) -> bool:

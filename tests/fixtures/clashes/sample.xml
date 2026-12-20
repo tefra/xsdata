@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<root>
+  <anonymous>
+    <value>1</value>
+  </anonymous>
+  <typed>
+    <value>a</value>
+  </typed>
+  <item>
+    <x>2</x>
+    <y>3</y>
+  </item>
+  <member>
+    <x>4</x>
+  </member>
+  <color/>
+</root>

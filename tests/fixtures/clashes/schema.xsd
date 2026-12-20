@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+  <xs:element name="root">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="anonymous">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="value" type="xs:int"/>
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+        <xs:element name="typed" type="item"/>
+        <xs:element ref="item"/>
+        <xs:element ref="head"/>
+        <xs:element name="color" type="color" default="blue"/>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+  <xs:element name="item">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="x" type="xs:int"/>
+        <xs:element name="y" type="xs:int"/>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+  <xs:complexType name="item">
+    <xs:sequence>
+      <xs:element name="value" type="xs:string"/>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:element name="head" type="xs:anyType" abstract="true"/>
+  <xs:element name="member" substitutionGroup="head">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="x" type="xs:int"/>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+  <xs:complexType name="member">
+    <xs:sequence>
+      <xs:element name="y" type="xs:string"/>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:element name="color">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="r" type="xs:int"/>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+  <xs:simpleType name="color">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="red"/>
+      <xs:enumeration value="blue"/>
+    </xs:restriction>
+  </xs:simpleType>
+</xs:schema>

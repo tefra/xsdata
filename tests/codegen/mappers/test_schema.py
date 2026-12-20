@@ -335,6 +335,11 @@ class SchemaMapperTests(FactoryTestCase):
         ]
 
         self.assertEqual(expected, actual)
+        self.assertFalse(any(tp.declaration for tp in actual))
+
+        attribute.ref = "foo"
+        actual = SchemaMapper.build_attr_types(item, attribute)
+        self.assertTrue(all(tp.declaration for tp in actual))
 
     @mock.patch.object(Attribute, "attr_types", new_callable=mock.PropertyMock)
     @mock.patch.object(SchemaMapper, "build_inner_classes")

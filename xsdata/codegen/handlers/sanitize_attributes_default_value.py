@@ -113,7 +113,9 @@ class SanitizeAttributesDefaultValue(RelativeHandlerInterface):
         if attr_type.forward:
             return self.container.find_inner(target, attr_type.qname)
 
-        return self.container.first(attr_type.qname)
+        return self.container.first(
+            attr_type.qname, condition=lambda x: x.ref == attr_type.reference
+        )
 
     @classmethod
     def is_valid_inner_type(

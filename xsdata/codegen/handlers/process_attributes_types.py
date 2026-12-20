@@ -121,10 +121,11 @@ class ProcessAttributeTypes(RelativeHandlerInterface):
 
         Avoid conflicts by selecting any matching type by qname and preferably:
             1. Match the attr type reference, if it's already set
-            2. Match element again complexType with no self reference
-            3. Match the candidate object tag
-            4. Match non element and complexType
-            5. Anything
+            2. Match the candidate object tag, if it's a declaration reference
+            3. Match element against complex or simple type with no self reference
+            4. Match the candidate object tag
+            5. Match non element and complexType
+            6. Anything
 
         Args:
             target: The target class instance
@@ -142,13 +143,15 @@ class ProcessAttributeTypes(RelativeHandlerInterface):
             conditions = (
                 lambda obj: (
                     tag == Tag.ELEMENT
-                    and obj.tag == Tag.COMPLEX_TYPE
+                    and obj.tag in (Tag.COMPLEX_TYPE, Tag.SIMPLE_TYPE)
                     and obj is not target
                 ),
                 lambda obj: obj.tag == tag,
                 lambda obj: not obj.is_complex_type,
                 lambda x: True,
             )
+            if attr_type.declaration:
+                conditions = (lambda obj: obj.tag == tag, *conditions)
 
         for condition in conditions:
             result = self.container.find(attr_type.qname, condition=condition)

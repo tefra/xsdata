@@ -894,6 +894,8 @@ class Element(AnnotationBase):
         """Return an iterator of all the base types."""
         if self.type:
             yield self.type
+        elif self.substitutions and not self.has_children:
+            yield self.substitutions[0]
         elif not self.has_children:
             yield DataType.ANY_TYPE.prefixed(self.xs_prefix)
 

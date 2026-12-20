@@ -336,6 +336,10 @@ class FlattenClassExtensionsTests(FactoryTestCase):
 
         self.assertIsNone(self.processor.find_dependency(attr_type))
 
+        element = ClassFactory.create(qname="a", tag=Tag.ELEMENT)
+        self.processor.container.add(element)
+        self.assertEqual(element, self.processor.find_dependency(attr_type))
+
         complex = ClassFactory.create(qname="a", tag=Tag.COMPLEX_TYPE)
         self.processor.container.add(complex)
         self.assertEqual(complex, self.processor.find_dependency(attr_type))

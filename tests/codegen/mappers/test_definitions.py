@@ -94,9 +94,7 @@ class DefinitionsMapperTests(FactoryTestCase):
         self.assertEqual(2, len(list(mock_attributes.call_args[0][0])))
         self.assertEqual(1, mock_attributes.call_count)
 
-        mock_map_binding.assert_called_once_with(
-            definitions, binding, port_type, cfg, "Calc", None
-        )
+        mock_map_binding.assert_called_once_with(definitions, binding, port_type, cfg)
 
     @mock.patch.object(DefinitionsMapper, "map_binding_operation")
     @mock.patch.object(PortType, "find_operation")
@@ -124,9 +122,7 @@ class DefinitionsMapperTests(FactoryTestCase):
             {"soapAction": "sub"},
         ]
         config = {"foo": "bar"}
-        result = DefinitionsMapper.map_binding(
-            definitions, binding, port_type, config, "Calc12", "ns"
-        )
+        result = DefinitionsMapper.map_binding(definitions, binding, port_type, config)
         self.assertIsInstance(result, Generator)
         self.assertEqual(classes[0] + classes[1], list(result))
 
@@ -143,16 +139,16 @@ class DefinitionsMapperTests(FactoryTestCase):
                     binding.operations[0],
                     port_type_add,
                     config_add,
-                    "Calc12",
-                    "ns",
+                    "Calc",
+                    None,
                 ),
                 mock.call(
                     definitions,
                     binding.operations[1],
                     port_type_sub,
                     config_sub,
-                    "Calc12",
-                    "ns",
+                    "Calc",
+                    None,
                 ),
             ]
         )

@@ -66,12 +66,8 @@ class DefinitionsMapper:
 
         elements = itertools.chain(binding.extended_elements, port.extended_elements)
         config = cls.attributes(elements)
-        name = cls.binding_name(definitions, binding, port_type)
-        namespace = cls.envelope_namespace(binding, config)
 
-        yield from cls.map_binding(
-            definitions, binding, port_type, config, name, namespace
-        )
+        yield from cls.map_binding(definitions, binding, port_type, config)
 
     @classmethod
     def binding_name(
@@ -115,8 +111,6 @@ class DefinitionsMapper:
         binding: Binding,
         port_type: PortType,
         config: dict,
-        name: str,
-        namespace: str | None,
     ) -> Iterator[Class]:
         """Map binding operations into binding and service classes.
 
@@ -128,12 +122,12 @@ class DefinitionsMapper:
             binding: The binding instance
             port_type: The port type instance
             config: Configuration dictionary
-            name: The binding class names prefix
-            namespace: The envelope namespace
 
         Yields:
             An iterator of class instances.
         """
+        name = cls.binding_name(definitions, binding, port_type)
+        namespace = cls.envelope_namespace(binding, config)
         for operation in binding.unique_operations():
             cfg = config.copy()
             cfg.update(cls.attributes(operation.extended_elements))

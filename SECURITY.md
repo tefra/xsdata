@@ -27,8 +27,10 @@ The service named in a SOAP client's `Config.location` is trusted too, and so ar
 redirects it returns.
 
 Parsing untrusted XML or JSON at runtime is supported, but the caller is responsible for
-configuring the parser for untrusted input. XInclude processing, external DTD loading
-and entity resolution are off by default; keep them off for untrusted documents.
+configuring the parser for untrusted input. XInclude processing and external DTD loading
+are off by default; keep them off for untrusted documents. The lxml handler doesn't
+expand entities by default. The native handler expands internal entities within the
+limits of the expat library that ships with Python.
 
 Pass an explicit `clazz` when parsing untrusted input. Without one, the parser picks the
 target model from the application's imported dataclasses based on the document's

@@ -1,7 +1,7 @@
 # WSDL Modeling
 
-The implementation is experimental and currently only **WSDL 1.1 and SOAP 1.1** bindings
-have been implemented.
+The implementation is experimental and currently only **WSDL 1.1** with **SOAP 1.1 and
+SOAP 1.2** bindings have been implemented.
 
 In addition to models derived from XML schemas, the code generator also generates
 dataclasses for messages and simple classes to describe the unique operations.

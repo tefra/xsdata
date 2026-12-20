@@ -1,4 +1,5 @@
 import itertools
+import sys
 from collections.abc import Iterator
 
 from xsdata.codegen.models import Attr, AttrType, Class, Restrictions, Status
@@ -22,8 +23,8 @@ from xsdata.utils import collections, namespaces, text
 class DefinitionsMapper:
     """Map a definitions instance to message and service classes.
 
-    Currently, only SOAP 1.1 bindings with rpc/document style is
-    supported.
+    Currently, only SOAP 1.1 and 1.2 bindings with rpc/document style
+    are supported.
     """
 
     @classmethod
@@ -65,8 +66,47 @@ class DefinitionsMapper:
 
         elements = itertools.chain(binding.extended_elements, port.extended_elements)
         config = cls.attributes(elements)
+        name = cls.binding_name(definitions, binding, port_type)
+        namespace = cls.envelope_namespace(binding, config)
 
-        yield from cls.map_binding(definitions, binding, port_type, config)
+        yield from cls.map_binding(
+            definitions, binding, port_type, config, name, namespace
+        )
+
+    @classmethod
+    def binding_name(
+        cls, definitions: Definitions, binding: Binding, port_type: PortType
+    ) -> str:
+        """Return the prefix for the binding class names.
+
+        A SOAP 1.2 binding takes the binding name when a SOAP 1.1
+        binding shares its port type, so their classes don't collide.
+
+        Args:
+            definitions: The definitions instance
+            binding: The binding instance
+            port_type: The port type instance
+
+        Returns:
+            The binding or port type name.
+        """
+        if cls.is_soap12(binding) and any(
+            text.suffix(other.type) == port_type.name and not cls.is_soap12(other)
+            for other in definitions.bindings
+        ):
+            return binding.name
+
+        return port_type.name
+
+    @classmethod
+    def is_soap12(cls, binding: Binding) -> bool:
+        """Return whether the binding is a SOAP 1.2 binding."""
+        return any(
+            isinstance(element, AnyElement)
+            and element.qname is not None
+            and namespaces.target_uri(element.qname) == Namespace.SOAP12.uri
+            for element in binding.extended_elements
+        )
 
     @classmethod
     def map_binding(
@@ -75,6 +115,8 @@ class DefinitionsMapper:
         binding: Binding,
         port_type: PortType,
         config: dict,
+        name: str,
+        namespace: str | None,
     ) -> Iterator[Class]:
         """Map binding operations into binding and service classes.
 
@@ -86,6 +128,8 @@ class DefinitionsMapper:
             binding: The binding instance
             port_type: The port type instance
             config: Configuration dictionary
+            name: The binding class names prefix
+            namespace: The envelope namespace
 
         Yields:
             An iterator of class instances.
@@ -96,7 +140,7 @@ class DefinitionsMapper:
             port_operation = port_type.find_operation(operation.name)
 
             yield from cls.map_binding_operation(
-                definitions, operation, port_operation, cfg, port_type.name
+                definitions, operation, port_operation, cfg, name, namespace
             )
 
     @classmethod
@@ -107,6 +151,7 @@ class DefinitionsMapper:
         port_type_operation: PortTypeOperation,
         config: dict,
         name: str,
+        namespace: str | None,
     ) -> Iterator[Class]:
         """Map a binding operation to a service and binding classes.
 
@@ -118,7 +163,8 @@ class DefinitionsMapper:
             binding_operation: The binding operation instance
             port_type_operation: The port type operation instance
             config: Configuration dictionary
-            name: The operation name
+            name: The binding class names prefix
+            namespace: The envelope namespace
 
         Yields:
             An iterator of class instances.
@@ -131,7 +177,6 @@ class DefinitionsMapper:
 
         style = config.get("style", "document")
         name = f"{name}_{binding_operation.name}"
-        namespace = cls.operation_namespace(config)
         operation_messages = cls.map_binding_operation_messages(
             definitions,
             binding_operation,
@@ -244,6 +289,22 @@ class DefinitionsMapper:
             message = definitions.find_message(text.suffix(fault.message))
             detail_attrs.extend(cls.build_parts_attributes(message.parts, ns_map))
 
+        if target.namespace == Namespace.SOAP12_ENV.uri:
+            cls.build_soap12_fault(fault_class, detail_attrs)
+        else:
+            cls.build_soap11_fault(fault_class, detail_attrs)
+
+        for attr in body.attrs:
+            attr.restrictions.min_occurs = 0
+
+    @classmethod
+    def build_soap11_fault(cls, fault_class: Class, detail_attrs: list[Attr]):
+        """Add the SOAP 1.1 fault fields.
+
+        Args:
+            fault_class: The fault class instance
+            detail_attrs: The fault detail attrs from the operation fault messages
+        """
         # faultcode and faultstring are required, faultactor and detail are optional
         required_fields = ["faultcode", "faultstring"]
         optional_fields = ["faultactor"]
@@ -277,8 +338,57 @@ class DefinitionsMapper:
             ),
         )
 
-        for attr in body.attrs:
+    @classmethod
+    def build_soap12_fault(cls, fault_class: Class, detail_attrs: list[Attr]):
+        """Add the SOAP 1.2 fault fields.
+
+        Unlike SOAP 1.1, the fault children are qualified with the
+        envelope namespace.
+
+        Args:
+            fault_class: The fault class instance
+            detail_attrs: The fault detail attrs from the operation fault messages
+        """
+        code = cls.build_inner_class(fault_class, "Code")
+        code.attrs.append(cls.build_soap12_attr("Value"))
+        subcode = cls.build_inner_class(code, "Subcode")
+        subcode.attrs.append(cls.build_soap12_attr("Value"))
+        code.attrs[-1].restrictions.min_occurs = 0
+
+        reason = cls.build_inner_class(fault_class, "Reason")
+        reason_text = cls.build_soap12_attr("Text")
+        reason_text.restrictions.max_occurs = sys.maxsize
+        reason.attrs.append(reason_text)
+
+        for name in ("Node", "Role"):
+            fault_class.attrs.append(cls.build_soap12_attr(name, optional=True))
+
+        if detail_attrs:
+            detail = cls.build_inner_class(fault_class, "Detail")
+            detail.attrs.extend(detail_attrs)
+            fault_class.attrs[-1].restrictions.min_occurs = 0
+            for attr in detail_attrs:
+                attr.restrictions.min_occurs = 0
+        else:
+            fault_class.attrs.append(cls.build_soap12_attr("Detail", optional=True))
+
+    @classmethod
+    def build_soap12_attr(cls, name: str, optional: bool = False) -> Attr:
+        """Build a string attr qualified with the parent namespace.
+
+        Args:
+            name: The attr name
+            optional: Whether the attr is optional
+
+        Returns:
+            The new attr instance.
+        """
+        attr = cls.build_attr(name, str(DataType.STRING), native=True)
+        attr.namespace = None
+        if optional:
             attr.restrictions.min_occurs = 0
+
+        return attr
 
     @classmethod
     def build_envelope_class(
@@ -500,21 +610,23 @@ class DefinitionsMapper:
             yield cls.build_attr(name, type_qname, namespace=namespace, native=native)
 
     @classmethod
-    def operation_namespace(cls, config: dict) -> str | None:
-        """Return the operation namespace by the operation transport.
+    def envelope_namespace(cls, binding: Binding, config: dict) -> str | None:
+        """Return the envelope namespace by the binding transport and version.
 
         Args:
-            config: The operation configuration
+            binding: The binding instance
+            config: The binding configuration
 
         Returns:
-            The operation namespace string or None if transport is not soap.
+            The envelope namespace string or None if transport is not soap.
         """
-        transport = config.get("transport")
-        namespace = None
-        if transport == "http://schemas.xmlsoap.org/soap/http":
-            namespace = "http://schemas.xmlsoap.org/soap/envelope/"
+        if config.get("transport") != "http://schemas.xmlsoap.org/soap/http":
+            return None
 
-        return namespace
+        if cls.is_soap12(binding):
+            return Namespace.SOAP12_ENV.uri
+
+        return Namespace.SOAP_ENV.uri
 
     @classmethod
     def attributes(cls, elements: Iterator[AnyElement]) -> dict:

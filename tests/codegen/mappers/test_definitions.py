@@ -94,7 +94,9 @@ class DefinitionsMapperTests(FactoryTestCase):
         self.assertEqual(2, len(list(mock_attributes.call_args[0][0])))
         self.assertEqual(1, mock_attributes.call_count)
 
-        mock_map_binding.assert_called_once_with(definitions, binding, port_type, cfg)
+        mock_map_binding.assert_called_once_with(
+            definitions, binding, port_type, cfg, "Calc", None
+        )
 
     @mock.patch.object(DefinitionsMapper, "map_binding_operation")
     @mock.patch.object(PortType, "find_operation")
@@ -122,7 +124,9 @@ class DefinitionsMapperTests(FactoryTestCase):
             {"soapAction": "sub"},
         ]
         config = {"foo": "bar"}
-        result = DefinitionsMapper.map_binding(definitions, binding, port_type, config)
+        result = DefinitionsMapper.map_binding(
+            definitions, binding, port_type, config, "Calc12", "ns"
+        )
         self.assertIsInstance(result, Generator)
         self.assertEqual(classes[0] + classes[1], list(result))
 
@@ -139,23 +143,22 @@ class DefinitionsMapperTests(FactoryTestCase):
                     binding.operations[0],
                     port_type_add,
                     config_add,
-                    "Calc",
+                    "Calc12",
+                    "ns",
                 ),
                 mock.call(
                     definitions,
                     binding.operations[1],
                     port_type_sub,
                     config_sub,
-                    "Calc",
+                    "Calc12",
+                    "ns",
                 ),
             ]
         )
 
     @mock.patch.object(DefinitionsMapper, "map_binding_operation_messages")
-    @mock.patch.object(DefinitionsMapper, "operation_namespace")
-    def test_map_binding_operation(
-        self, mock_operation_namespace, mock_map_binding_operation_messages
-    ) -> None:
+    def test_map_binding_operation(self, mock_map_binding_operation_messages) -> None:
         definitions = Definitions(target_namespace="xsdata")
         operation = BindingOperation(name="Add", location="foo.wsdl")
         operation.ns_map["foo"] = "bar"
@@ -187,17 +190,15 @@ class DefinitionsMapperTests(FactoryTestCase):
                 DefinitionsMapper.build_attr("second", second.qname),
             ],
         )
-        mock_operation_namespace.return_value = namespace
         mock_map_binding_operation_messages.return_value = [first, second, other]
 
         result = DefinitionsMapper.map_binding_operation(
-            definitions, operation, port_operation, config, name
+            definitions, operation, port_operation, config, name, namespace
         )
         expected = [first, second, other, service]
 
         self.assertIsInstance(result, Generator)
         self.assertEqual(expected, list(result))
-        mock_operation_namespace.assert_called_once_with(config)
         mock_map_binding_operation_messages.assert_called_once_with(
             definitions, operation, port_operation, service.name, "rpc", namespace
         )
@@ -549,6 +550,54 @@ class DefinitionsMapperTests(FactoryTestCase):
         self.assertEqual(expected_fault_attrs, body.inner[0].attrs)
         self.assertEqual(expected_fault_detail_attrs, body.inner[0].inner[0].attrs)
 
+    def test_build_envelope_fault_with_soap12(self) -> None:
+        body = ClassFactory.create(qname="Body")
+        target = ClassFactory.create(namespace=Namespace.SOAP12_ENV.uri)
+        target.inner.append(body)
+
+        DefinitionsMapper.build_envelope_fault(
+            Definitions(), PortTypeOperation(), target
+        )
+        fault = body.inner[0]
+        code, reason = fault.inner
+
+        self.assertEqual(
+            ["Code", "Reason", "Node", "Role", "Detail"],
+            [attr.name for attr in fault.attrs],
+        )
+        self.assertEqual(
+            [False, False, True, True, True],
+            [attr.is_optional for attr in fault.attrs],
+        )
+        self.assertEqual({None}, {attr.namespace for attr in fault.attrs})
+        self.assertEqual(["Value", "Subcode"], [attr.name for attr in code.attrs])
+        self.assertTrue(code.attrs[1].is_optional)
+        self.assertEqual(["Value"], [attr.name for attr in code.inner[0].attrs])
+        self.assertEqual(["Text"], [attr.name for attr in reason.attrs])
+        self.assertTrue(reason.attrs[0].is_list)
+        self.assertIsNone(reason.attrs[0].namespace)
+
+    def test_build_envelope_fault_with_soap12_and_detail_messages(self) -> None:
+        body = ClassFactory.create(qname="Body")
+        target = ClassFactory.create(namespace=Namespace.SOAP12_ENV.uri)
+        target.inner.append(body)
+
+        port_type_operation = PortTypeOperation()
+        port_type_operation.faults.append(PortTypeMessage(message="x:foo"))
+
+        definitions = Definitions()
+        definitions.messages.append(Message(name="foo", parts=[Part(element="fooEl")]))
+
+        DefinitionsMapper.build_envelope_fault(definitions, port_type_operation, target)
+        fault = body.inner[0]
+        detail = fault.inner[2]
+
+        self.assertEqual("Detail", fault.attrs[-1].name)
+        self.assertTrue(fault.attrs[-1].types[0].forward)
+        self.assertTrue(fault.attrs[-1].is_optional)
+        self.assertEqual(["fooEl"], [attr.name for attr in detail.attrs])
+        self.assertTrue(detail.attrs[0].is_optional)
+
     def test_build_envelope_fault_raises_error_if_missing_inner_body(self) -> None:
         target = ClassFactory.create()
         operation = PortTypeOperation()
@@ -778,14 +827,48 @@ class DefinitionsMapperTests(FactoryTestCase):
         self.assertIsInstance(actual, Generator)
         self.assertEqual([expected], list(actual))
 
-    def test_operation_namespace(self) -> None:
-        self.assertIsNone(DefinitionsMapper.operation_namespace({}))
-        self.assertIsNone(DefinitionsMapper.operation_namespace({"transport": "foo"}))
+    def test_envelope_namespace(self) -> None:
+        soap11 = Binding(extended=[AnyElement(qname=f"{{{Namespace.SOAP11.uri}}}b")])
+        soap12 = Binding(extended=[AnyElement(qname=f"{{{Namespace.SOAP12.uri}}}b")])
+        http = {"transport": "http://schemas.xmlsoap.org/soap/http"}
+
+        self.assertIsNone(DefinitionsMapper.envelope_namespace(soap12, {}))
+        self.assertIsNone(
+            DefinitionsMapper.envelope_namespace(soap12, {"transport": "foo"})
+        )
         self.assertEqual(
-            "http://schemas.xmlsoap.org/soap/envelope/",
-            DefinitionsMapper.operation_namespace(
-                {"transport": "http://schemas.xmlsoap.org/soap/http"}
-            ),
+            Namespace.SOAP_ENV.uri, DefinitionsMapper.envelope_namespace(soap11, http)
+        )
+        self.assertEqual(
+            Namespace.SOAP12_ENV.uri,
+            DefinitionsMapper.envelope_namespace(soap12, http),
+        )
+
+    def test_binding_name(self) -> None:
+        port_type = PortType(name="Calc")
+        soap11 = Binding(
+            name="CalcSoap",
+            type="tns:Calc",
+            extended=["text", AnyElement(qname=f"{{{Namespace.SOAP11.uri}}}binding")],
+        )
+        soap12 = Binding(
+            name="CalcSoap12",
+            type="tns:Calc",
+            extended=[AnyElement(qname=f"{{{Namespace.SOAP12.uri}}}binding")],
+        )
+        definitions = Definitions(bindings=[soap12])
+
+        self.assertEqual(
+            "Calc", DefinitionsMapper.binding_name(definitions, soap12, port_type)
+        )
+
+        definitions.bindings.append(soap11)
+        self.assertEqual(
+            "Calc", DefinitionsMapper.binding_name(definitions, soap11, port_type)
+        )
+        self.assertEqual(
+            "CalcSoap12",
+            DefinitionsMapper.binding_name(definitions, soap12, port_type),
         )
 
     def test_attributes(self) -> None:

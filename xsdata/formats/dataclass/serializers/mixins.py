@@ -151,7 +151,11 @@ class EventHandler(abc.ABC):
         self.ns_map = self.ns_context[-1]
 
         self.pending_tag = split_qname(qname)
-        self.add_namespace(self.pending_tag[0])
+        if self.pending_tag[0]:
+            self.add_namespace(self.pending_tag[0])
+        else:
+            # QName values are encoded before flush_start, including xsi:type.
+            self.reset_default_namespace()
 
     def add_attribute(self, qname: str, value: Any, root: bool = False) -> None:
         """Add attribute notification receiver.

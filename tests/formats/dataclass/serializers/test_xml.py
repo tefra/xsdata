@@ -1,5 +1,6 @@
 from dataclasses import dataclass, field
 from unittest import TestCase
+from xml.etree.ElementTree import QName
 
 from tests.fixtures.books.fixtures import books
 from xsdata.formats.dataclass.parsers import XmlParser
@@ -68,3 +69,20 @@ class XmlSerializerTests(TestCase):
             Country(code="DE"), parser.from_string(present, Address).country
         )
         self.assertIsNone(parser.from_string(absent, Address).country)
+
+    def test_qname_values_on_unqualified_child(self) -> None:
+        @dataclass
+        class Child:
+            code: QName = field(metadata={"type": "Attribute"})
+            value: QName = field(metadata={"type": "Text"})
+
+        @dataclass
+        class Book:
+            class Meta:
+                namespace = "urn:books"
+
+            child: Child = field(metadata={"type": "Element", "namespace": ""})
+
+        book = Book(Child(QName("urn:books", "Code"), QName("urn:books", "Value")))
+        xml = self.serializer.render(book, ns_map={None: "urn:books"})
+        self.assertEqual(book, XmlParser().from_string(xml, Book))

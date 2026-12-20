@@ -176,6 +176,20 @@ class NodeParserTests(TestCase):
         self.assertEqual(0, actual.position)
         self.assertTrue("b", actual.xsi_nil)
 
+    def test_start_with_fail_on_unexpected_root(self) -> None:
+        self.parser.config.fail_on_unexpected_root = True
+        queue = []
+        self.parser.start(Books, queue, [], "{urn:books}books", {}, {})
+        self.assertEqual(1, len(queue))
+
+        with self.assertRaises(ParserError) as cm:
+            self.parser.start(Books, [], [], "{urn:books}foo", {}, {})
+
+        self.assertEqual(
+            "Root element `{urn:books}foo` doesn't match `{urn:books}books`",
+            str(cm.exception),
+        )
+
     @mock.patch.object(PrimitiveNode, "bind", return_value=True)
     def test_end(self, mock_assemble) -> None:
         parser = NodeParser()

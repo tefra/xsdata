@@ -72,6 +72,16 @@ class DatesUtilsTests(TestCase):
         with self.assertRaises(ValueError):
             next(parse_date_args("00009", "%Y"))
 
+        # 0000 is 1 BCE in XSD 1.1, so -0000 is not a valid year.
+        args = parse_date_args("0000", "%Y")
+        self.assertEqual(0, next(args))
+
+        args = parse_date_args("-0001", "%Y")
+        self.assertEqual(-1, next(args))
+
+        with self.assertRaises(ValueError):
+            next(parse_date_args("-0000", "%Y"))
+
     def test_parse_date_args_utc_timezone(self) -> None:
         args = parse_date_args("Z", "%z")
 

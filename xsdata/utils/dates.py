@@ -236,6 +236,10 @@ class DateTimeParser:
             raise ValueError
 
         if negative:
+            if year == 0:
+                # XSD 1.1: 0000 is 1 BCE, so -0000 is not a valid lexical form.
+                raise ValueError
+
             return -year
 
         return year

@@ -3,7 +3,6 @@ import io
 import json
 import os
 import pickle
-import tempfile
 from collections import defaultdict
 from collections.abc import Callable
 from pathlib import Path
@@ -500,8 +499,9 @@ class ResourceTransformer:
             uris: A list of URI strings
 
         Returns:
-            A temporary file path instance
+            A file path in the user's private cache directory
         """
         key = hashlib.md5("".join(uris).encode()).hexdigest()
-        tempdir = tempfile.gettempdir()
-        return Path(tempdir).joinpath(f"xsdata.{__version__}.{key}.cache")
+        cache_dir = Path.home().joinpath(".cache", "xsdata")
+        cache_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
+        return cache_dir.joinpath(f"{__version__}.{key}.cache")

@@ -47,9 +47,9 @@ $ xsdata generate http://www.gstatic.com/localfeed/local_feed.xsd
 
 ## Cache and debug
 
-The `--cache` flag saves the parsed sources in the system temp directory and loads them
-from there on the next run. The cache key is the xsdata version and the source URIs, not
-their content. Delete the `xsdata.*.cache` file after you change a source.
+The `--cache` flag saves the parsed sources in `~/.cache/xsdata` and loads them from
+there on the next run. The cache key is the xsdata version and the source URIs, not
+their content. Delete the `*.cache` file after you change a source.
 
 The `--debug` flag prints debug messages, including how long each step took.
 

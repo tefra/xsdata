@@ -70,6 +70,14 @@ jobs:
           pytest -n auto --mode=xsd --save-output w3c-tests/tests
       - name: Output changes
         run: .github/scripts/output-diff.sh w3c-tests W3C output
+        env:
+          OUTPUT_DIFF_DIR: ${{ runner.temp }}/output-diff
+      - uses: actions/upload-artifact@v7
+        with:
+          name: output-diff-W3C
+          path: ${{ runner.temp }}/output-diff
+          if-no-files-found: ignore
+          retention-days: 7
   samples-suites:
     name: Samples Suites
     runs-on: ubuntu-latest
@@ -133,6 +141,14 @@ jobs:
         run: invoke all --suite "$SUITE"
       - name: Output changes
         run: xsdata/.github/scripts/output-diff.sh samples "$SUITE" "$SUITE"
+        env:
+          OUTPUT_DIFF_DIR: ${{ runner.temp }}/output-diff
+      - uses: actions/upload-artifact@v7
+        with:
+          name: output-diff-${{ matrix.suite }}
+          path: ${{ runner.temp }}/output-diff
+          if-no-files-found: ignore
+          retention-days: 7
   benchmark:
     name: Benchmarks
     runs-on: ubuntu-latest

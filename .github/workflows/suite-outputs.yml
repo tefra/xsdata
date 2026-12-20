@@ -1,0 +1,68 @@
+name: suite outputs
+
+# Posts the suite output diffs from tests.yml as one PR comment. Runs from main with a
+# write token, so it must never check out or run the PR's code: the diffs are only text.
+on:
+  workflow_run:
+    workflows: [ tests ]
+    types: [ completed ]
+
+permissions:
+  actions: read
+  pull-requests: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.workflow_run.head_repository.full_name }}-${{ github.event.workflow_run.head_branch }}
+  cancel-in-progress: true
+
+jobs:
+  comment:
+    name: Comment
+    if: github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion != 'cancelled'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUN_ID: ${{ github.event.workflow_run.id }}
+      RUN_URL: ${{ github.event.workflow_run.html_url }}
+      HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      - name: Download diffs
+        run: |
+          names=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/artifacts" \
+            --jq '.artifacts[].name | select(startswith("output-diff-"))')
+          mkdir -p "$RUNNER_TEMP/output-diff"
+          if [[ -n "$names" ]]; then
+            gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" \
+              --pattern 'output-diff-*' --dir "$RUNNER_TEMP/download"
+            find "$RUNNER_TEMP/download" -type f -name '*.diff' -exec mv -t "$RUNNER_TEMP/output-diff" {} +
+          fi
+      - name: Comment
+        run: |
+          # Fork PRs leave workflow_run.pull_requests empty, so match the head commit
+          pr=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls?state=open&per_page=100" \
+            --jq ".[] | select(.head.sha == \"$HEAD_SHA\") | .number" | head -n 1)
+          if [[ -z "$pr" ]]; then
+            echo "No open PR for $HEAD_SHA"
+            exit 0
+          fi
+
+          comment=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$pr/comments" \
+            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- suite-outputs -->"))) | .id' | head -n 1)
+
+          shopt -s nullglob
+          diffs=("$RUNNER_TEMP"/output-diff/*.diff)
+          if ((${#diffs[@]} == 0)) && [[ -z "$comment" ]]; then
+            echo "No suite output changes"
+            exit 0
+          fi
+
+          .github/scripts/output-comment.sh "$RUNNER_TEMP/output-diff" "$RUN_URL" >"$RUNNER_TEMP/body.md"
+          if [[ -n "$comment" ]]; then
+            gh api --method PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$comment" -F body=@"$RUNNER_TEMP/body.md" >/dev/null
+          else
+            gh api --method POST "repos/$GITHUB_REPOSITORY/issues/$pr/comments" -F body=@"$RUNNER_TEMP/body.md" >/dev/null
+          fi

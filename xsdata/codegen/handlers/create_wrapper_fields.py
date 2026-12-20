@@ -36,7 +36,7 @@ class CreateWrapperFields(RelativeHandlerInterface):
         if wrapped:
             ClassUtils.rename_duplicate_attributes(target)
 
-            if inner:
+            if wrapped_inner:
                 ClassUtils.clean_inner_classes(target)
 
     @classmethod

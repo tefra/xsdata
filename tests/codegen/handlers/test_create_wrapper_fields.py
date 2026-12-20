@@ -42,9 +42,16 @@ class CreateWrapperFieldsTests(FactoryTestCase):
         self.container.remove(self.source)
         self.target.inner.append(self.source)
         self.target.attrs[0].types[0].forward = True
+        other = ClassFactory.create(qname="bar")
+        other.attrs.append(AttrFactory.native(DataType.STRING, name="value"))
+        self.container.add(other)
+        self.target.attrs.append(
+            AttrFactory.reference("bar", name="others", tag=Tag.ELEMENT)
+        )
 
         self.processor.process(self.target)
         self.assertEqual("items", self.target.attrs[0].wrapper)
+        self.assertEqual("others", self.target.attrs[1].wrapper)
         self.assertFalse(self.target.attrs[0].types[0].forward)
         self.assertEqual(0, len(self.target.inner))
 

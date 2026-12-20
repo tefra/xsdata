@@ -6,6 +6,11 @@ features.
 
 ## Metadata
 
+The generator also adds the schema restrictions and documentation to the metadata, e.g.
+`min_occurs`, `max_occurs`, `min_length`, `max_length`, `length`, `pattern`,
+`min_inclusive`, `max_exclusive`, `total_digits`, `white_space` and `doc`. They are
+informative only, data binding ignores them.
+
 ### `name`
 
 The local name of the XML/JSON field.

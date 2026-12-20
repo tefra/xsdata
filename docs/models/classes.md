@@ -103,7 +103,7 @@ when the element form is `unqualified`.
 
 **Type:** `str | None`
 
-**Default:** `None`
+**Default:** The module's `__NAMESPACE__`, otherwise the `namespace` option
 
 ### `global_type`
 

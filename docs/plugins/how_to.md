@@ -45,6 +45,6 @@ Which then can be used like this:
 from xsdata.formats.dataclass.context import XmlContext
 from xsdata.formats.dataclass.parsers import XmlParser
 
-context = XmlContext(class_types="awesome")
+context = XmlContext(class_type="awesome")
 parser = XmlParser(context=context)
 ```

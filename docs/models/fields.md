@@ -282,10 +282,10 @@ Elements type represents repeatable choice elements. It's more commonly referred
 
 **Choice elements properties**
 
-| Property        | type | The real name of the element this choice represents.               |
+| Property        | Type | Description                                                        |
 | --------------- | ---- | ------------------------------------------------------------------ |
 | name            | str  | The local name of the XML/JSON field.                              |
-| type            | str  | The type hint.                                                     |
+| type            | type | The type hint.                                                     |
 | nillable        | bool | Specify if the choice has to be serialized when it has no content. |
 | empty_value     | str  | The value of the element when its content is empty.                |
 | wildcard        | bool | Wildcard element to match any xml string.                          |

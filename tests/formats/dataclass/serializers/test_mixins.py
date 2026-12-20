@@ -486,7 +486,7 @@ class EventGeneratorTests(TestCase):
         var = XmlVarFactory.create(xml_type=XmlType.WILDCARD, name="a", mixed=True)
         book = BookForm(**BOOK_DEFAULTS, id="123")
         ebook = DerivedElement("ebook", BookForm(**BOOK_DEFAULTS, id="123"))
-        value = ["text", AnyElement(qname="br"), book, ebook, "tail"]
+        value = ["te", "xt", AnyElement(qname="br"), book, ebook, "ta", "il"]
         result = self.generator.convert_value(value, var, "xsdata")
         expected = [
             ("data", "text"),
@@ -542,6 +542,30 @@ class EventGeneratorTests(TestCase):
         ]
 
         self.assertIsInstance(result, Generator)
+        self.assertEqual(expected, list(result))
+
+    def test_convert_mixed_content_with_element_var(self) -> None:
+        var = XmlVarFactory.create(xml_type=XmlType.ELEMENT, name="a", mixed=True)
+        value = ["b", "c", AnyElement(qname="d", children=["e", "f"])]
+        result = self.generator.convert_value(value, var, "xsdata")
+        expected = [
+            ("start", "a"),
+            ("data", "b"),
+            ("end", "a"),
+            ("start", "a"),
+            ("data", "c"),
+            ("end", "a"),
+            ("start", "d"),
+            ("data", None),
+            ("start", "a"),
+            ("data", "e"),
+            ("end", "a"),
+            ("start", "a"),
+            ("data", "f"),
+            ("end", "a"),
+            ("end", "d"),
+        ]
+
         self.assertEqual(expected, list(result))
 
     def test_convert_data(self) -> None:
@@ -635,13 +659,13 @@ class EventGeneratorTests(TestCase):
             text="b",
             tail="c",
             attributes={"d": 1, "e": 2},
-            children=[AnyElement(text="g"), "h"],
+            children=["f", AnyElement(text="g"), "h"],
         )
         expected = [
             ("start", "a"),
             ("attr", "d", 1),
             ("attr", "e", 2),
-            ("data", "b"),
+            ("data", "bf"),
             ("data", "g"),
             ("data", "h"),
             ("end", "a"),

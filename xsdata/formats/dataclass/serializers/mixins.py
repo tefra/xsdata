@@ -699,8 +699,30 @@ class EventGenerator:
         Yields:
             An iterator of sax events.
         """
-        for value in values:
+        items = values if var.is_element else self.join_text(values)
+        for value in items:
             yield from self.convert_any_type(value, var, namespace)
+
+    @classmethod
+    def join_text(cls, values: Iterable) -> Iterator:
+        """Join consecutive strings.
+
+        The writer reads a second data event in a row as the element tail.
+        """
+        text = None
+        for value in values:
+            if isinstance(value, str):
+                text = value if text is None else text + value
+                continue
+
+            if text is not None:
+                yield text
+                text = None
+
+            yield value
+
+        if text is not None:
+            yield text
 
     def convert_any_type(
         self, value: Any, var: XmlVar, namespace: str | None
@@ -773,9 +795,17 @@ class EventGenerator:
         for key, val in value.attributes.items():
             yield XmlWriterEvent.ATTR, key, val
 
-        yield XmlWriterEvent.DATA, value.text
+        text = value.text
+        children = value.children
+        if not var.is_element and str in map(type, children):
+            children = list(self.join_text(children))
+            if isinstance(children[0], str):
+                first = children.pop(0)
+                text = first if text is None else text + first
 
-        for child in value.children:
+        yield XmlWriterEvent.DATA, text
+
+        for child in children:
             yield from self.convert_any_type(child, var, namespace)
 
         if value.qname:

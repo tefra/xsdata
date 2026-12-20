@@ -355,3 +355,15 @@ model. During data binding xsdata will try first to match one of the qualified c
 </doc>
 
 ```
+
+Plain strings in the list are text, written in the order they appear. Indentation only
+adds whitespace where there's no text, so the text stays the same.
+
+```python
+>>> obj = Doc(content=["Hello ", Alpha(), " world", Beta()])
+>>> print(serializer.render(obj))
+<?xml version="1.0" encoding="UTF-8"?>
+<doc>Hello <a/> world<b/>
+</doc>
+
+```

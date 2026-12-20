@@ -539,11 +539,15 @@ class ResourceTransformerTests(FactoryTestCase):
         mock_process.assert_called_once()
 
     def test_get_cache_file(self) -> None:
+        home = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.enterContext(mock.patch.object(Path, "home", return_value=home))
+
         uris = ["a.xml", "b.json"]
         actual = self.transformer.get_cache_file(uris)
-        tempdir = Path(tempfile.gettempdir())
-        expected = tempdir.joinpath(
-            f"xsdata.{__version__}.ae1bed744d3d3611e698a2d2ef5335d2.cache"
+        cache_dir = home.joinpath(".cache", "xsdata")
+        expected = cache_dir.joinpath(
+            f"{__version__}.ae1bed744d3d3611e698a2d2ef5335d2.cache"
         )
 
         self.assertEqual(expected, actual)
+        self.assertEqual(0o700, cache_dir.stat().st_mode & 0o777)

@@ -407,7 +407,7 @@ avoid having a dedicated wrapper class.
 
 ```
 
-**Type:** `Optional[str]`
+**Type:** `str | None`
 
 **Default:** `None`
 

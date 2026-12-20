@@ -113,9 +113,7 @@ By using a custom dict factory you can change the output behaviour, like filter 
 `None` values.
 
 ```python
->>> from typing import Dict, Tuple
->>>
->>> def filter_none(x: Tuple) -> Dict:
+>>> def filter_none(x: tuple) -> dict:
 ...     return {k: v for k, v in x if v is not None}
 >>>
 >>> books.book[0].id = None

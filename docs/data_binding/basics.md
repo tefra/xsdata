@@ -106,7 +106,7 @@ API: [ParserConfig][xsdata.formats.dataclass.parsers.config.ParserConfig]
 Specifies a base URL when parsing from memory and the parser has to import included
 documents. e.g. [XML Inclusions](xml_parsing.md#xml-inclusions)
 
-**Type:** `Optional[str]`
+**Type:** `str | None`
 
 **Default:** `None`
 
@@ -171,7 +171,7 @@ Person(first_name='CHRIS', last_name='FOO')
 
 ```
 
-**Type:** `Callable[[Type[T], Dict[str, Any]], T]`
+**Type:** `Callable[[type[T], dict[str, Any]], T]`
 
 **Default:** `default_class_factory`, which returns `cls(**params)`
 
@@ -265,7 +265,7 @@ Renders the XML declaration header.
 
 Indent output by the given string.
 
-**Type**: `Optional[str]`
+**Type**: `str | None`
 
 **Default:** `None`
 
@@ -285,7 +285,7 @@ Render a `xsi:schemaLocation` attribute on the root element.
 <root xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://xsdtesting elemS002.xsd"
 ```
 
-**Type**: `Optional[str]`
+**Type**: `str | None`
 
 **Default:** `None`
 
@@ -297,7 +297,7 @@ Render a `xsi:noNamespaceSchemaLocation` attribute on the root element.
 <doc xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="groupB003.xsd">
 ```
 
-**Type**: `Optional[str]`
+**Type**: `str | None`
 
 **Default:** `None`
 

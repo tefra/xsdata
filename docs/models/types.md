@@ -291,7 +291,7 @@ example, we can override the standard serialize function for `XmlDateTime`.
 
 ```python
 >>> from dataclasses import dataclass
->>> from typing import Any, Optional
+>>> from typing import Any
 >>>
 >>> from xsdata.formats.converter import Converter, converter
 >>> from xsdata.formats.dataclass.parsers import XmlParser
@@ -327,7 +327,7 @@ example, we can override the standard serialize function for `XmlDateTime`.
 ...     def deserialize(self, value: Any, **kwargs: Any) -> XmlDateTime:
 ...         return XmlDateTime.from_string(value)
 ...
-...     def serialize(self, value: Any, **kwargs: Any) -> Optional[str]:
+...     def serialize(self, value: Any, **kwargs: Any) -> str | None:
 ...         if isinstance(value, XmlDateTime):
 ...             # Can be anything you like
 ...             return (

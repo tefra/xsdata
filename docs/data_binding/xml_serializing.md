@@ -234,19 +234,17 @@ The generator will roughly create this class for you.
 ```python
 >>> from dataclasses import dataclass
 >>> from dataclasses import field
->>> from typing import Dict
->>> from typing import List
 ...
 >>> @dataclass
 ... class MetadataType:
-...     any_element: List[object] = field(
+...     any_element: list[object] = field(
 ...         default_factory=list,
 ...         metadata={
 ...              "type": "Wildcard",
 ...              "namespace": "##any",
 ...          }
 ...     )
-...     other_attributes: Dict[str, str] = field(
+...     other_attributes: dict[str, str] = field(
 ...          default_factory=dict,
 ...          metadata={
 ...              "type": "Attributes",
@@ -320,7 +318,7 @@ model. During data binding xsdata will try first to match one of the qualified c
 ...     class Meta:
 ...         name = "doc"
 ...
-...     content: List[object] = field(
+...     content: list[object] = field(
 ...         default_factory=list,
 ...         metadata={
 ...             "type": "Wildcard",

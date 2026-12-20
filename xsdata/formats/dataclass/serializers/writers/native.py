@@ -51,12 +51,13 @@ class XmlEventWriter(XmlWriter):
     def reset_default_namespace(self) -> None:
         """Give attributes a named prefix before resetting the default namespace."""
         uri = self.ns_map.get(None)
+        if not uri:
+            return
+
         # XMLGenerator uses the last prefix for a URI for both elements and
         # attributes, but unprefixed attributes are always unqualified.
-        if (
-            uri
-            and any(ns == uri for ns, _ in self.attrs)
-            and not any(prefix and ns == uri for prefix, ns in self.ns_map.items())
+        if any(ns == uri for ns, _ in self.attrs) and not any(
+            prefix and ns == uri for prefix, ns in self.ns_map.items()
         ):
             generate_prefix(uri, self.ns_map)
 

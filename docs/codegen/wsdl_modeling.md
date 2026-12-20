@@ -1,7 +1,7 @@
 # WSDL Modeling
 
-The implementation is experimental and currently only **WSDL 1.1 and SOAP 1.1** bindings
-have been implemented.
+The implementation is experimental and currently only **WSDL 1.1** with **SOAP 1.1 and
+SOAP 1.2** bindings have been implemented.
 
 In addition to models derived from XML schemas, the code generator also generates
 dataclasses for messages and simple classes to describe the unique operations.
@@ -22,7 +22,7 @@ The message models are no different from XSD-derived classes and include the com
 structure of the `Envelope` wrapper.
 
 ```python
---8<-- "tests/fixtures/calculator/services.py:136:157"
+--8<-- "tests/fixtures/calculator/services.py:654:675"
 ```
 
 ## Operation Class
@@ -31,8 +31,25 @@ The [DefinitionsMapper][xsdata.codegen.mappers.DefinitionsMapper] will generate 
 static classes to describe all the unique operations and the binding procedure.
 
 ```python
---8<-- "tests/fixtures/calculator/services.py:476:482"
+--8<-- "tests/fixtures/calculator/services.py:1030:1036"
 ```
+
+## SOAP 1.2
+
+The SOAP version comes from the WSDL binding. A `soap12:binding` generates envelopes in
+the `http://www.w3.org/2003/05/soap-envelope` namespace, with the SOAP 1.2 fault
+structure: `Code`, `Reason`, `Node`, `Role` and `Detail`.
+
+Classes are named after the port type. When a port type has both a SOAP 1.1 and a SOAP
+1.2 binding, the SOAP 1.2 classes take the binding name, e.g. `CalculatorSoap12Add`.
+
+```python
+--8<-- "tests/fixtures/calculator/services.py:994:1000"
+```
+
+The client reads the version from the input envelope. For SOAP 1.2 it sends the
+`application/soap+xml` content type with the soap action as its `action` parameter, and
+no `SOAPAction` header.
 
 ## Client
 

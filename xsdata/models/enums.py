@@ -31,6 +31,7 @@ class Namespace(Enum):
     SOAP11 = ("http://schemas.xmlsoap.org/wsdl/soap/", "soap")
     SOAP12 = ("http://schemas.xmlsoap.org/wsdl/soap12/", "soap12")
     SOAP_ENV = ("http://schemas.xmlsoap.org/soap/envelope/", "soapenv")
+    SOAP12_ENV = ("http://www.w3.org/2003/05/soap-envelope", "soap12env")
     SOAP_ENC = ("http://schemas.xmlsoap.org/soap/encoding/", "soapenc")
 
     def __init__(self, uri: str, prefix: str):

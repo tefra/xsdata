@@ -134,6 +134,524 @@ class SubtractResponse:
 
 
 @dataclass(kw_only=True)
+class CalculatorSoap12AddInput:
+    class Meta:
+        name = "Envelope"
+        namespace = "http://www.w3.org/2003/05/soap-envelope"
+
+    body: CalculatorSoap12AddInput.Body = field(
+        metadata={
+            "name": "Body",
+            "type": "Element",
+        }
+    )
+
+    @dataclass(kw_only=True)
+    class Body:
+        add: Add = field(
+            metadata={
+                "name": "Add",
+                "type": "Element",
+                "namespace": "http://tempuri.org/",
+            }
+        )
+
+
+@dataclass(kw_only=True)
+class CalculatorSoap12AddOutput:
+    class Meta:
+        name = "Envelope"
+        namespace = "http://www.w3.org/2003/05/soap-envelope"
+
+    body: CalculatorSoap12AddOutput.Body = field(
+        metadata={
+            "name": "Body",
+            "type": "Element",
+        }
+    )
+
+    @dataclass(kw_only=True)
+    class Body:
+        add_response: AddResponse | None = field(
+            default=None,
+            metadata={
+                "name": "AddResponse",
+                "type": "Element",
+                "namespace": "http://tempuri.org/",
+            },
+        )
+        fault: CalculatorSoap12AddOutput.Body.Fault | None = field(
+            default=None,
+            metadata={
+                "name": "Fault",
+                "type": "Element",
+            },
+        )
+
+        @dataclass(kw_only=True)
+        class Fault:
+            code: CalculatorSoap12AddOutput.Body.Fault.Code = field(
+                metadata={
+                    "name": "Code",
+                    "type": "Element",
+                }
+            )
+            reason: CalculatorSoap12AddOutput.Body.Fault.Reason = field(
+                metadata={
+                    "name": "Reason",
+                    "type": "Element",
+                }
+            )
+            node: str | None = field(
+                default=None,
+                metadata={
+                    "name": "Node",
+                    "type": "Element",
+                },
+            )
+            role: str | None = field(
+                default=None,
+                metadata={
+                    "name": "Role",
+                    "type": "Element",
+                },
+            )
+            detail: str | None = field(
+                default=None,
+                metadata={
+                    "name": "Detail",
+                    "type": "Element",
+                },
+            )
+
+            @dataclass(kw_only=True)
+            class Code:
+                value: str = field(
+                    metadata={
+                        "name": "Value",
+                        "type": "Element",
+                    }
+                )
+                subcode: (
+                    CalculatorSoap12AddOutput.Body.Fault.Code.Subcode | None
+                ) = field(
+                    default=None,
+                    metadata={
+                        "name": "Subcode",
+                        "type": "Element",
+                    },
+                )
+
+                @dataclass(kw_only=True)
+                class Subcode:
+                    value: str = field(
+                        metadata={
+                            "name": "Value",
+                            "type": "Element",
+                        }
+                    )
+
+            @dataclass(kw_only=True)
+            class Reason:
+                text: list[str] = field(
+                    default_factory=list,
+                    metadata={
+                        "name": "Text",
+                        "type": "Element",
+                    },
+                )
+
+
+@dataclass(kw_only=True)
+class CalculatorSoap12DivideInput:
+    class Meta:
+        name = "Envelope"
+        namespace = "http://www.w3.org/2003/05/soap-envelope"
+
+    body: CalculatorSoap12DivideInput.Body = field(
+        metadata={
+            "name": "Body",
+            "type": "Element",
+        }
+    )
+
+    @dataclass(kw_only=True)
+    class Body:
+        divide: Divide = field(
+            metadata={
+                "name": "Divide",
+                "type": "Element",
+                "namespace": "http://tempuri.org/",
+            }
+        )
+
+
+@dataclass(kw_only=True)
+class CalculatorSoap12DivideOutput:
+    class Meta:
+        name = "Envelope"
+        namespace = "http://www.w3.org/2003/05/soap-envelope"
+
+    body: CalculatorSoap12DivideOutput.Body = field(
+        metadata={
+            "name": "Body",
+            "type": "Element",
+        }
+    )
+
+    @dataclass(kw_only=True)
+    class Body:
+        divide_response: DivideResponse | None = field(
+            default=None,
+            metadata={
+                "name": "DivideResponse",
+                "type": "Element",
+                "namespace": "http://tempuri.org/",
+            },
+        )
+        fault: CalculatorSoap12DivideOutput.Body.Fault | None = field(
+            default=None,
+            metadata={
+                "name": "Fault",
+                "type": "Element",
+            },
+        )
+
+        @dataclass(kw_only=True)
+        class Fault:
+            code: CalculatorSoap12DivideOutput.Body.Fault.Code = field(
+                metadata={
+                    "name": "Code",
+                    "type": "Element",
+                }
+            )
+            reason: CalculatorSoap12DivideOutput.Body.Fault.Reason = field(
+                metadata={
+                    "name": "Reason",
+                    "type": "Element",
+                }
+            )
+            node: str | None = field(
+                default=None,
+                metadata={
+                    "name": "Node",
+                    "type": "Element",
+                },
+            )
+            role: str | None = field(
+                default=None,
+                metadata={
+                    "name": "Role",
+                    "type": "Element",
+                },
+            )
+            detail: str | None = field(
+                default=None,
+                metadata={
+                    "name": "Detail",
+                    "type": "Element",
+                },
+            )
+
+            @dataclass(kw_only=True)
+            class Code:
+                value: str = field(
+                    metadata={
+                        "name": "Value",
+                        "type": "Element",
+                    }
+                )
+                subcode: (
+                    CalculatorSoap12DivideOutput.Body.Fault.Code.Subcode | None
+                ) = field(
+                    default=None,
+                    metadata={
+                        "name": "Subcode",
+                        "type": "Element",
+                    },
+                )
+
+                @dataclass(kw_only=True)
+                class Subcode:
+                    value: str = field(
+                        metadata={
+                            "name": "Value",
+                            "type": "Element",
+                        }
+                    )
+
+            @dataclass(kw_only=True)
+            class Reason:
+                text: list[str] = field(
+                    default_factory=list,
+                    metadata={
+                        "name": "Text",
+                        "type": "Element",
+                    },
+                )
+
+
+@dataclass(kw_only=True)
+class CalculatorSoap12MultiplyInput:
+    class Meta:
+        name = "Envelope"
+        namespace = "http://www.w3.org/2003/05/soap-envelope"
+
+    body: CalculatorSoap12MultiplyInput.Body = field(
+        metadata={
+            "name": "Body",
+            "type": "Element",
+        }
+    )
+
+    @dataclass(kw_only=True)
+    class Body:
+        multiply: Multiply = field(
+            metadata={
+                "name": "Multiply",
+                "type": "Element",
+                "namespace": "http://tempuri.org/",
+            }
+        )
+
+
+@dataclass(kw_only=True)
+class CalculatorSoap12MultiplyOutput:
+    class Meta:
+        name = "Envelope"
+        namespace = "http://www.w3.org/2003/05/soap-envelope"
+
+    body: CalculatorSoap12MultiplyOutput.Body = field(
+        metadata={
+            "name": "Body",
+            "type": "Element",
+        }
+    )
+
+    @dataclass(kw_only=True)
+    class Body:
+        multiply_response: MultiplyResponse | None = field(
+            default=None,
+            metadata={
+                "name": "MultiplyResponse",
+                "type": "Element",
+                "namespace": "http://tempuri.org/",
+            },
+        )
+        fault: CalculatorSoap12MultiplyOutput.Body.Fault | None = field(
+            default=None,
+            metadata={
+                "name": "Fault",
+                "type": "Element",
+            },
+        )
+
+        @dataclass(kw_only=True)
+        class Fault:
+            code: CalculatorSoap12MultiplyOutput.Body.Fault.Code = field(
+                metadata={
+                    "name": "Code",
+                    "type": "Element",
+                }
+            )
+            reason: CalculatorSoap12MultiplyOutput.Body.Fault.Reason = field(
+                metadata={
+                    "name": "Reason",
+                    "type": "Element",
+                }
+            )
+            node: str | None = field(
+                default=None,
+                metadata={
+                    "name": "Node",
+                    "type": "Element",
+                },
+            )
+            role: str | None = field(
+                default=None,
+                metadata={
+                    "name": "Role",
+                    "type": "Element",
+                },
+            )
+            detail: str | None = field(
+                default=None,
+                metadata={
+                    "name": "Detail",
+                    "type": "Element",
+                },
+            )
+
+            @dataclass(kw_only=True)
+            class Code:
+                value: str = field(
+                    metadata={
+                        "name": "Value",
+                        "type": "Element",
+                    }
+                )
+                subcode: (
+                    CalculatorSoap12MultiplyOutput.Body.Fault.Code.Subcode
+                    | None
+                ) = field(
+                    default=None,
+                    metadata={
+                        "name": "Subcode",
+                        "type": "Element",
+                    },
+                )
+
+                @dataclass(kw_only=True)
+                class Subcode:
+                    value: str = field(
+                        metadata={
+                            "name": "Value",
+                            "type": "Element",
+                        }
+                    )
+
+            @dataclass(kw_only=True)
+            class Reason:
+                text: list[str] = field(
+                    default_factory=list,
+                    metadata={
+                        "name": "Text",
+                        "type": "Element",
+                    },
+                )
+
+
+@dataclass(kw_only=True)
+class CalculatorSoap12SubtractInput:
+    class Meta:
+        name = "Envelope"
+        namespace = "http://www.w3.org/2003/05/soap-envelope"
+
+    body: CalculatorSoap12SubtractInput.Body = field(
+        metadata={
+            "name": "Body",
+            "type": "Element",
+        }
+    )
+
+    @dataclass(kw_only=True)
+    class Body:
+        subtract: Subtract = field(
+            metadata={
+                "name": "Subtract",
+                "type": "Element",
+                "namespace": "http://tempuri.org/",
+            }
+        )
+
+
+@dataclass(kw_only=True)
+class CalculatorSoap12SubtractOutput:
+    class Meta:
+        name = "Envelope"
+        namespace = "http://www.w3.org/2003/05/soap-envelope"
+
+    body: CalculatorSoap12SubtractOutput.Body = field(
+        metadata={
+            "name": "Body",
+            "type": "Element",
+        }
+    )
+
+    @dataclass(kw_only=True)
+    class Body:
+        subtract_response: SubtractResponse | None = field(
+            default=None,
+            metadata={
+                "name": "SubtractResponse",
+                "type": "Element",
+                "namespace": "http://tempuri.org/",
+            },
+        )
+        fault: CalculatorSoap12SubtractOutput.Body.Fault | None = field(
+            default=None,
+            metadata={
+                "name": "Fault",
+                "type": "Element",
+            },
+        )
+
+        @dataclass(kw_only=True)
+        class Fault:
+            code: CalculatorSoap12SubtractOutput.Body.Fault.Code = field(
+                metadata={
+                    "name": "Code",
+                    "type": "Element",
+                }
+            )
+            reason: CalculatorSoap12SubtractOutput.Body.Fault.Reason = field(
+                metadata={
+                    "name": "Reason",
+                    "type": "Element",
+                }
+            )
+            node: str | None = field(
+                default=None,
+                metadata={
+                    "name": "Node",
+                    "type": "Element",
+                },
+            )
+            role: str | None = field(
+                default=None,
+                metadata={
+                    "name": "Role",
+                    "type": "Element",
+                },
+            )
+            detail: str | None = field(
+                default=None,
+                metadata={
+                    "name": "Detail",
+                    "type": "Element",
+                },
+            )
+
+            @dataclass(kw_only=True)
+            class Code:
+                value: str = field(
+                    metadata={
+                        "name": "Value",
+                        "type": "Element",
+                    }
+                )
+                subcode: (
+                    CalculatorSoap12SubtractOutput.Body.Fault.Code.Subcode
+                    | None
+                ) = field(
+                    default=None,
+                    metadata={
+                        "name": "Subcode",
+                        "type": "Element",
+                    },
+                )
+
+                @dataclass(kw_only=True)
+                class Subcode:
+                    value: str = field(
+                        metadata={
+                            "name": "Value",
+                            "type": "Element",
+                        }
+                    )
+
+            @dataclass(kw_only=True)
+            class Reason:
+                text: list[str] = field(
+                    default_factory=list,
+                    metadata={
+                        "name": "Text",
+                        "type": "Element",
+                    },
+                )
+
+
+@dataclass(kw_only=True)
 class CalculatorSoapAddInput:
     class Meta:
         name = "Envelope"
@@ -471,6 +989,42 @@ class CalculatorSoapSubtractOutput:
                     "namespace": "",
                 },
             )
+
+
+class CalculatorSoap12Add:
+    style = "document"
+    location = "http://www.dneonline.com/calculator.asmx"
+    transport = "http://schemas.xmlsoap.org/soap/http"
+    soap_action = "http://tempuri.org/Add"
+    input = CalculatorSoap12AddInput
+    output = CalculatorSoap12AddOutput
+
+
+class CalculatorSoap12Divide:
+    style = "document"
+    location = "http://www.dneonline.com/calculator.asmx"
+    transport = "http://schemas.xmlsoap.org/soap/http"
+    soap_action = "http://tempuri.org/Divide"
+    input = CalculatorSoap12DivideInput
+    output = CalculatorSoap12DivideOutput
+
+
+class CalculatorSoap12Multiply:
+    style = "document"
+    location = "http://www.dneonline.com/calculator.asmx"
+    transport = "http://schemas.xmlsoap.org/soap/http"
+    soap_action = "http://tempuri.org/Multiply"
+    input = CalculatorSoap12MultiplyInput
+    output = CalculatorSoap12MultiplyOutput
+
+
+class CalculatorSoap12Subtract:
+    style = "document"
+    location = "http://www.dneonline.com/calculator.asmx"
+    transport = "http://schemas.xmlsoap.org/soap/http"
+    soap_action = "http://tempuri.org/Subtract"
+    input = CalculatorSoap12SubtractInput
+    output = CalculatorSoap12SubtractOutput
 
 
 class CalculatorSoapAdd:

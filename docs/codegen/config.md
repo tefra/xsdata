@@ -307,6 +307,7 @@ A list of search and replace patterns for identifier names, the substitutions ru
     <Substitution type="package" search="http://schemas.xmlsoap.org/wsdl/soap/" replace="soap"/>
     <Substitution type="package" search="http://schemas.xmlsoap.org/wsdl/soap12/" replace="soap12"/>
     <Substitution type="package" search="http://schemas.xmlsoap.org/soap/envelope/" replace="soapenv"/>
+    <Substitution type="package" search="http://www.w3.org/2003/05/soap-envelope" replace="soap12env"/>
     <Substitution type="package" search="http://schemas.xmlsoap.org/soap/encoding/" replace="soapenc"/>
     <Substitution type="class" search="(.*)Class$" replace="\1Type"/>
 </Substitutions>

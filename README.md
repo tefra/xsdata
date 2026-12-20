@@ -54,7 +54,7 @@ Check the [documentation](https://xsdata.readthedocs.io) for more ✨✨✨
 **Code Generator**
 
 - XML Schemas 1.0 & 1.1
-- WSDL 1.1 definitions with SOAP 1.1 bindings
+- WSDL 1.1 definitions with SOAP 1.1 and 1.2 bindings
 - DTD external definitions
 - Directly from XML and JSON Documents
 - Extensive configuration to customize output

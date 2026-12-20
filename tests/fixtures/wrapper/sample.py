@@ -3,12 +3,12 @@ from tests.fixtures.wrapper.models import Wrapper
 
 
 obj = Wrapper(
-    alpha='ααα',
-    bravo=[
+    alphas='ααα',
+    bravos=[
         1,
         2,
     ],
-    charlie=[
+    charlies=[
         Charlie(
             value='δδδ',
             lang='en'

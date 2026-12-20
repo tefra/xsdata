@@ -15,52 +15,57 @@ option.
 
 ## Collections
 
-[PEP-585](https://peps.python.org/pep-0585/) type hinting generics in standard
-collections are also supported.
+The examples use builtin generics and `X | None`. The `typing` aliases, like `List` and
+`Optional`, are also supported.
 
 ### List
 
-`typing.List`
-
+<!-- prettier-ignore-start -->
 | Case           | Example                                                                           |
 | -------------- | --------------------------------------------------------------------------------- |
-| List           | `value: List[str] = field(default_factory=list)`                                  |
-| Optional List  | `value: Optional[List[str]] = field(default=None)`                                |
-| List Union     | `value: List[Union[str, int]] = field(default_factory=list)`                      |
-| Tokens List    | `value: List[str] = field(default_factory=list, metadata={"tokens": True})`       |
-| List of Tokens | `value: List[List[str]] = field(default_factory=list, metadata={"tokens": True})` |
+| List           | `value: list[str] = field(default_factory=list)`                                  |
+| Optional List  | `value: list[str] | None = field(default=None)`                                   |
+| List Union     | `value: list[str | int] = field(default_factory=list)`                            |
+| Tokens List    | `value: list[str] = field(default_factory=list, metadata={"tokens": True})`       |
+| List of Tokens | `value: list[list[str]] = field(default_factory=list, metadata={"tokens": True})` |
+<!-- prettier-ignore-end -->
+
+[collections.abc.Sequence][] and [collections.abc.Iterable][] are also supported. The
+parser binds them as `list`.
 
 ### Tuple
 
-`typing.Tuple` can be use in `frozen` dataclasses, for immutable instances.
+`tuple` can be used in `frozen` dataclasses, for immutable instances.
 
+<!-- prettier-ignore-start -->
 | Case            | Example                                                                                        |
 | --------------- | ---------------------------------------------------------------------------------------------- |
-| Tuple           | `value: Tuple[str, ...] = field(default_factory=tuple)`                                        |
-| Optional Tuple  | `value: Optional[Tuple[str, ...]] = field(default=None)`                                       |
-| Tuple Union     | `value: Tuple[Union[str, int], ...] = field(default_factory=tuple)`                            |
-| Tokens Tuple    | `value: Tuple[str, ...] = field(default_factory=tuple, metadata={"tokens": True})`             |
-| Tuple of Tokens | `value: Tuple[Tuple[str, ...], ...] = field(default_factory=tuple, metadata={"tokens": True})` |
+| Tuple           | `value: tuple[str, ...] = field(default_factory=tuple)`                                        |
+| Optional Tuple  | `value: tuple[str, ...] | None = field(default=None)`                                          |
+| Tuple Union     | `value: tuple[str | int, ...] = field(default_factory=tuple)`                                  |
+| Tokens Tuple    | `value: tuple[str, ...] = field(default_factory=tuple, metadata={"tokens": True})`             |
+| Tuple of Tokens | `value: tuple[tuple[str, ...], ...] = field(default_factory=tuple, metadata={"tokens": True})` |
+<!-- prettier-ignore-end -->
 
 ### Dict
 
-`typing.Dict` is reserved for `Attributes` type fields to capture any undefined
-attribute.
+`dict` and [collections.abc.Mapping][] are reserved for `Attributes` type fields, to
+capture any undefined attribute. Keys and values must be `str`.
 
 | Case       | Example                                                                                |
 | ---------- | -------------------------------------------------------------------------------------- |
-| Attributes | `attrs: Dict[str, str] = field(default_factory=dict, metadata={"type": "Attributes"})` |
+| Attributes | `attrs: dict[str, str] = field(default_factory=dict, metadata={"type": "Attributes"})` |
 
 ### Union
 
-`typing.Union`
+`typing.Union` is also supported.
 
-[PEP-604](https://peps.python.org/pep-0604/) union types as X | Y are also supported.
-
-| Case           | Example                                                         |
-| -------------- | --------------------------------------------------------------- |
-| Union          | `value: Union[str, int, float] = field()`                       |
-| Optional Union | `value: Optional[Union[str, int, float]] = field(default=None)` |
+<!-- prettier-ignore-start -->
+| Case           | Example                                                 |
+| -------------- | ------------------------------------------------------- |
+| Union          | `value: str | int | float = field()`                    |
+| Optional Union | `value: str | int | float | None = field(default=None)` |
+<!-- prettier-ignore-end -->
 
 The order of the types doesn't matter, internally the converter sorts the types by
 priority:
@@ -91,7 +96,7 @@ This is the list of all the supported primitive types.
 | `"true"`  | `True`  | `"true"`  | `true`  |
 | `"1"`     | `True`  | `"true"`  | `true`  |
 | `"false"` | `False` | `"false"` | `false` |
-| `"1"`     | `False` | `"false"` | `false` |
+| `"0"`     | `False` | `"false"` | `false` |
 
 **Python Type**: [bool][]
 
@@ -108,6 +113,42 @@ The fields must provide the `format` metadata property.
 
 **XML Types:** [hexBinary](https://www.w3.org/TR/xmlschema11-2/#hexBinary),
 [base64Binary](https://www.w3.org/TR/xmlschema11-2/#base64Binary)
+
+Fields of type `object`, e.g. `xs:anyType`, have no `format`. Wrap the value in
+[XmlHexBinary][xsdata.models.datatype.XmlHexBinary] or
+[XmlBase64Binary][xsdata.models.datatype.XmlBase64Binary] to pick the encoding. The
+parser returns plain `bytes`.
+
+```python
+>>> from dataclasses import dataclass, field
+>>> from xsdata.formats.dataclass.serializers import XmlSerializer
+>>> from xsdata.formats.dataclass.serializers.config import SerializerConfig
+>>> from xsdata.models.datatype import XmlBase64Binary, XmlHexBinary
+>>>
+>>> @dataclass
+... class Root:
+...     value: list[object] = field(
+...         default_factory=list, metadata={"type": "Element"}
+...     )
+...
+>>> config = SerializerConfig(indent="  ", xml_declaration=False)
+>>> root = Root(value=[XmlHexBinary(b"xsdata"), XmlBase64Binary(b"xsdata")])
+>>> print(XmlSerializer(config=config).render(root))
+<Root>
+  <value xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:type="xs:hexBinary">787364617461</value>
+  <value xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:type="xs:base64Binary">eHNkYXRh</value>
+</Root>
+<BLANKLINE>
+
+```
+
+### Date, DateTime, Time
+
+The fields must provide the `format` metadata property, a
+[strftime](https://docs.python.org/3/library/datetime.html#strftime-and-strptime-format-codes)
+pattern.
+
+**Python Types**: [datetime.date][], [datetime.datetime][], [datetime.time][]
 
 ### Decimal
 
@@ -278,7 +319,7 @@ example, we can override the standard serialize function for `XmlDateTime`.
 
 ```python
 >>> from dataclasses import dataclass
->>> from typing import Any, Optional
+>>> from typing import Any
 >>>
 >>> from xsdata.formats.converter import Converter, converter
 >>> from xsdata.formats.dataclass.parsers import XmlParser
@@ -314,7 +355,7 @@ example, we can override the standard serialize function for `XmlDateTime`.
 ...     def deserialize(self, value: Any, **kwargs: Any) -> XmlDateTime:
 ...         return XmlDateTime.from_string(value)
 ...
-...     def serialize(self, value: Any, **kwargs: Any) -> Optional[str]:
+...     def serialize(self, value: Any, **kwargs: Any) -> str | None:
 ...         if isinstance(value, XmlDateTime):
 ...             # Can be anything you like
 ...             return (

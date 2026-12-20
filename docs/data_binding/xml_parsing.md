@@ -120,6 +120,26 @@ all the imported modules to find a matching dataclass.
 
 ```
 
+To change how the parser picks the root class, override `find_root_clazz` in a parser
+subclass, e.g. to choose between classes that share the same root element by an
+attribute value. The parser calls it once, with the target class or `None`, the root
+element qualified name, its attributes, the namespace prefixes and the `xsi:type`.
+
+```python
+>>> from tests.fixtures.books.books import Books
+>>>
+>>> class BooksParser(XmlParser):
+...     def find_root_clazz(self, clazz, qname, attrs, ns_map, xsi_type):
+...         if qname == "{urn:books}books":
+...             return Books
+...         return super().find_root_clazz(clazz, qname, attrs, ns_map, xsi_type)
+...
+>>> books = BooksParser().parse("tests/fixtures/books/books.xml")
+>>> type(books)
+<class 'tests.fixtures.books.books.Books'>
+
+```
+
 ## Capture namespace prefixes
 
 ```python

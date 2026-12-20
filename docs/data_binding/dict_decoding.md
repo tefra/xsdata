@@ -35,7 +35,6 @@ entrypoints.
 ## List of objects
 
 ```python
->>> from typing import List
 >>> from tests.fixtures.books.books import BookForm
 >>>
 >>> data = [
@@ -58,7 +57,7 @@ entrypoints.
 ...       "id": "bk002"
 ...     }
 ...   ]
->>> booklist = decoder.decode(data, List[BookForm])
+>>> booklist = decoder.decode(data, list[BookForm])
 >>> booklist[1].author
 'Nagata, Suanne'
 

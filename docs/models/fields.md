@@ -6,6 +6,11 @@ features.
 
 ## Metadata
 
+The generator also adds the schema restrictions and documentation to the metadata, e.g.
+`min_occurs`, `max_occurs`, `min_length`, `max_length`, `length`, `pattern`,
+`min_inclusive`, `max_exclusive`, `total_digits`, `white_space` and `doc`. They are
+informative only, data binding ignores them.
+
 ### `name`
 
 The local name of the XML/JSON field.
@@ -203,7 +208,7 @@ The field format option for types like datetime, or bytes.
 
 ### `type`
 
-The type property allows to change how a field should behave during data binding.
+The type property changes how a field should behave during data binding.
 
 #### Text
 
@@ -282,10 +287,10 @@ Elements type represents repeatable choice elements. It's more commonly referred
 
 **Choice elements properties**
 
-| Property        | type | The real name of the element this choice represents.               |
+| Property        | Type | Description                                                        |
 | --------------- | ---- | ------------------------------------------------------------------ |
 | name            | str  | The local name of the XML/JSON field.                              |
-| type            | str  | The type hint.                                                     |
+| type            | type | The type hint.                                                     |
 | nillable        | bool | Specify if the choice has to be serialized when it has no content. |
 | empty_value     | str  | The value of the element when its content is empty.                |
 | wildcard        | bool | Wildcard element to match any xml string.                          |
@@ -407,7 +412,7 @@ avoid having a dedicated wrapper class.
 
 ```
 
-**Type:** `Optional[str]`
+**Type:** `str | None`
 
 **Default:** `None`
 

@@ -22,7 +22,7 @@ The message models are no different from XSD-derived classes and include the com
 structure of the `Envelope` wrapper.
 
 ```python
---8<-- "tests/fixtures/calculator/services.py:148:169"
+--8<-- "tests/fixtures/calculator/services.py:136:157"
 ```
 
 ## Operation Class
@@ -31,7 +31,7 @@ The [DefinitionsMapper][xsdata.codegen.mappers.DefinitionsMapper] will generate 
 static classes to describe all the unique operations and the binding procedure.
 
 ```python
---8<-- "tests/fixtures/calculator/services.py:488:494"
+--8<-- "tests/fixtures/calculator/services.py:476:482"
 ```
 
 ## Client
@@ -100,7 +100,7 @@ The send method requires either an object that matches the config input type or 
 dictionary with raw values that matches the input dataclass field names and structure.
 
 ```python
-request = CalculatorSoapAddInput(body=CalculatorSoapAddInput.Body(add=Add(10, 2)))
+request = CalculatorSoapAddInput(body=CalculatorSoapAddInput.Body(add=Add(int_a=10, int_b=2)))
 client.send(request)
 # CalculatorSoapAddOutput(body=CalculatorSoapAddOutput.Body(add_response=AddResponse(add_result=12)))
 ```
@@ -122,5 +122,5 @@ client.send(params, headers={"User-Agent": "xsdata"})
 You need to specify an encoding if you intend to send non-ASCII characters:
 
 ```python
-client = Client.from_service(encoding="utf-8")
+client = Client.from_service(CalculatorSoapAdd, encoding="utf-8")
 ```

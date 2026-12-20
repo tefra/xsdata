@@ -86,11 +86,9 @@ all the imported modules to find a matching dataclass.
 
 ## List of objects
 
-Specify the target binding type to `List[ModelName]`
+Specify the target binding type to `list[ModelName]`
 
 ```python
-
->>> from typing import List
 >>> from tests.fixtures.books.books import BookForm
 >>>
 >>> json_string = """[
@@ -113,7 +111,7 @@ Specify the target binding type to `List[ModelName]`
 ...       "id": "bk002"
 ...     }
 ...   ]"""
->>> booklist = parser.from_string(json_string, List[BookForm])
+>>> booklist = parser.from_string(json_string, list[BookForm])
 >>> booklist[1].author
 'Nagata, Suanne'
 

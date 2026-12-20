@@ -45,8 +45,17 @@ The maximum line length of the generated code.
 
 ### `genericCollections`
 
-Use `collections.abc.Iterable` and `collections.abc.Mapping` instead of `List|Tuple` and
-`Dict`
+Use `collections.abc.Sequence` and `collections.abc.Mapping` instead of `list|tuple` and
+`dict`
+
+`Sequence` is covariant, so mypy accepts a subclass field that narrows its parent's item
+type, as an xsd restriction does. With `list`, mypy reports an incompatible override,
+because `list` is invariant. The trade-off: type checkers reject `append` and other
+mutations on these fields.
+
+Pyright and mypy's `mutable-override` check still report the narrowed override. Enable
+the `frozen` format attribute instead, to generate `tuple` fields that every type
+checker accepts.
 
 **Default Value:** `False`
 
@@ -69,11 +78,11 @@ The output package for the generated code, e.g. `code.models`
 
 ### Format
 
-The output format for the generated code, e.g. `code.models`
+The output format for the generated code, e.g. `dataclasses`
 
 **Default Value:** `dataclasses`
 
-**CLI Option:** `-o, --output TEXT`
+**CLI Option:** `-o, --output [dataclasses]`
 
 **Attributes**
 
@@ -87,15 +96,8 @@ The [dataclass][dataclasses.dataclass] parameters.
 - `frozen`: This emulates read-only frozen instances.
 - `unsafeHash`: Generates a [**hash**][object.__hash__] method according to how `eq` and
   `frozen` are set.
-- `slots`: Generates the class [**slots**][object.__slots__] attribute. `python >= 3.10`
+- `slots`: Generates the class [**slots**][object.__slots__] attribute.
 <!-- prettier-ignore-end -->
-
-!!! Warning
-
-    A TypeError is raised if a field without a default value follows a field with a default value.
-    This is true whether this occurs in a single class, or as a result of class inheritance. If
-    this option is not enabled, the generator will mark all required fields without default values
-    as optional with default value `None`.
 
 ### Structure
 
@@ -192,26 +194,28 @@ alpha: str = field(
         "type": "Element",
     },
 )
-bravo: List[int] = field(
+bravo: list[int] = field(
     default_factory=list,
     metadata={
         "wrapper": "bravos",
         "type": "Element",
+        "min_occurs": 1,
     },
 )
-charlie: List[Charlie] = field(
+charlie: list[Charlie] = field(
     default_factory=list,
     metadata={
         "wrapper": "charlies",
         "type": "Element",
+        "min_occurs": 1,
     },
 )
 ```
 
 ### UnnestClasses
 
-The generator creates inner classes for `xs:complexContent`. This option allows to
-unnest all inner classes.
+The generator creates inner classes for anonymous complex types and enumerations. This
+option unnests all inner classes.
 
 **Default Value:** `False`
 
@@ -274,7 +278,7 @@ Apply different naming convention per identifier.
 | `pascalCase`         | `my_type` | `MyType`  |
 | `camelCase`          | `my_type` | `myType`  |
 | `snakeCase`          | `MyType`  | `my_type` |
-| `screamingSnakeCase` | `MyType`  | `My_Type` |
+| `screamingSnakeCase` | `MyType`  | `MY_TYPE` |
 | `mixedCase`          | `MY_TyPE` | `MYTyPE`  |
 | `mixedSnakeCase`     | `MyType`  | `My_Type` |
 | `mixedPascalCase`    | `my_TYPE` | `MyTYPE`  |
@@ -303,6 +307,7 @@ A list of search and replace patterns for identifier names, the substitutions ru
     <Substitution type="package" search="http://schemas.xmlsoap.org/wsdl/soap/" replace="soap"/>
     <Substitution type="package" search="http://schemas.xmlsoap.org/wsdl/soap12/" replace="soap12"/>
     <Substitution type="package" search="http://schemas.xmlsoap.org/soap/envelope/" replace="soapenv"/>
+    <Substitution type="package" search="http://schemas.xmlsoap.org/soap/encoding/" replace="soapenc"/>
     <Substitution type="class" search="(.*)Class$" replace="\1Type"/>
 </Substitutions>
 ```
@@ -322,9 +327,10 @@ classes.
 - `class`: The class name search pattern
 - `import`: The absolute import of the base class or decorator object
 - `prepend` Specify if you want the base class or decorator to added before all other
-- `apply_if_derived` Specify if you want to add the extension if the class already
-  extends another class.
-- `module` Optional pattern to match against the fully-qualified parent element's name
+- `applyIfDerived` Specify if you want to add the extension if the class already extends
+  another class.
+- `module` Optional pattern to match against the outer class names of an inner class,
+  joined with dots, e.g. `Ancestor.Child.Papa`. Top-level classes have an empty path.
 
 !!! Warning
 
@@ -337,7 +343,7 @@ classes.
 ```xml
 <Extensions>
     <Extension type="class" class=".*" import="dataclasses_jsonschema.JsonSchemaMixin" prepend="false" applyIfDerived="false"/>
-    <Extension type="decorator" class=".*" module="Ancestor\..*\.Papa$" import="typed_dataclass.typed_dataclass" prepend="false" applyIfDerived="false"/>
+    <Extension type="decorator" class=".*" import="typed_dataclass.typed_dataclass" prepend="false" applyIfDerived="false"/>
 </Extensions>
 ```
 
@@ -346,7 +352,7 @@ from dataclasses import dataclass
 from dataclasses_jsonschema import JsonSchemaMixin
 from typed_dataclass import typed_dataclass
 
-@dataclass
+@dataclass(kw_only=True)
 @typed_dataclass
 class Cores(JsonSchemaMixin):
     ...

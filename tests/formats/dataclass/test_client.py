@@ -3,6 +3,7 @@ from unittest import TestCase, mock
 
 from tests.fixtures.calculator import (
     Add,
+    CalculatorSoap12AddInput,
     CalculatorSoapAdd,
     CalculatorSoapAddInput,
     CalculatorSoapAddOutput,
@@ -135,7 +136,7 @@ class ClientTests(TestCase):
             location="",
             transport=TransportTypes.SOAP,
             soap_action="",
-            input=None,
+            input=CalculatorSoapAddInput,
             output=None,
         )
         client = Client(config=config)
@@ -155,6 +156,14 @@ class ClientTests(TestCase):
         result = client.prepare_headers({})
         self.assertEqual(
             {"SOAPAction": "add", "content-type": "text/xml; charset=utf-8"}, result
+        )
+
+        config = replace(config, input=CalculatorSoap12AddInput)
+        client = Client(config=config)
+        result = client.prepare_headers({})
+        self.assertEqual(
+            {"content-type": 'application/soap+xml; charset=utf-8; action="add"'},
+            result,
         )
 
     def test_prepare_headers_raises_error_with_unsupported_binding_transport(

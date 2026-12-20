@@ -8,6 +8,7 @@ from xsdata.formats.dataclass.context import XmlContext
 from xsdata.formats.dataclass.parsers import DictDecoder, XmlParser
 from xsdata.formats.dataclass.serializers import XmlSerializer
 from xsdata.formats.dataclass.transports import DefaultTransport, Transport
+from xsdata.models.enums import Namespace
 
 
 @dataclass(frozen=True)
@@ -148,17 +149,22 @@ class Client:
         """Prepare the request headers.
 
         It merges the custom user headers with the necessary headers
-        to accommodate the service class configuration.
+        to accommodate the service class configuration. SOAP 1.2
+        envelopes carry the soap action in the content type.
 
         Raises:
             ClientValueError: If the service transport type is not supported.
         """
         result = headers.copy()
         if self.config.transport == TransportTypes.SOAP:
-            result["content-type"] = "text/xml"
+            meta = self.serializer.context.build(self.config.input)
+            soap12 = meta.namespace == Namespace.SOAP12_ENV.uri
+            result["content-type"] = "application/soap+xml" if soap12 else "text/xml"
             if self.config.encoding:
                 result["content-type"] += f"; charset={self.config.encoding}"
-            if self.config.soap_action:
+            if self.config.soap_action and soap12:
+                result["content-type"] += f'; action="{self.config.soap_action}"'
+            elif self.config.soap_action:
                 result["SOAPAction"] = self.config.soap_action
         else:
             raise ClientValueError(

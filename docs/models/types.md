@@ -114,6 +114,34 @@ The fields must provide the `format` metadata property.
 **XML Types:** [hexBinary](https://www.w3.org/TR/xmlschema11-2/#hexBinary),
 [base64Binary](https://www.w3.org/TR/xmlschema11-2/#base64Binary)
 
+Fields of type `object`, e.g. `xs:anyType`, have no `format`. Wrap the value in
+[XmlHexBinary][xsdata.models.datatype.XmlHexBinary] or
+[XmlBase64Binary][xsdata.models.datatype.XmlBase64Binary] to pick the encoding. The
+parser returns plain `bytes`.
+
+```python
+>>> from dataclasses import dataclass, field
+>>> from xsdata.formats.dataclass.serializers import XmlSerializer
+>>> from xsdata.formats.dataclass.serializers.config import SerializerConfig
+>>> from xsdata.models.datatype import XmlBase64Binary, XmlHexBinary
+>>>
+>>> @dataclass
+... class Root:
+...     value: list[object] = field(
+...         default_factory=list, metadata={"type": "Element"}
+...     )
+...
+>>> config = SerializerConfig(indent="  ", xml_declaration=False)
+>>> root = Root(value=[XmlHexBinary(b"xsdata"), XmlBase64Binary(b"xsdata")])
+>>> print(XmlSerializer(config=config).render(root))
+<Root>
+  <value xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:type="xs:hexBinary">787364617461</value>
+  <value xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:type="xs:base64Binary">eHNkYXRh</value>
+</Root>
+<BLANKLINE>
+
+```
+
 ### Date, DateTime, Time
 
 The fields must provide the `format` metadata property, a

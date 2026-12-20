@@ -159,6 +159,62 @@ mixed content and enabled indentation.
 
 ```
 
+## Write large documents
+
+The [`LxmlEventWriter`][xsdata.formats.dataclass.serializers.writers.LxmlEventWriter]
+builds the whole tree in memory before it writes anything. The
+[`XmlEventWriter`][xsdata.formats.dataclass.serializers.writers.XmlEventWriter] writes
+each element as soon as it's ready, so its memory use stays flat however big the
+document gets.
+
+To write a document that doesn't fit in memory, use the `XmlEventWriter` and fill the
+repeated fields with generators. The serializer consumes each generator once, while
+writing.
+
+```python
+>>> import sys
+...
+>>> def generate_books():
+...     for index in range(1, 3):
+...         yield BookForm(
+...             id=f"bk00{index}",
+...             author="Hightower, Kim",
+...             title=f"Book {index}",
+...             genre="Fiction",
+...             price=44.95,
+...             pub_date="2000-10-01",
+...             review="An amazing story of nothing.",
+...         )
+...
+>>> serializer = XmlSerializer(config=config, writer=XmlEventWriter)
+>>> serializer.write(sys.stdout, Books(book=generate_books()))
+<?xml version="1.0" encoding="UTF-8"?>
+<ns0:books xmlns:ns0="urn:books">
+  <book id="bk001" lang="en">
+    <author>Hightower, Kim</author>
+    <title>Book 1</title>
+    <genre>Fiction</genre>
+    <price>44.95</price>
+    <pub_date>2000-10-01</pub_date>
+    <review>An amazing story of nothing.</review>
+  </book>
+  <book id="bk002" lang="en">
+    <author>Hightower, Kim</author>
+    <title>Book 2</title>
+    <genre>Fiction</genre>
+    <price>44.95</price>
+    <pub_date>2000-10-01</pub_date>
+    <review>An amazing story of nothing.</review>
+  </book>
+</ns0:books>
+
+```
+
+!!! Hint
+
+    Generate the models with `--generic-collections` to annotate list fields as
+    `Iterable` instead of `List`, so type checkers accept generators.
+
 ## Working with wildcards
 
 One of the xml schema traits is to support any extensions with wildcards.

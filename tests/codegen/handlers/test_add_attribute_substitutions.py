@@ -128,6 +128,7 @@ class AddAttributeSubstitutionsTests(FactoryTestCase):
         )
 
         self.assertEqual(expected, actual)
+        self.assertTrue(actual.types[0].declaration)
 
     def test_prepare_substituted(self) -> None:
         attr = AttrFactory.create()

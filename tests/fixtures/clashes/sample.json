@@ -1,0 +1,16 @@
+{
+  "anonymous": {
+    "value": 1
+  },
+  "typed": {
+    "value": "a"
+  },
+  "item": {
+    "x": 2,
+    "y": 3
+  },
+  "member": {
+    "x": 4
+  },
+  "color": "blue"
+}

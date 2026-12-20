@@ -107,8 +107,16 @@ class ClassContainerTests(FactoryTestCase):
         self.container.add(obj)
         self.assertEqual(obj, self.container.first(obj.qname))
 
+        other = obj.clone()
+        self.container.add(other)
+        actual = self.container.first(obj.qname, condition=lambda x: x is other)
+        self.assertEqual(other, actual)
+
         with self.assertRaises(KeyError):
             self.container.first("aa")
+
+        with self.assertRaises(KeyError):
+            self.container.first(obj.qname, condition=lambda x: False)
 
     def test_process_class(self) -> None:
         target = ClassFactory.create(

@@ -347,36 +347,42 @@ class ProcessAttributeTypesTests(FactoryTestCase):
         element = ClassFactory.create(qname="a", tag=Tag.ELEMENT)
         complex_type = ClassFactory.create(qname="a", tag=Tag.COMPLEX_TYPE)
         simple_type = ClassFactory.create(qname="a", tag=Tag.SIMPLE_TYPE)
+        target = ClassFactory.create()
 
-        actual = self.processor.find_dependency(element, attr_type, Tag.ELEMENT)
+        actual = self.processor.find_dependency(target, attr_type, Tag.ELEMENT)
         self.assertIsNone(actual)
 
-        self.processor.container.add(simple_type)
-        actual = self.processor.find_dependency(element, attr_type, Tag.ELEMENT)
+        self.processor.container.extend([element, simple_type])
+        actual = self.processor.find_dependency(target, attr_type, Tag.ELEMENT)
         self.assertEqual(simple_type, actual)
 
+        actual = self.processor.find_dependency(simple_type, attr_type, Tag.ELEMENT)
+        self.assertEqual(element, actual)
+
+        actual = self.processor.find_dependency(target, attr_type, Tag.EXTENSION)
+        self.assertEqual(simple_type, actual)
+
+        self.processor.container.remove(simple_type)
         self.processor.container.add(complex_type)
-        actual = self.processor.find_dependency(element, attr_type, Tag.ELEMENT)
+        actual = self.processor.find_dependency(target, attr_type, Tag.ELEMENT)
         self.assertEqual(complex_type, actual)
 
-        self.processor.container.add(element)
         actual = self.processor.find_dependency(complex_type, attr_type, Tag.ELEMENT)
         self.assertEqual(element, actual)
 
-        actual = self.processor.find_dependency(element, attr_type, Tag.ELEMENT)
+        actual = self.processor.find_dependency(target, attr_type, Tag.COMPLEX_TYPE)
         self.assertEqual(complex_type, actual)
 
-        actual = self.processor.find_dependency(element, attr_type, Tag.SIMPLE_TYPE)
-        self.assertEqual(simple_type, actual)
-
-        actual = self.processor.find_dependency(element, attr_type, Tag.EXTENSION)
-        self.assertEqual(simple_type, actual)
+        attr_type.declaration = True
+        actual = self.processor.find_dependency(target, attr_type, Tag.ELEMENT)
+        self.assertEqual(element, actual)
+        attr_type.declaration = False
 
         referenced = ClassFactory.create()
         self.processor.container.add(referenced)
         attr_type.reference = referenced.ref
         attr_type.qname = referenced.qname
-        actual = self.processor.find_dependency(element, attr_type, Tag.EXTENSION)
+        actual = self.processor.find_dependency(target, attr_type, Tag.EXTENSION)
         self.assertEqual(referenced, actual)
 
     def test_update_restrictions(self) -> None:

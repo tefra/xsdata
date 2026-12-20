@@ -27,6 +27,7 @@ class CreateWrapperFieldsTests(FactoryTestCase):
 
         self.source = ClassFactory.create(qname="foo")
         self.source.attrs.append(AttrFactory.native(DataType.STRING, name="item"))
+        self.target.attrs[0].types[0].reference = self.source.ref
         self.container.extend([self.target, self.source])
 
     def test_process_skip_with_config_disabled(self) -> None:
@@ -35,16 +36,31 @@ class CreateWrapperFieldsTests(FactoryTestCase):
         self.assertIsNone(self.target.attrs[0].wrapper)
 
     def test_process_with_valid_attr_wrapper(self) -> None:
+        other = ClassFactory.create(qname="foo")
+        other.attrs.append(AttrFactory.native(DataType.STRING, name="other"))
+        self.container.remove(self.source)
+        self.container.extend([other, self.source])
+
         self.processor.process(self.target)
         self.assertEqual("items", self.target.attrs[0].wrapper)
+        self.assertEqual("item", self.target.attrs[0].local_name)
 
     def test_process_with_forward_reference(self) -> None:
         self.container.remove(self.source)
         self.target.inner.append(self.source)
         self.target.attrs[0].types[0].forward = True
+        other = ClassFactory.create(qname="bar")
+        other.attrs.append(AttrFactory.native(DataType.STRING, name="value"))
+        self.container.add(other)
+        self.target.attrs.append(
+            AttrFactory.reference(
+                "bar", name="others", tag=Tag.ELEMENT, reference=other.ref
+            )
+        )
 
         self.processor.process(self.target)
         self.assertEqual("items", self.target.attrs[0].wrapper)
+        self.assertEqual("others", self.target.attrs[1].wrapper)
         self.assertFalse(self.target.attrs[0].types[0].forward)
         self.assertEqual(0, len(self.target.inner))
 

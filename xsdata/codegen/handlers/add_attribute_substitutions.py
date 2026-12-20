@@ -116,7 +116,7 @@ class AddAttributeSubstitutions(RelativeHandlerInterface):
         """
         return Attr(
             name=source.name,
-            types=[AttrType(qname=source.qname)],
+            types=[AttrType(qname=source.qname, declaration=True)],
             tag=Tag.ELEMENT,
             namespace=source.namespace,
         )

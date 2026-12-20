@@ -236,14 +236,14 @@ class SanitizeAttributesDefaultValueTests(FactoryTestCase):
         mock_is_valid_inner_type.side_effect = [False, False, False, True]
         mock_is_valid_enum_type.side_effect = [False, False, True]
 
-        attr = AttrFactory.create()
-        attr.types = [
-            AttrTypeFactory.create("foo"),
-            AttrTypeFactory.create("bar"),
-        ]
         target = ClassFactory.create()
         foo = ClassFactory.create(qname="foo")
         bar = ClassFactory.create(qname="bar")
+        attr = AttrFactory.create()
+        attr.types = [
+            AttrTypeFactory.create("foo", reference=foo.ref),
+            AttrTypeFactory.create("bar", reference=bar.ref),
+        ]
         self.processor.container.add(foo)
         self.processor.container.add(bar)
 
@@ -293,9 +293,10 @@ class SanitizeAttributesDefaultValueTests(FactoryTestCase):
 
     def test_find_inner_type(self) -> None:
         target = ClassFactory.create()
-        attr_type = AttrTypeFactory.create("foo")
+        other = ClassFactory.create(qname="foo")
         foo = ClassFactory.create(qname="foo")
-        self.processor.container.add(foo)
+        attr_type = AttrTypeFactory.create("foo", reference=foo.ref)
+        self.processor.container.extend([other, foo])
 
         self.assertIs(foo, self.processor.find_inner_type(target, attr_type))
 

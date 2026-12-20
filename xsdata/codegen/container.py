@@ -157,23 +157,26 @@ class ClassContainer(ContainerInterface):
 
         return inner
 
-    def first(self, qname: str) -> Class:
-        """Return the first class that matches the qualified name.
+    def first(self, qname: str, condition: Callable = return_true) -> Class:
+        """Return the first class that matches the qualified name and condition.
+
+        Unlike find, the matching class is not processed for the current step.
 
         Args:
             qname: The qualified name of the class
+            condition: A user callable to filter further
 
         Returns:
             The first matching class
 
         Raises:
-            KeyError: If no class matches the qualified name
+            KeyError: If no class matches the qualified name and condition
         """
-        classes = self.data.get(qname)
-        if not classes:
-            raise KeyError(f"Class {qname} not found")
+        for row in self.data.get(qname, []):
+            if condition(row):
+                return row
 
-        return classes[0]
+        raise KeyError(f"Class {qname} not found")
 
     def process(self) -> None:
         """Run the processor and filter steps."""

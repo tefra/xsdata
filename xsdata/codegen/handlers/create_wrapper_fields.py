@@ -36,7 +36,7 @@ class CreateWrapperFields(RelativeHandlerInterface):
         if wrapped:
             ClassUtils.rename_duplicate_attributes(target)
 
-            if inner:
+            if wrapped_inner:
                 ClassUtils.clean_inner_classes(target)
 
     @classmethod
@@ -80,7 +80,9 @@ class CreateWrapperFields(RelativeHandlerInterface):
             source = self.container.find_inner(parent, tp.qname)
             inner = True
         else:
-            source = self.container.first(tp.qname)
+            source = self.container.first(
+                tp.qname, condition=lambda x: x.ref == tp.reference
+            )
 
         if self.validate_source(source, attr.namespace):
             return inner, source.attrs[0]

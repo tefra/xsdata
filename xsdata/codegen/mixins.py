@@ -60,17 +60,20 @@ class ContainerInterface(abc.ABC):
         """
 
     @abc.abstractmethod
-    def first(self, qname: str) -> Class:
-        """Return the first class that matches the qualified name.
+    def first(self, qname: str, condition: Callable = return_true) -> Class:
+        """Return the first class that matches the qualified name and condition.
+
+        Unlike find, the matching class is not processed for the current step.
 
         Args:
             qname: The qualified name of the class
+            condition: A user callable to filter further
 
         Returns:
             The first matching class
 
         Raises:
-            KeyError: If no class matches the qualified name
+            KeyError: If no class matches the qualified name and condition
         """
 
     @abc.abstractmethod

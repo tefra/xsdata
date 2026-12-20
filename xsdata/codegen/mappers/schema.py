@@ -172,6 +172,7 @@ class SchemaMapper:
         target: Class,
         name: str,
         forward: bool = False,
+        declaration: bool = False,
     ) -> AttrType:
         """Create a reference attr type for the target class.
 
@@ -179,6 +180,7 @@ class SchemaMapper:
             target: The target class instance
             name: the qualified name of the attr
             forward: Whether the reference is for an inner class
+            declaration: Whether the name references an element or attribute
 
         Returns:
             The new attr type instance.
@@ -192,6 +194,7 @@ class SchemaMapper:
             qname=qname,
             native=datatype is not None,
             forward=forward,
+            declaration=declaration,
         )
 
     @classmethod
@@ -360,7 +363,10 @@ class SchemaMapper:
         Returns:
             A list of attr type instances.
         """
-        types = [cls.build_attr_type(target, tp) for tp in obj.attr_types]
+        types = [
+            cls.build_attr_type(target, tp, declaration=obj.is_ref)
+            for tp in obj.attr_types
+        ]
 
         location = target.location
         namespace = target.target_namespace

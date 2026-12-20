@@ -228,6 +228,7 @@ class AttrType(CodegenModel):
         forward: Specifies if it's a forward reference
         circular: Specifies if it's a circular reference
         substituted: Specifies if it has been processed for substitution groups
+        declaration: Specifies if it references an element or attribute declaration
     """
 
     qname: str
@@ -237,6 +238,7 @@ class AttrType(CodegenModel):
     forward: bool = field(default=False)
     circular: bool = field(default=False)
     substituted: bool = field(default=False, compare=False)
+    declaration: bool = field(default=False, compare=False)
 
     @property
     def datatype(self) -> DataType | None:

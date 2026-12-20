@@ -63,7 +63,8 @@ graph LR
 <xs:element name="root" ref="xs:missingOrUnknown"/>
 ```
 
-- Remove duplicate types: Keep the last definition
+- Remove duplicate types: Keep the one from `xs:override` or `xs:redefine`, otherwise
+  the last definition
 
 ```xml
 <xs:element name="root" ref="RootType"/>
@@ -117,7 +118,7 @@ pass through each step before next one starts. The order of the steps is very im
 - [MergeAttributes][xsdata.codegen.handlers.MergeAttributes]
 - [ProcessMixedContentClass][xsdata.codegen.handlers.ProcessMixedContentClass]
 
-### Step: Filer
+### Step: Filter
 
 - [FilterClasses][xsdata.codegen.handlers.FilterClasses]
 
@@ -128,9 +129,10 @@ pass through each step before next one starts. The order of the steps is very im
 
 ### Step: Resolve
 
+- [AddNillableTextOverrides][xsdata.codegen.handlers.AddNillableTextOverrides]
 - [ValidateAttributesOverrides][xsdata.codegen.handlers.ValidateAttributesOverrides]
 
-### Step: Vacuum
+### Step: Cleanup
 
 - [VacuumInnerClasses][xsdata.codegen.handlers.VacuumInnerClasses]
 
@@ -145,6 +147,7 @@ pass through each step before next one starts. The order of the steps is very im
 
 ### Step: Designate
 
+- [MergeDuplicateClasses][xsdata.codegen.handlers.MergeDuplicateClasses]
 - [RenameDuplicateClasses][xsdata.codegen.handlers.RenameDuplicateClasses]
 - [ValidateReferences][xsdata.codegen.handlers.ValidateReferences]
 - [DesignateClassPackages][xsdata.codegen.handlers.DesignateClassPackages]

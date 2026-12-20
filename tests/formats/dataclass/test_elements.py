@@ -54,7 +54,7 @@ class XmlValTests(TestCase):
         meta = self.context.build(ChoiceType)
         var = meta.choices[0]
         self.assertEqual(
-            {TypeA, TypeB, int, float, QName, UnionType, Decimal}, var.element_types
+            (TypeA, TypeB, int, float, QName, UnionType, Decimal), var.element_types
         )
 
     def test_find_choice(self) -> None:
@@ -194,7 +194,7 @@ class XmlMetaTests(TestCase):
 
     def test_property_element_types(self) -> None:
         meta = self.context.build(UnionType)
-        self.assertEqual({TypeA, TypeB, TypeC, TypeD}, meta.element_types)
+        self.assertEqual((TypeA, TypeB, TypeC, TypeD), meta.element_types)
 
     def test_find_attribute(self) -> None:
         a = XmlVarFactory.create(xml_type=XmlType.ATTRIBUTE, name="a")

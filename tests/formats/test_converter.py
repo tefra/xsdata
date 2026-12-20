@@ -428,6 +428,18 @@ class EnumConverterTests(unittest.TestCase):
         with self.assertRaises(ConverterError):
             convert("nope", data_type=EnumA)
 
+    def test_deserialize_preserves_exact_string_values(self) -> None:
+        class Code(Enum):
+            SINGLE = "A B"
+            DOUBLE = "A  B"
+            PADDED = " A B "
+
+        for member in Code:
+            value = self.converter.serialize(member)
+            self.assertIs(member, self.converter.deserialize(value, data_type=Code))
+
+        self.assertIs(Code.SINGLE, self.converter.deserialize("A\tB", data_type=Code))
+
     def test_serialize(self) -> None:
         ns_map = {}
         self.assertEqual("ns0:b", self.converter.serialize(EnumA.A, ns_map=ns_map))

@@ -640,8 +640,14 @@ class EnumConverter(Converter):
         if collections.is_array(value):
             values = value
         elif isinstance(value, str):
-            value = value.strip()
             values = value.split()
+            if value != " ".join(values):
+                # Whitespace can distinguish string members before token normalization.
+                for member in cast(type[Enum], data_type):
+                    if isinstance(member.value, str) and member.value == value:
+                        return member
+
+            value = value.strip()
         else:
             values = [value]
 

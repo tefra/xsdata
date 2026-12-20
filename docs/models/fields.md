@@ -208,7 +208,7 @@ The field format option for types like datetime, or bytes.
 
 ### `type`
 
-The type property allows to change how a field should behave during data binding.
+The type property changes how a field should behave during data binding.
 
 #### Text
 

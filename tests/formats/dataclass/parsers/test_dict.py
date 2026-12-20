@@ -317,7 +317,33 @@ class DictDecoderTests(FactoryTestCase):
 
         data = {"shape": {"name": "a", "size": 1}}
         actual = self.decoder.bind_dataclass(data, Drawing)
-        self.assertIs(Circle, type(actual.shape))
+        self.assertIs(Square, type(actual.shape))
+
+    def test_bind_dataclass_subclasses_with_same_name(self) -> None:
+        @dataclass
+        class Shape:
+            name: str = field(metadata={"type": "Element"})
+
+        variants = [
+            make_dataclass(
+                "Variant",
+                [(name, int, field(metadata={"type": "Element"}))],
+                bases=(Shape,),
+            )
+            for name in ("size", "radius")
+        ]
+
+        @dataclass
+        class Drawing:
+            shape: Shape = field(metadata={"type": "Element"})
+
+        data = {"shape": {"name": "a", "size": 1}}
+        actual = self.decoder.bind_dataclass(data, Drawing)
+        self.assertIs(variants[0], type(actual.shape))
+
+        data = {"shape": {"name": "a", "radius": 1}}
+        actual = self.decoder.bind_dataclass(data, Drawing)
+        self.assertIs(variants[1], type(actual.shape))
 
     def test_bind_dataclass_subclasses_with_slots(self) -> None:
         @dataclass(slots=True)

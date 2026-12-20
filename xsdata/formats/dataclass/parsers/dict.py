@@ -339,16 +339,13 @@ class DictDecoder:
 
         assert var.clazz is not None
 
-        # With slots=True dataclass replaces the class it decorates, and both stay
-        # in __subclasses__ until the next garbage collection: keep the last one
-        subclasses = {
-            (clazz.__module__, clazz.__qualname__): clazz
-            for clazz in self.context.get_subclasses(var.clazz)
-        }
+        subclasses = list(self.context.get_subclasses(var.clazz))
         if subclasses:
             # field annotation is an abstract/base type, it wins the ties,
-            # then any class wins over its own subclasses
-            candidates = sorted(subclasses.values(), key=lambda c: len(c.__mro__))
+            # then any class wins over its own subclasses, then later classes:
+            # with slots=True dataclass replaces the class it decorates, and both
+            # stay in __subclasses__ until the next garbage collection
+            candidates = sorted(reversed(subclasses), key=lambda c: len(c.__mro__))
             return self.bind_best_dataclass(data, (var.clazz, *candidates))
 
         return self.bind_dataclass(data, var.clazz)

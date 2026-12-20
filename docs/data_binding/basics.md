@@ -199,6 +199,32 @@ Fail if a document value can't be correctly converted to python.
 
 **Default:** `False`
 
+### `fail_on_unexpected_root`
+
+Fail if the root element name doesn't match the target class. Only applies to XML
+parsing when you pass the target class.
+
+```pycon
+>>> from dataclasses import dataclass
+>>> from xsdata.formats.dataclass.parsers import XmlParser
+>>> from xsdata.formats.dataclass.parsers.config import ParserConfig
+...
+>>> @dataclass
+... class Person:
+...     first_name: str
+...
+>>> parser = XmlParser(config=ParserConfig(fail_on_unexpected_root=True))
+>>> parser.from_string("<Foo><first_name>Bob</first_name></Foo>", Person)
+Traceback (most recent call last):
+...
+xsdata.exceptions.ParserError: Root element `Foo` doesn't match `Person`
+
+```
+
+**Type:** `bool`
+
+**Default:** `False`
+
 ## Serializer Config
 
 API: [SerializerConfig][xsdata.formats.dataclass.serializers.config.SerializerConfig]

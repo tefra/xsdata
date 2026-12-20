@@ -92,6 +92,13 @@ class NodeParser(PushParser):
             else:
                 child = item.child(qname, attrs, ns_map, len(objects))
         except IndexError:
+            if clazz and self.config.fail_on_unexpected_root:
+                expected = self.context.build(clazz).qname
+                if expected != qname:
+                    raise ParserError(
+                        f"Root element `{qname}` doesn't match `{expected}`"
+                    )
+
             xsi_type = ParserUtils.xsi_type(attrs, ns_map)
 
             clazz = self.find_root_clazz(

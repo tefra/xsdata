@@ -659,7 +659,11 @@ class EventGeneratorTests(TestCase):
             text="b",
             tail="c",
             attributes={"d": 1, "e": 2},
-            children=["f", AnyElement(text="g"), "h"],
+            children=[
+                "f",
+                AnyElement(text="g", children=[AnyElement(qname="h"), "i", "j"]),
+                "k",
+            ],
         )
         expected = [
             ("start", "a"),
@@ -667,7 +671,11 @@ class EventGeneratorTests(TestCase):
             ("attr", "e", 2),
             ("data", "bf"),
             ("data", "g"),
-            ("data", "h"),
+            ("start", "h"),
+            ("data", None),
+            ("end", "h"),
+            ("data", "ij"),
+            ("data", "k"),
             ("end", "a"),
             ("data", "c"),
         ]

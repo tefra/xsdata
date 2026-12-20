@@ -119,6 +119,10 @@ class XmlContextTests(FactoryTestCase):
         self.ctx.models_package = "xsdata.models"
         self.assertFalse(self.ctx.is_binding_model(ChoiceType))
 
+        clazz = make_dataclass("A", fields=[])
+        clazz.__module__ = "missing"
+        self.assertFalse(self.ctx.is_binding_model(clazz))
+
     def test_is_derived(self) -> None:
         a = make_dataclass("A", fields=[])
         b = make_dataclass("B", fields=[], bases=(a,))

@@ -3,6 +3,7 @@ from unittest import TestCase
 
 from tests import fixtures_dir
 from tests.fixtures.books.fixtures import books
+from xsdata.formats.dataclass.models.generics import AnyElement
 from xsdata.formats.dataclass.parsers import XmlParser
 from xsdata.formats.dataclass.serializers import XmlSerializer
 from xsdata.formats.dataclass.serializers.config import SerializerConfig
@@ -73,6 +74,21 @@ class XmlEventWriterTests(TestCase):
         actual = self.serializer.render(obj)
         expected = "<p>Hello <b>bold</b> world<b>x</b>\n</p>\n"
         self.assertEqual(expected, actual)
+
+    def test_render_text_in_order(self) -> None:
+        @dataclass
+        class Paragraph:
+            class Meta:
+                name = "p"
+
+            content: list[object] = field(metadata={"type": "Wildcard", "mixed": True})
+
+        self.serializer.config.indent = None
+        self.serializer.config.xml_declaration = False
+        child = AnyElement(qname="e", children=["u", AnyElement(qname="f"), "v"])
+        obj = Paragraph(content=["a", "b", child])
+        actual = self.serializer.render(obj)
+        self.assertEqual("<p>ab<e>u<f/>v</e></p>", actual)
 
     def test_encoding(self) -> None:
         self.serializer.config.encoding = "ISO-8859-1"

@@ -27,7 +27,7 @@ class XmlEventWriter(XmlWriter):
         pending_prefixes: The pending element namespace prefixes
     """
 
-    __slots__ = ("current_level", "pending_end_element")
+    __slots__ = ("current_level", "pending_end_element", "wrote_text")
 
     def __init__(self, config: SerializerConfig, output: TextIOBase, ns_map: dict):
         """Initialize the writer."""
@@ -35,6 +35,7 @@ class XmlEventWriter(XmlWriter):
 
         self.current_level = 0
         self.pending_end_element = False
+        self.wrote_text = False
 
     def build_handler(self) -> XMLGenerator:
         """Build the content handler instance.
@@ -78,7 +79,7 @@ class XmlEventWriter(XmlWriter):
         super().start_tag(qname)
 
         if self.config.indent:
-            if self.current_level:
+            if self.current_level and not self.wrote_text:
                 self.handler.ignorableWhitespace("\n")
                 self.handler.ignorableWhitespace(
                     self.config.indent * self.current_level
@@ -86,6 +87,7 @@ class XmlEventWriter(XmlWriter):
 
             self.current_level += 1
             self.pending_end_element = False
+            self.wrote_text = False
 
     def end_tag(self, qname: str) -> None:
         """End tag notification receiver.
@@ -105,12 +107,18 @@ class XmlEventWriter(XmlWriter):
             return
 
         self.current_level -= 1
-        if self.pending_end_element:
+        if self.pending_end_element and not self.wrote_text:
             self.handler.ignorableWhitespace("\n")
             self.handler.ignorableWhitespace(self.config.indent * self.current_level)
 
+        self.wrote_text = False
         super().end_tag(qname)
 
         self.pending_end_element = True
         if not self.current_level:
             self.handler.ignorableWhitespace("\n")
+
+    def set_characters(self, data: str) -> None:
+        """Write text and skip the next indentation, so mixed content stays intact."""
+        self.wrote_text = True
+        self.handler.characters(data)

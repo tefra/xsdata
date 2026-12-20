@@ -53,6 +53,27 @@ class XmlEventWriterTests(TestCase):
                 )
                 self.assertEqual(book, XmlParser().from_string(actual, Book))
 
+    def test_render_mixed_content(self) -> None:
+        @dataclass
+        class Bold:
+            class Meta:
+                name = "b"
+
+            value: str = field(metadata={"type": "Text"})
+
+        @dataclass
+        class Paragraph:
+            class Meta:
+                name = "p"
+
+            content: list[object] = field(metadata={"type": "Wildcard", "mixed": True})
+
+        self.serializer.config.xml_declaration = False
+        obj = Paragraph(content=["Hello ", Bold("bold"), " world", Bold("x")])
+        actual = self.serializer.render(obj)
+        expected = "<p>Hello <b>bold</b> world<b>x</b>\n</p>\n"
+        self.assertEqual(expected, actual)
+
     def test_encoding(self) -> None:
         self.serializer.config.encoding = "ISO-8859-1"
         x = make_dataclass("x", [("value", str)])

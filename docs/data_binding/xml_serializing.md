@@ -140,8 +140,9 @@ them through config.
 ## Alternative writers
 
 There are two writers based on lxml and native python that may vary in performance in
-some cases. The output of all them is consistent with a few exceptions when handling
-mixed content and enabled indentation.
+some cases. Their output is the same, except with indentation enabled: inside mixed
+content, lxml replaces whitespace-only text with the indentation and the native writer
+keeps it.
 
 !!! Hint
 

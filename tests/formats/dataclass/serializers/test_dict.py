@@ -97,7 +97,7 @@ class DictEncoderTests(TestCase):
         self.assertEqual("30-234-56783", actual)
 
     def test_convert_wrapper(self) -> None:
-        obj = Wrapper(alpha="value")
+        obj = Wrapper(alphas="value")
         value = self.encoder.encode(obj)
         expected = {
             "alphas": {"alpha": "value"},

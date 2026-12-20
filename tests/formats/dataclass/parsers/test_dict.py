@@ -125,9 +125,9 @@ class DictDecoderTests(FactoryTestCase):
 
         actual = self.decoder.decode(data, Wrapper)
         expected = Wrapper(
-            alpha="value",
-            bravo=[1, 2],
-            charlie=[
+            alphas="value",
+            bravos=[1, 2],
+            charlies=[
                 Charlie(value="first", lang="en"),
                 Charlie(value="second", lang="en"),
             ],

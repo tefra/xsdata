@@ -172,7 +172,7 @@ product: list[Shoe | Shirt | Hat] = field(...)
 ### WrapperFields
 
 Generate wrapper fields whenever possible for single or collections of simple and
-complex elements.
+complex elements. The field takes the name of the wrapper element.
 
 The wrapper and wrapped elements can't be optional. If the wrapped value is a list it
 must have minimum `occurs >= 1`.
@@ -188,24 +188,27 @@ must have minimum `occurs >= 1`.
 **Examples:**
 
 ```python
-alpha: str = field(
+alphas: str = field(
     metadata={
         "wrapper": "alphas",
+        "name": "alpha",
         "type": "Element",
     },
 )
-bravo: list[int] = field(
+bravos: list[int] = field(
     default_factory=list,
     metadata={
         "wrapper": "bravos",
+        "name": "bravo",
         "type": "Element",
         "min_occurs": 1,
     },
 )
-charlie: list[Charlie] = field(
+charlies: list[Charlie] = field(
     default_factory=list,
     metadata={
         "wrapper": "charlies",
+        "name": "charlie",
         "type": "Element",
         "min_occurs": 1,
     },

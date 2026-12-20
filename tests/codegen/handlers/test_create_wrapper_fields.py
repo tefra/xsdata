@@ -63,10 +63,11 @@ class CreateWrapperFieldsTests(FactoryTestCase):
     def test_wrap_field(self) -> None:
         source = AttrFactory.create()
         attr = AttrFactory.create()
+        name = attr.name
         wrapper = attr.local_name
 
         self.processor.wrap_field(source, attr, False)
-        self.assertEqual(source.name, attr.name)
+        self.assertEqual(name, attr.name)
         self.assertEqual(source.local_name, attr.local_name)
         self.assertEqual(wrapper, attr.wrapper)
 

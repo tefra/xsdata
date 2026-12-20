@@ -69,24 +69,27 @@ class Wrapper:
         name = "wrapper"
         namespace = "xsdata"
 
-    alpha: str = field(
+    alphas: str = field(
         metadata={
             "wrapper": "alphas",
+            "name": "alpha",
             "type": "Element",
         }
     )
-    bravo: list[int] = field(
+    bravos: list[int] = field(
         default_factory=list,
         metadata={
             "wrapper": "bravos",
+            "name": "bravo",
             "type": "Element",
             "min_occurs": 1,
         },
     )
-    charlie: list[Charlie] = field(
+    charlies: list[Charlie] = field(
         default_factory=list,
         metadata={
             "wrapper": "charlies",
+            "name": "charlie",
             "type": "Element",
             "min_occurs": 1,
         },

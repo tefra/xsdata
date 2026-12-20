@@ -428,7 +428,12 @@ class DefinitionsMapper:
         )
         message = port_type_message.message
 
-        for ext in binding_message.extended_elements:
+        # The soap envelope Header must precede the Body
+        extended = sorted(
+            binding_message.extended_elements,
+            key=lambda x: namespaces.local_name(x.qname or "") != "header",
+        )
+        for ext in extended:
             assert ext.qname is not None
             class_name = namespaces.local_name(ext.qname).title()
             inner = cls.build_inner_class(target, class_name)

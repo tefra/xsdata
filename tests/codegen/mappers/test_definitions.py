@@ -365,36 +365,36 @@ class DefinitionsMapperTests(FactoryTestCase):
             namespace="xsdata",
         )
         self.assertEqual(2, len(result.inner))
-        self.assertEqual(1, len(result.inner[0].attrs))
-        self.assertEqual(2, len(result.inner[1].attrs))
+        self.assertEqual(2, len(result.inner[0].attrs))
+        self.assertEqual(1, len(result.inner[1].attrs))
         self.assertEqual(0, mock_map_port_type_message.call_count)
         mock_map_binding_message_parts.assert_has_calls(
             [
                 mock.call(
                     definitions,
                     port_type_message.message,
-                    binding_message.extended[0],
+                    binding_message.extended[1],
                     result.inner[0].ns_map,
                 ),
                 mock.call(
                     definitions,
                     port_type_message.message,
-                    binding_message.extended[1],
-                    result.inner[1].ns_map,
+                    binding_message.extended[2],
+                    result.inner[0].ns_map,
                 ),
                 mock.call(
                     definitions,
                     port_type_message.message,
-                    binding_message.extended[2],
+                    binding_message.extended[0],
                     result.inner[1].ns_map,
                 ),
             ]
         )
         mock_get_or_create_inner_class.assert_has_calls(
             [
+                mock.call(mock.ANY, "Header"),
+                mock.call(mock.ANY, "Header"),
                 mock.call(mock.ANY, "Body"),
-                mock.call(mock.ANY, "Header"),
-                mock.call(mock.ANY, "Header"),
             ]
         )
 
@@ -450,8 +450,8 @@ class DefinitionsMapperTests(FactoryTestCase):
             namespace="xsdata",
         )
         self.assertEqual(2, len(result.inner))
-        self.assertEqual(1, len(result.inner[0].attrs))
-        self.assertEqual(2, len(result.inner[1].attrs))
+        self.assertEqual(2, len(result.inner[0].attrs))
+        self.assertEqual(1, len(result.inner[1].attrs))
         self.maxDiff = None
         mock_map_port_type_message.assert_called_once_with(
             None, port_type_message, "bodyns"
@@ -463,21 +463,21 @@ class DefinitionsMapperTests(FactoryTestCase):
                     definitions,
                     port_type_message.message,
                     binding_message.extended[1],
-                    result.inner[1].ns_map,
+                    result.inner[0].ns_map,
                 ),
                 mock.call(
                     definitions,
                     port_type_message.message,
                     binding_message.extended[2],
-                    result.inner[1].ns_map,
+                    result.inner[0].ns_map,
                 ),
             ]
         )
         mock_get_or_create_inner_class.assert_has_calls(
             [
+                mock.call(mock.ANY, "Header"),
+                mock.call(mock.ANY, "Header"),
                 mock.call(mock.ANY, "Body"),
-                mock.call(mock.ANY, "Header"),
-                mock.call(mock.ANY, "Header"),
             ]
         )
 

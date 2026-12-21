@@ -23,13 +23,7 @@ xml_duration_re = re.compile(
     r"(?:T(?:([0-9]+)H)?(?:([0-9]+)M)?(?:([0-9]+(\.[0-9]+)?)S)?)?$"
 )
 
-DS_YEAR = 31556926.0
-DS_MONTH = 2629743
-DS_DAY = 86400
-DS_HOUR = 3600
-DS_MINUTE = 60
-DS_FRACTIONAL_SECOND = 0.000000001
-DS_OFFSET = -60
+NS_SECOND = 1_000_000_000
 
 
 class DateFormat:
@@ -172,25 +166,8 @@ class XmlDateTime(NamedTuple):
 
     @property
     def duration(self) -> float:
-        """Calculate the instance signed duration in seconds."""
-        if self.year < 0:
-            negative = True
-            year = -self.year
-        else:
-            negative = False
-            year = self.year
-
-        total = (
-            year * DS_YEAR
-            + self.month * DS_MONTH
-            + self.day * DS_DAY
-            + self.hour * DS_HOUR
-            + self.minute * DS_MINUTE
-            + self.second
-            + self.fractional_second * DS_FRACTIONAL_SECOND
-            + (self.offset or 0) * DS_OFFSET
-        )
-        return -total if negative else total
+        """Calculate the signed seconds since `0001-01-01T00:00:00Z`."""
+        return _timeline(self) / NS_SECOND
 
     @classmethod
     def from_string(cls, string: str) -> "XmlDateTime":
@@ -327,6 +304,10 @@ class XmlDateTime(NamedTuple):
 
         return f"{self.__class__.__qualname__}({', '.join(map(str, args))})"
 
+    def __hash__(self) -> int:
+        """Return the same hash for equal instances."""
+        return hash(_timeline(self))
+
     def __eq__(self, other: Any) -> bool:
         """Return self == other."""
         return _cmp(self, other, operator.eq)
@@ -380,13 +361,7 @@ class XmlTime(NamedTuple):
     @property
     def duration(self) -> float:
         """Calculate the total duration in seconds."""
-        return (
-            self.hour * DS_HOUR
-            + self.minute * DS_MINUTE
-            + self.second
-            + self.fractional_second * DS_FRACTIONAL_SECOND
-            + (self.offset or 0) * DS_OFFSET
-        )
+        return _timeline(self) / NS_SECOND
 
     def replace(
         self,
@@ -482,6 +457,10 @@ class XmlTime(NamedTuple):
 
         return f"{self.__class__.__qualname__}({', '.join(map(str, args))})"
 
+    def __hash__(self) -> int:
+        """Return the same hash for equal instances."""
+        return hash(_timeline(self))
+
     def __eq__(self, other: Any) -> bool:
         """Return self == other."""
         return _cmp(self, other, operator.eq)
@@ -510,9 +489,27 @@ class XmlTime(NamedTuple):
 DurationType = XmlTime | XmlDateTime
 
 
+def _timeline(value: DurationType) -> int:
+    """Return the position on the XML Schema timeline in nanoseconds.
+
+    A missing offset counts as UTC.
+
+    https://www.w3.org/TR/xmlschema11-2/#vp-dt-timeOnTimeline
+    """
+    days = 0
+    if isinstance(value, XmlDateTime):
+        # The calendar repeats every 400 years, date only supports years 1..9999
+        cycles, year = divmod(value.year - 1, 400)
+        first = datetime.date(year + 1, value.month, 1)
+        days = cycles * 146097 + first.toordinal() + value.day - 2
+
+    minutes = (days * 24 + value.hour) * 60 + value.minute - (value.offset or 0)
+    return (minutes * 60 + value.second) * NS_SECOND + value.fractional_second
+
+
 def _cmp(a: DurationType, b: DurationType, op: Callable) -> bool:
     if isinstance(b, a.__class__):
-        return op(a.duration, b.duration)
+        return op(_timeline(a), _timeline(b))
 
     return NotImplemented
 

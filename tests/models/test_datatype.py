@@ -1,4 +1,5 @@
 from datetime import UTC, date, datetime, time, timedelta, timezone
+from itertools import pairwise
 from unittest import TestCase
 
 from xsdata.models.datatype import XmlDate, XmlDateTime, XmlDuration, XmlPeriod, XmlTime
@@ -258,6 +259,36 @@ class XmlDateTimeTests(TestCase):
         b = XmlDateTime.from_string("-2010-09-20T13:00:00.000+01:00")
         self.assertEqual(a, b)
 
+    def test_comparisons_use_the_calendar(self) -> None:
+        equal = [
+            ("2024-02-01T00:00:00Z", "2024-01-31T23:00:00-01:00"),
+            ("2024-03-01T00:00:00Z", "2024-02-29T23:00:00-01:00"),
+            ("2023-03-01T00:00:00Z", "2023-02-28T23:00:00-01:00"),
+            ("2025-01-01T00:00:00Z", "2024-12-31T24:00:00Z"),
+            ("0001-01-01T00:00:00Z", "0000-12-31T23:00:00-01:00"),
+            ("12025-01-01T00:00:00.1Z", "12024-12-31T10:00:00.1-14:00"),
+        ]
+        for first, second in equal:
+            a = XmlDateTime.from_string(first)
+            b = XmlDateTime.from_string(second)
+            self.assertEqual(a, b, first)
+            self.assertEqual(hash(a), hash(b), first)
+
+        ascending = [
+            "-0002-12-31T23:59:59Z",
+            "-0001-01-31T00:00:00Z",
+            "-0001-02-01T00:00:00Z",
+            "0000-02-29T00:00:00Z",
+            "0000-03-01T00:00:00Z",
+            "2024-01-31T10:29:03Z",
+            "2024-02-01T00:00:00Z",
+            "2024-02-01T00:00:00.000000001Z",
+        ]
+        values = [XmlDateTime.from_string(value) for value in ascending]
+        for earlier, later in pairwise(values):
+            self.assertLess(earlier, later)
+            self.assertNotEqual(earlier, later)
+
     def test_replace(self) -> None:
         actual = XmlDateTime(2002, 1, 1, 12, 1, 1, 0, -120)
         self.assertIsNot(actual, actual.replace())
@@ -403,7 +434,12 @@ class XmlTimeTests(TestCase):
         self.assertEqual(a, a.replace())
         self.assertNotEqual(a, c)
         self.assertEqual(a, b)
+        self.assertEqual(hash(a), hash(b))
         self.assertNotEqual(a, True)
+
+        a = XmlTime.from_string("00:00:00.1Z")
+        b = XmlTime.from_string("01:00:00.1+01:00")
+        self.assertEqual(a, b)
 
     def test_replace(self) -> None:
         actual = XmlTime(12, 1, 1, 1, 0)

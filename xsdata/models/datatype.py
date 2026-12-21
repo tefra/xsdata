@@ -701,7 +701,9 @@ class XmlPeriod(UserString):
             else:
                 year, offset = parse_date_args(value, DateFormat.G_YEAR)
 
-        validate_date(0, month or 1, day or 1)
+        validate_date(
+            0, month if month is not None else 1, day if day is not None else 1
+        )
         validate_offset(offset)
 
         return TimePeriod(year=year, month=month, day=day, offset=offset)

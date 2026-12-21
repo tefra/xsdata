@@ -593,6 +593,11 @@ class XmlPeriodTests(TestCase):
             with self.assertRaises(ValueError, msg=value):
                 XmlPeriod(value)
 
+    def test_init_rejects_zero_month_or_day(self) -> None:
+        for value in ("---00", "--00", "--00-01", "--01-00", "2026-00"):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                XmlPeriod(value)
+
     def test_repr(self) -> None:
         obj = XmlPeriod("--02-29")
         self.assertEqual('XmlPeriod("--02-29")', repr(obj))

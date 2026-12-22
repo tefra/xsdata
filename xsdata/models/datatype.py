@@ -497,13 +497,17 @@ def _timeline(value: DurationType) -> int:
     https://www.w3.org/TR/xmlschema11-2/#vp-dt-timeOnTimeline
     """
     days = 0
+    hour = value.hour
     if isinstance(value, XmlDateTime):
         # The calendar repeats every 400 years, date only supports years 1..9999
         cycles, year = divmod(value.year - 1, 400)
         first = datetime.date(year + 1, value.month, 1)
         days = cycles * 146097 + first.toordinal() + value.day - 2
+    elif hour == 24:
+        # Without a date, 24:00:00 is the same value as 00:00:00
+        hour = 0
 
-    minutes = (days * 24 + value.hour) * 60 + value.minute - (value.offset or 0)
+    minutes = (days * 24 + hour) * 60 + value.minute - (value.offset or 0)
     return (minutes * 60 + value.second) * NS_SECOND + value.fractional_second
 
 

@@ -255,11 +255,14 @@ class XmlDateTimeTests(TestCase):
         self.assertNotEqual(a, c)
         self.assertEqual(a, b)
 
+        epoch = datetime(1, 1, 1, tzinfo=UTC)
+        self.assertEqual((a.to_datetime() - epoch).total_seconds(), a.duration)
+        self.assertEqual(a.duration, b.duration)
+
         a = XmlDateTime.from_string("-2010-09-20T12:00:00Z")
         b = XmlDateTime.from_string("-2010-09-20T13:00:00.000+01:00")
         self.assertEqual(a, b)
 
-    def test_comparisons_use_the_calendar(self) -> None:
         equal = [
             ("2024-02-01T00:00:00Z", "2024-01-31T23:00:00-01:00"),
             ("2024-03-01T00:00:00Z", "2024-02-29T23:00:00-01:00"),
@@ -440,6 +443,18 @@ class XmlTimeTests(TestCase):
         a = XmlTime.from_string("00:00:00.1Z")
         b = XmlTime.from_string("01:00:00.1+01:00")
         self.assertEqual(a, b)
+        self.assertEqual(0.1, a.duration)
+
+        # 24:00:00 is the same time of day as 00:00:00
+        for offset in ("", "Z", "+01:00", "-14:00"):
+            a = XmlTime.from_string(f"24:00:00{offset}")
+            b = XmlTime.from_string(f"00:00:00{offset}")
+            c = XmlTime.from_string(f"00:00:01{offset}")
+            self.assertEqual(a, b)
+            self.assertEqual(hash(a), hash(b))
+            self.assertEqual(a.duration, b.duration)
+            self.assertLess(a, c)
+            self.assertGreater(c, a)
 
     def test_replace(self) -> None:
         actual = XmlTime(12, 1, 1, 1, 0)

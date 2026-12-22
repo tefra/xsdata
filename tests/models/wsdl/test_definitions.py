@@ -28,6 +28,11 @@ class DefinitionsTests(TestCase):
         obj = Definitions(bindings=[res])
 
         self.assertEqual(res, obj.find_binding("foo"))
+        self.assertEqual(res, obj.find_binding("foo", "unknown"))
+
+        other = Binding(name="foo", target_namespace="bar")
+        obj.bindings.append(other)
+        self.assertIs(other, obj.find_binding("foo", "bar"))
 
         with self.assertRaises(CodegenError):
             obj.find_binding("nope")

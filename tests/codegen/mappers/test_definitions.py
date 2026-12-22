@@ -4,6 +4,7 @@ from unittest import mock
 
 from xsdata.codegen.mappers import DefinitionsMapper
 from xsdata.codegen.models import Attr, Class, Status
+from xsdata.codegen.parsers import DefinitionsParser
 from xsdata.formats.dataclass.models.generics import AnyElement
 from xsdata.models.enums import DataType, Namespace, Tag
 from xsdata.models.wsdl import (
@@ -57,6 +58,52 @@ class DefinitionsMapperTests(FactoryTestCase):
             [mock.call(definitions, port) for port in service.ports]
         )
 
+    def test_map_with_same_names_in_merged_definitions(self) -> None:
+        template = """
+        <definitions xmlns="http://schemas.xmlsoap.org/wsdl/"
+            xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/"
+            xmlns:tns="urn:{0}" targetNamespace="urn:{0}">
+          <message name="Request"><part name="body" element="tns:Req"/></message>
+          <message name="Failure"><part name="body" element="tns:Err"/></message>
+          <portType name="Calc">
+            <operation name="add">
+              <input message="tns:Request"/>
+              <output message="tns:Request"/>
+              <fault name="failure" message="tns:Failure"/>
+            </operation>
+          </portType>
+          <binding name="CalcBinding" type="tns:Calc">
+            <operation name="add">
+              <soap:operation soapAction="{0}"/>
+              <input><soap:body/></input>
+              <output><soap:body/></output>
+            </operation>
+          </binding>
+          <service name="CalcService">
+            <port name="CalcPort" binding="tns:CalcBinding"/>
+          </service>
+        </definitions>"""
+        first, second = (
+            DefinitionsParser(location=f"{name}.wsdl").from_string(
+                template.format(name), Definitions
+            )
+            for name in ("one", "two")
+        )
+        first.merge(second)
+
+        result = DefinitionsMapper.map(first)
+
+        for name, classes in (("one", result[:3]), ("two", result[3:])):
+            req, res, service = classes
+            fault = res.inner[0].inner[0]
+            self.assertEqual(f"{{urn:{name}}}Calc_add", service.qname)
+            self.assertEqual(name, service.attrs[0].default)
+            self.assertEqual(f"{{urn:{name}}}Calc_add_input", req.qname)
+            self.assertEqual(f"{{urn:{name}}}Req", req.inner[0].attrs[0].types[0].qname)
+            self.assertEqual(
+                f"{{urn:{name}}}Err", fault.inner[0].attrs[0].types[0].qname
+            )
+
     @mock.patch.object(DefinitionsMapper, "map_binding")
     @mock.patch.object(DefinitionsMapper, "attributes")
     @mock.patch.object(Definitions, "find_port_type")
@@ -66,12 +113,14 @@ class DefinitionsMapperTests(FactoryTestCase):
     ) -> None:
         definitions = Definitions()
         service_port = ServicePort(binding="zaa:port", extended=[AnyElement()])
+        service_port.ns_map["zaa"] = "urn:zaa"
         port_type = PortType(name="Calc")
         binding = Binding(
             type="zaa:zoo",
             extended=[AnyElement()],
             operations=[BindingOperation(name="ADD"), BindingOperation(name="SUB")],
         )
+        binding.ns_map["zaa"] = "urn:zoo"
         classes = ClassFactory.list(2)
         cfg = {
             "style": "document",
@@ -88,8 +137,8 @@ class DefinitionsMapperTests(FactoryTestCase):
         self.assertIsInstance(result, Generator)
         self.assertEqual(classes, list(result))
 
-        mock_find_binding.assert_called_once_with("port")
-        mock_find_port_type.assert_called_once_with("zoo")
+        mock_find_binding.assert_called_once_with("port", "urn:zaa")
+        mock_find_port_type.assert_called_once_with("zoo", "urn:zoo")
 
         self.assertEqual(2, len(list(mock_attributes.call_args[0][0])))
         self.assertEqual(1, mock_attributes.call_count)
@@ -692,7 +741,7 @@ class DefinitionsMapperTests(FactoryTestCase):
         self.assertIsInstance(actual, Generator)
         self.assertEqual(2, len(list(actual)))
 
-        mock_find_message.assert_called_once_with("session")
+        mock_find_message.assert_called_once_with("session", "bar")
         mock_create_message_attributes.assert_called_once_with(message.parts, ns_map)
 
     @mock.patch.object(DefinitionsMapper, "build_parts_attributes")
@@ -701,7 +750,7 @@ class DefinitionsMapperTests(FactoryTestCase):
         self, mock_find_message, mock_create_message_attributes
     ) -> None:
         definitions = Definitions
-        message_name = "foo:bar"
+        message_name = "{foo}bar"
         ns_map = {}
         message = Message(
             name="session",
@@ -723,7 +772,7 @@ class DefinitionsMapperTests(FactoryTestCase):
         self.assertEqual(2, len(list(actual)))
 
         mock_create_message_attributes.assert_called_once_with(message.parts, ns_map)
-        mock_find_message.assert_called_once_with("bar")
+        mock_find_message.assert_called_once_with("bar", "foo")
 
     @mock.patch("xsdata.codegen.mappers.definitions.logger.warning")
     def test_build_parts_attributes(self, mock_warning) -> None:

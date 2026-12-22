@@ -1,3 +1,4 @@
+import itertools
 from dataclasses import dataclass
 from typing import Any
 
@@ -23,7 +24,7 @@ class DefinitionsParser(SchemaParser):
         """Parse the last xml node and bind any intermediate objects.
 
         Override parent method to set source location in every
-        wsdl element.
+        wsdl element, and the target namespace in the top level ones.
 
         Args:
             queue: The XmlNode queue list
@@ -38,6 +39,12 @@ class DefinitionsParser(SchemaParser):
         obj = super().end(queue, objects, qname, text, tail)
         if isinstance(obj, wsdl.WsdlElement):
             obj.location = self.location
+
+        if isinstance(obj, wsdl.Definitions):
+            for child in itertools.chain(
+                obj.messages, obj.port_types, obj.bindings, obj.services
+            ):
+                child.target_namespace = obj.target_namespace
 
         return obj
 

@@ -9,6 +9,7 @@ edit_uri: edit/main/docs/
 exclude_docs: |
   scripts/
   __pycache__/
+  *.py
 
 
 theme:

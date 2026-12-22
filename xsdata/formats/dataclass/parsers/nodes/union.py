@@ -182,9 +182,31 @@ class UnionNode(XmlNode):
                 max_score = score
                 obj = result
 
-        if obj:
-            objects.append((self.var.qname, obj))
+        if obj is None:
+            if not self.is_empty_primitive(text):
+                raise ParserError(f"Failed to parse union node: {self.var.qname}")
 
-            return True
+            if not self.var.nillable:
+                obj = ParserUtils.empty_value(self.var)
 
-        raise ParserError(f"Failed to parse union node: {self.var.qname}")
+        objects.append((self.var.qname, obj))
+
+        if self.meta.mixed_content:
+            tail = ParserUtils.normalize_content(tail)
+            if tail:
+                objects.append((None, tail))
+
+        return True
+
+    def is_empty_primitive(self, text: str | None) -> bool:
+        """Return whether the element is empty and can be a primitive type.
+
+        Args:
+            text: The element text content
+        """
+        has_children = len(self.events) > 2
+        return (
+            not text
+            and not has_children
+            and not all(map(self.context.class_type.is_model, self.candidates))
+        )

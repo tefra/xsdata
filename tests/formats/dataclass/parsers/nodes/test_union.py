@@ -1,4 +1,5 @@
 from dataclasses import field, make_dataclass
+from typing import Any
 from unittest import TestCase
 
 from tests.fixtures.artists import Artist
@@ -143,6 +144,80 @@ class UnionNodeTests(TestCase):
 
         self.assertTrue(node.bind("item", "a", None, objects))
         self.assertEqual("a", objects[-1][1])
+
+    def create_node(
+        self, tp: Any, nillable: bool = False, mixed_content: bool = False
+    ) -> UnionNode:
+        metadata = {"type": "Element", "nillable": nillable}
+        root = make_dataclass("Root", [("item", tp, field(metadata=metadata))])
+        meta = self.context.build(root)
+        var = next(meta.find_children("item"))
+        meta.mixed_content = mixed_content
+
+        return UnionNode(
+            meta=meta,
+            var=var,
+            position=0,
+            config=self.config,
+            context=self.context,
+            attrs={},
+            ns_map={},
+        )
+
+    def test_bind_falsy_values(self) -> None:
+        item = make_dataclass("Item", [("value", str)])
+
+        for tp, text, expected in (
+            (int, "0", 0),
+            (float, "0.0", 0.0),
+            (bool, "false", False),
+        ):
+            with self.subTest(tp=tp):
+                objects = []
+                node = self.create_node(item | tp)
+
+                self.assertTrue(node.bind("item", text, None, objects))
+                self.assertEqual([("item", expected)], objects)
+                self.assertIsInstance(objects[0][1], tp)
+
+    def test_bind_empty_content(self) -> None:
+        item = make_dataclass(
+            "Item", [("a", int, field(metadata={"type": "Attribute"}))]
+        )
+
+        for tp, expected in ((str, ""), (bytes, b""), (int, "")):
+            with self.subTest(tp=tp):
+                objects = []
+                node = self.create_node(tp | item)
+
+                self.assertTrue(node.bind("item", None, None, objects))
+                self.assertEqual([("item", expected)], objects)
+
+        objects = []
+        node = self.create_node(str | item, nillable=True)
+        self.assertTrue(node.bind("item", None, None, objects))
+        self.assertEqual([("item", None)], objects)
+
+        node = self.create_node(str | item)
+        node.child("child", {}, {}, 0)
+        node.bind("child", None, None, [])
+        with self.assertRaises(ParserError):
+            node.bind("item", None, None, [])
+
+    def test_bind_with_mixed_content(self) -> None:
+        item = make_dataclass(
+            "Item", [("a", int, field(metadata={"type": "Attribute"}))]
+        )
+
+        objects = []
+        node = self.create_node(str | item, mixed_content=True)
+        self.assertTrue(node.bind("item", "a", " tail ", objects))
+        self.assertEqual([("item", "a"), (None, " tail ")], objects)
+
+        objects = []
+        node = self.create_node(str | item, mixed_content=True)
+        self.assertTrue(node.bind("item", "a", None, objects))
+        self.assertEqual([("item", "a")], objects)
 
     def test_bind_raises_parser_error_on_failure(self) -> None:
         meta = self.context.build(UnionType)

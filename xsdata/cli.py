@@ -102,7 +102,7 @@ _SUPPORTED_EXTENSIONS = ("wsdl", "xsd", "dtd", "xml", "json")
 
 
 @cli.command("generate")
-@click.argument("source", required=True)
+@click.argument("sources", nargs=-1, required=True)
 @click.option(
     "-r",
     "--recursive",
@@ -122,14 +122,14 @@ _SUPPORTED_EXTENSIONS = ("wsdl", "xsd", "dtd", "xml", "json")
 def generate(**kwargs: Any) -> None:
     """Generate code from xsd, dtd, wsdl, xml and json files.
 
-    The input source can be either a filepath, uri or a directory
+    The input sources can be filepaths, uris or directories
     containing xml, json, xsd and wsdl files.
     """
     debug = kwargs.pop("debug")
     if debug:
         logger.setLevel(logging.DEBUG)
 
-    source = kwargs.pop("source")
+    sources = kwargs.pop("sources")
     cache = kwargs.pop("cache")
     recursive = kwargs.pop("recursive")
     config_file = Path(kwargs.pop("config")).resolve()
@@ -143,8 +143,12 @@ def generate(**kwargs: Any) -> None:
     config.output.update(**params)
 
     transformer = ResourceTransformer(config=config)
-    uris = sorted(resolve_source(source, recursive=recursive, extensions=extensions))
-    transformer.process(uris, cache=cache)
+    uris = {
+        uri
+        for source in sources
+        for uri in resolve_source(source, recursive=recursive, extensions=extensions)
+    }
+    transformer.process(sorted(uris), cache=cache)
 
     handler.emit_warnings()
 

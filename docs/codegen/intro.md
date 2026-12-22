@@ -45,6 +45,19 @@ $ xsdata generate project/schemas/feed.xsd
 $ xsdata generate http://www.gstatic.com/localfeed/local_feed.xsd
 ```
 
+## Use multiple sources
+
+Pass more than one file, URI or directory to generate all the models in one run. Use it
+when the main schema doesn't import all the others, e.g. when the members of a
+substitution group are in separate schemas.
+
+```console
+$ xsdata generate project/schemas/feed.xsd project/schemas/extensions.xsd
+```
+
+If the schemas depend on each other, the default structure style fails with a circular
+dependencies error. Use `--structure-style clusters` or `single-package` instead.
+
 ## Cache and debug
 
 The `--cache` flag saves the parsed sources in `~/.cache/xsdata` and loads them from

@@ -1,6 +1,7 @@
 from unittest import TestCase
 
 from tests import fixtures_dir
+from xsdata.codegen.exceptions import CodegenError
 from xsdata.codegen.parsers import DefinitionsParser
 from xsdata.models.wsdl import Definitions, Import
 
@@ -29,6 +30,23 @@ class DefinitionsParserTests(TestCase):
             definitions.messages,
         ):
             self.assertEqual(definitions.target_namespace, items[0].target_namespace)
+
+    def test_start_with_unsupported_root(self) -> None:
+        parser = DefinitionsParser(location="here.wsdl")
+        with self.assertRaises(CodegenError) as cm:
+            parser.from_string(
+                '<description xmlns="http://www.w3.org/ns/wsdl"/>', Definitions
+            )
+
+        self.assertEqual("Unsupported WSDL document", cm.exception.message)
+        self.assertEqual(
+            {
+                "location": "here.wsdl",
+                "root": "{http://www.w3.org/ns/wsdl}description",
+                "help": "Only WSDL 1.1 definitions are supported",
+            },
+            cm.exception.meta,
+        )
 
     def test_end_import(self) -> None:
         parser = DefinitionsParser(location="foo/bar.wsdl")

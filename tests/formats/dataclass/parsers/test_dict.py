@@ -1,6 +1,7 @@
 import json
 from dataclasses import asdict, dataclass, field, make_dataclass
 from decimal import Decimal
+from enum import Enum
 from xml.etree.ElementTree import QName
 
 from tests import fixtures_dir
@@ -382,6 +383,82 @@ class DictDecoderTests(FactoryTestCase):
         actual = self.decoder.bind_dataclass({"choice": {"x": 1}}, compound)
         self.assertIs(types[0], type(actual.choice))
 
+    def test_bind_dataclass_ignores_defaults_in_scores(self) -> None:
+        @dataclass
+        class Shape:
+            name: str = field(metadata={"type": "Element"})
+
+        @dataclass
+        class Polygon(Shape):
+            points: list[int] = field(
+                default_factory=list, metadata={"type": "Element"}
+            )
+            kind: str = field(default="polygon", metadata={"type": "Attribute"})
+
+        @dataclass
+        class Drawing:
+            shape: Shape = field(metadata={"type": "Element"})
+            union: Polygon | Shape | None = field(
+                default=None, metadata={"type": "Element"}
+            )
+
+        data = {"shape": {"name": "a"}, "union": {"name": "a"}}
+        actual = self.decoder.bind_dataclass(data, Drawing)
+        self.assertEqual(Drawing(shape=Shape("a"), union=Shape("a")), actual)
+
+        data = {"shape": {"name": "a", "points": []}}
+        actual = self.decoder.bind_dataclass(data, Drawing)
+        self.assertEqual(Drawing(shape=Polygon("a")), actual)
+
+    def test_bind_dataclass_subclasses_with_wrapper(self) -> None:
+        @dataclass
+        class Shape:
+            point: list[int] = field(
+                default_factory=list,
+                metadata={"type": "Element", "wrapper": "points"},
+            )
+
+        @dataclass
+        class Circle(Shape):
+            size: int | None = field(default=None, metadata={"type": "Element"})
+
+        @dataclass
+        class Drawing:
+            shape: Shape = field(metadata={"type": "Element"})
+
+        data = {"shape": {"points": {"point": [1, 2]}}}
+        actual = self.decoder.bind_dataclass(data, Drawing)
+        self.assertEqual(Drawing(shape=Shape([1, 2])), actual)
+
+        data = {"shape": {"points": {"point": [1]}, "size": 2}}
+        actual = self.decoder.bind_dataclass(data, Drawing)
+        self.assertEqual(Drawing(shape=Circle([1], 2)), actual)
+
+    def test_bind_dataclass_elements_with_subclass(self) -> None:
+        @dataclass
+        class Shape:
+            name: str = field(metadata={"type": "Element"})
+
+        @dataclass
+        class Circle(Shape):
+            size: int = field(metadata={"type": "Element"})
+
+        choices = [{"name": "x", "type": int}, {"name": "shape", "type": Shape}]
+        compound = make_dataclass(
+            "Compound",
+            [
+                (
+                    "choice",
+                    list[object],
+                    field(metadata={"type": "Elements", "choices": choices}),
+                )
+            ],
+        )
+
+        data = {"choice": [{"name": "a", "size": 1}, {"name": "b"}, 2]}
+        actual = self.decoder.bind_dataclass(data, compound)
+        self.assertEqual([Circle("a", 1), Shape("b"), 2], actual.choice)
+
     def test_bind_attributes(self) -> None:
         data = {"attrs": {"a": 1, "b": 2}, "index": 1}
 
@@ -529,6 +606,20 @@ class DictDecoderTests(FactoryTestCase):
         result = self.decoder.decode({"x": values}, Fixture)
         expected = ["foo", 12.2, 12.2, 12, 12, True, False]
         self.assertEqual({"x": expected}, asdict(result))
+
+    def test_bind_text_with_enum_of_lists(self) -> None:
+        class Size(Enum):
+            SMALL = (1, 2)
+            LARGE = (3, 4)
+
+        @dataclass
+        class Fixture:
+            one: Size | None = field(default=None)
+            many: list[Size] = field(default_factory=list)
+
+        data = {"one": [1, 2], "many": [[3, 4], [1, 2]]}
+        actual = self.decoder.decode(data, Fixture)
+        self.assertEqual(Fixture(Size.SMALL, [Size.LARGE, Size.SMALL]), actual)
 
     def test_find_var(self) -> None:
         meta = self.decoder.context.build(TypeB)

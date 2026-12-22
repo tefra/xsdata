@@ -74,10 +74,18 @@ class DictEncoder:
             return value
 
         if self.context.class_type.is_model(value):
+            derived = self.context.class_type.derived_element
+            if var.is_elements and isinstance(value, derived):
+                return self.encode_derived(value, var)
+
             return self.dict_factory(self.next_value(value))
 
         if collections.is_array(value):
             return type(value)(self.encode(val, var, wrapped) for val in value)
+
+        if var.is_elements:
+            # The format is part of the choice, not of the compound field
+            var = var.find_value_choice(value, False) or var
 
         if isinstance(value, Enum):
             return self.encode(value.value, var, wrapped)
@@ -86,6 +94,25 @@ class DictEncoder:
             return value
 
         return converter.serialize(value, format=var.format)
+
+    def encode_derived(self, obj: Any, var: XmlVar) -> Any:
+        """Convert a derived element of a compound field to a dictionary object.
+
+        Args:
+            obj: The derived element instance
+            var: The compound xml var instance
+
+        Returns:
+            The converted json serializable value.
+        """
+        choice = var.find_choice(obj.qname) or var
+        return self.dict_factory(
+            (
+                ("qname", obj.qname),
+                ("value", self.encode(obj.value, choice)),
+                ("type", obj.type),
+            )
+        )
 
     def next_value(self, obj: Any) -> Iterator[tuple[str, Any]]:
         """Fetch the next value of a model instance to convert.

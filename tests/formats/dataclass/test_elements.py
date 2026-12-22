@@ -119,6 +119,29 @@ class XmlValTests(TestCase):
         self.assertEqual(colors, var.find_value_choice([color.RED], False))
         self.assertEqual(name, var.find_value_choice("red", False))
 
+    def test_find_value_choice_with_format(self) -> None:
+        raw = XmlVarFactory.create(name="raw", types=(bytes,), format="base64")
+        raws = XmlVarFactory.create(
+            name="raws", types=(bytes,), format="base16", tokens_factory=list
+        )
+        code = XmlVarFactory.create(name="code", types=(int,))
+        name = XmlVarFactory.create(name="name", types=(str,))
+        var = XmlVarFactory.create(
+            xml_type=XmlType.ELEMENTS,
+            name="compound",
+            elements={"raw": raw, "raws": raws, "code": code},
+        )
+
+        self.assertEqual(raw, var.find_value_choice(b"a", False))
+        self.assertEqual(raw, var.find_value_choice("YWJj", False))
+        self.assertEqual(raws, var.find_value_choice(["00", "FF"], False))
+        self.assertEqual(code, var.find_value_choice("1234", False))
+        self.assertIsNone(var.find_value_choice("not base64", False))
+
+        # A choice without a format is always a better match
+        var.elements["name"] = name
+        self.assertEqual(name, var.find_value_choice("YWJj", False))
+
     def test_find_value_choice_with_primitive_subclass(self) -> None:
         zoned = type("Zoned", (XmlDateTime,), {})
         when = XmlVarFactory.create(name="when", types=(XmlDateTime,))

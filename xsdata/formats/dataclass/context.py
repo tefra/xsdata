@@ -193,9 +193,7 @@ class XmlContext:
         """
 
         def get_field_diff(clazz: type) -> int:
-            meta = self.cache[clazz]
-            local_names = {var.local_name for var in meta.get_all_vars()}
-            return len(local_names - field_names)
+            return len(self.cache[clazz].get_field_names() - field_names)
 
         self.build_xsi_cache()
         choices = [
@@ -288,9 +286,7 @@ class XmlContext:
             Whether the class contains all the field names.
         """
         try:
-            meta = self.build(clazz)
-            local_names = {var.local_name for var in meta.get_all_vars()}
-            return not names.difference(local_names)
+            return names <= self.build(clazz).get_field_names()
         except (XmlContextError, NameError, TypeError):
             # The dataclass includes unsupported typing annotations
             # Let's remove it from xsi_cache

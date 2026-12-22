@@ -191,6 +191,16 @@ class IntConverterTests(unittest.TestCase):
         self.assertEqual(2, self.converter.deserialize("+2"))
         self.assertEqual(-2, self.converter.deserialize("-2"))
 
+    def test_deserialize_with_python_only_forms(self) -> None:
+        for value in ("1_000", "\u0661\u0662", "\uff11"):
+            for data_type in (int, float, Decimal):
+                with self.subTest(value=value, data_type=data_type):
+                    with self.assertRaises(ConverterError):
+                        converter.deserialize(value, [data_type])
+
+                    actual = converter.deserialize(value, [data_type, str])
+                    self.assertEqual(value, actual)
+
     def test_serialize(self) -> None:
         self.assertEqual("2", self.converter.serialize(2))
 

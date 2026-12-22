@@ -52,6 +52,22 @@ class DetectCircularReferencesTests(FactoryTestCase):
         third_flags = [tp.circular for tp in third.types()]
         self.assertEqual([False], third_flags)
 
+    def test_process_with_shared_reference(self) -> None:
+        first = ClassFactory.create()
+        second = ClassFactory.create()
+        third = ClassFactory.create()
+        shared = ClassFactory.elements(1)
+
+        first.attrs.append(AttrFactory.reference("second", reference=second.ref))
+        second.attrs.append(AttrFactory.reference("shared", reference=shared.ref))
+        second.attrs.append(AttrFactory.reference("third", reference=third.ref))
+        third.attrs.append(AttrFactory.reference("shared", reference=shared.ref))
+        self.container.extend([first, second, third, shared])
+
+        self.processor.process(first)
+
+        self.assertFalse(first.attrs[0].types[0].circular)
+
     def test_build_reference_types(self) -> None:
         target = ClassFactory.create()
         inner = ClassFactory.create()

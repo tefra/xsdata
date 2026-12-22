@@ -20,7 +20,7 @@ class MergeDuplicateClassesTests(FactoryTestCase):
         second = first.clone()
         third = first.clone()
         fourth = ClassFactory.create()
-        fifth = ClassFactory.create()
+        fifth = fourth.clone(abstract=True)
 
         self.container.extend([first, second, third, fourth, fifth])
         self.processor.run()

@@ -228,7 +228,7 @@ class DefinitionsMapper:
         Yields:
             An iterator of class instances.
         """
-        messages: list[tuple[str, BindingMessage, PortTypeMessage, str | None]] = []
+        messages: list[tuple[str, BindingMessage, PortTypeMessage, str]] = []
 
         if binding_operation.input:
             messages.append(
@@ -242,7 +242,12 @@ class DefinitionsMapper:
 
         if binding_operation.output:
             messages.append(
-                ("output", binding_operation.output, port_type_operation.output, None)
+                (
+                    "output",
+                    binding_operation.output,
+                    port_type_operation.output,
+                    f"{binding_operation.name}Response",
+                )
             )
 
         for suffix, binding_message, port_type_message, operation_name in messages:
@@ -397,7 +402,7 @@ class DefinitionsMapper:
         name: str,
         style: str,
         namespace: str | None,
-        operation: str | None,
+        operation: str,
     ) -> Class:
         """Map the binding message to an envelope class.
 
@@ -408,8 +413,7 @@ class DefinitionsMapper:
             name: The class name
             style: The operation style e.g. rpc
             namespace: The operation namespace
-            operation: The custom operation name, if it's empty
-                the message name will be used instead
+            operation: The name of the rpc style wrapper element
 
         Returns:
             The class instance.
@@ -518,15 +522,14 @@ class DefinitionsMapper:
     @classmethod
     def map_port_type_message(
         cls,
-        operation: str | None,
+        operation: str,
         message: PortTypeMessage,
         namespace: str | None,
     ) -> Iterator[Attr]:
         """Build an attribute for the given port type message.
 
         Args:
-            operation: The operation name, use the message name
-                if it's empty
+            operation: The name of the rpc style wrapper element
             message: The port type message instance
             namespace: The operation namespace
 
@@ -535,9 +538,6 @@ class DefinitionsMapper:
         """
         prefix, name = text.split(message.message)
         source_namespace = message.ns_map.get(prefix)
-
-        if operation is None:
-            operation = name
 
         yield cls.build_attr(
             operation,

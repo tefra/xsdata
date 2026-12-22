@@ -226,8 +226,9 @@ class ParserUtils:
     def accepts_empty_text(cls, var: XmlVar) -> bool:
         """Return whether missing text content should bind as empty.
 
-        Only required str/bytes fields without a default qualify,
-        every other field keeps its default or stays unset.
+        Only required fields without a default qualify, if their types
+        accept an empty value, e.g. str, bytes or an enum with an empty
+        member, every other field keeps its default or stays unset.
 
         Args:
             var: The xml var instance
@@ -238,7 +239,26 @@ class ParserUtils:
         if not var.required or var.default is not None:
             return False
 
-        return str in var.types or bytes in var.types
+        return bytes in var.types or converter.test("", var.types)
+
+    @classmethod
+    def empty_value(cls, var: XmlVar) -> Any:
+        """Return the value of an element without content.
+
+        Args:
+            var: The xml var instance
+
+        Returns:
+            The converted empty string or the empty string itself,
+            if the var types don't accept it.
+        """
+        if bytes in var.types:
+            return b""
+
+        try:
+            return converter.deserialize("", var.types)
+        except ConverterError:
+            return ""
 
     @classmethod
     def validate_fixed_value(cls, meta: XmlMeta, var: XmlVar, value: Any):

@@ -322,6 +322,22 @@ class BoolConverter(Converter):
         return "true" if value else "false"
 
 
+def validate_number(value: Any) -> None:
+    """Reject the number forms that only python has.
+
+    int(), float() and Decimal() also accept underscores and
+    the digits of other scripts, the xs types don't.
+
+    Args:
+        value: The input value
+
+    Raises:
+        ConverterError: if the value is a string with such a form.
+    """
+    if isinstance(value, str) and ("_" in value or not value.isascii()):
+        raise ConverterError(f"Invalid number literal '{value}'")
+
+
 class IntConverter(Converter):
     """An int converter."""
 
@@ -338,6 +354,8 @@ class IntConverter(Converter):
         Raises:
             ConverterError: on value or type errors.
         """
+        validate_number(value)
+
         try:
             return int(value)
         except (ValueError, TypeError) as e:
@@ -374,6 +392,8 @@ class FloatConverter(Converter):
         Raises:
             ConverterError: on value errors.
         """
+        validate_number(value)
+
         try:
             return float(value)
         except ValueError as e:
@@ -477,6 +497,8 @@ class DecimalConverter(Converter):
         Raises:
             ConverterError: on InvalidOperation errors.
         """
+        validate_number(value)
+
         try:
             return Decimal(value)
         except InvalidOperation:

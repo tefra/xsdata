@@ -565,11 +565,13 @@ class XmlPeriodTests(TestCase):
             "--30-",
             "---35",
             "---5",
+            "---00",
             "15",
             # gMonth
             "-01-",
             "--13",
             "--1",
+            "--00",
             # gYear
             "01",
             "210",
@@ -577,9 +579,12 @@ class XmlPeriodTests(TestCase):
             "-01-30-",
             "--01-35",
             "--1-5",
+            "--00-01",
+            "--01-00",
             "01-15",
             # gYearMonth
             "2001-13",
+            "2001-00",
             "2001-13-26+02:00",
             "01-10",
             "2001+14:01",
@@ -591,11 +596,6 @@ class XmlPeriodTests(TestCase):
 
         for value in fixtures:
             with self.assertRaises(ValueError, msg=value):
-                XmlPeriod(value)
-
-    def test_init_rejects_zero_month_or_day(self) -> None:
-        for value in ("---00", "--00", "--00-01", "--01-00", "2026-00"):
-            with self.subTest(value=value), self.assertRaises(ValueError):
                 XmlPeriod(value)
 
     def test_repr(self) -> None:

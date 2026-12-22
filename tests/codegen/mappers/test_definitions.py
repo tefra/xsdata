@@ -805,9 +805,10 @@ class DefinitionsMapperTests(FactoryTestCase):
     @mock.patch.object(DefinitionsMapper, "build_parts_attributes")
     def test_build_message_class(self, mock_create_message_attributes) -> None:
         message = Message(name="bar", parts=[Part()])
-        message.ns_map["foo"] = "bar"
+        message.ns_map["other"] = "bar"
         definitions = Definitions(messages=[message], target_namespace="xsdata")
         port_type_message = PortTypeMessage(message="foo:bar", location="foo.wsdl")
+        port_type_message.ns_map["foo"] = "bar"
 
         attrs = AttrFactory.list(2)
         mock_create_message_attributes.return_value = attrs

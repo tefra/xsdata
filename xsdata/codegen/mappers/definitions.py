@@ -466,13 +466,9 @@ class DefinitionsMapper:
         Returns:
             The class instance.
         """
-        prefix, name = text.split(port_type_message.message)
-
-        definition_message = definitions.find_message(
-            *port_type_message.resolve(port_type_message.message)
-        )
+        name, source_namespace = port_type_message.resolve(port_type_message.message)
+        definition_message = definitions.find_message(name, source_namespace)
         ns_map = definition_message.ns_map.copy()
-        source_namespace = ns_map.get(prefix)
 
         assert port_type_message.location is not None
 

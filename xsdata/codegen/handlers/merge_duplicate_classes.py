@@ -1,3 +1,5 @@
+from collections import defaultdict
+
 from xsdata.codegen.mixins import ContainerHandlerInterface, ContainerInterface
 from xsdata.codegen.models import (
     Class,
@@ -35,18 +37,21 @@ class MergeDuplicateClasses(ContainerHandlerInterface):
     def group_duplicate_classes(self) -> list[list[Class]]:
         """Group duplicate classes.
 
-        This is very slow, because our gen models are unhashable.
+        Our gen models are unhashable, only compare the ones
+        with the same qname and tag.
         """
         groups: list[list[Class]] = []
+        candidates: dict[tuple[str, str], list[list[Class]]] = defaultdict(list)
         for cls in self.container:
-            found = False
-            for group in groups:
+            same_name = candidates[(cls.qname, cls.tag)]
+            for group in same_name:
                 if cls == group[0]:
                     group.append(cls)
-                    found = True
                     break
-            if not found:
-                groups.append([cls])
+            else:
+                group = [cls]
+                same_name.append(group)
+                groups.append(group)
         return groups
 
     def merge_classes(self, classes: list[Class]) -> None:

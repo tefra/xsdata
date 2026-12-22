@@ -1,5 +1,6 @@
 import os
 from unittest import TestCase, mock
+from xml.etree.ElementTree import QName
 
 import pytest
 from click.testing import CliRunner
@@ -74,7 +75,7 @@ class HelloRpcServiceTests(TestCase):
         self.assertIsInstance(result, HelloGetHelloAsString.output)
 
         fault = HelloGetHelloAsStringOutput.Body.Fault(
-            faultcode="S:Server",
+            faultcode=QName("http://schemas.xmlsoap.org/soap/envelope/", "Server"),
             faultstring="foobar",
             detail=HelloGetHelloAsStringOutput.Body.Fault.Detail(
                 hello_error=HelloError(message="foobar")

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from xml.etree.ElementTree import QName
 
 __NAMESPACE__ = "http://tempuri.org/"
 
@@ -226,7 +227,7 @@ class CalculatorSoap12AddOutput:
 
             @dataclass(kw_only=True)
             class Code:
-                value: str = field(
+                value: QName = field(
                     metadata={
                         "name": "Value",
                         "type": "Element",
@@ -244,7 +245,7 @@ class CalculatorSoap12AddOutput:
 
                 @dataclass(kw_only=True)
                 class Subcode:
-                    value: str = field(
+                    value: QName = field(
                         metadata={
                             "name": "Value",
                             "type": "Element",
@@ -355,7 +356,7 @@ class CalculatorSoap12DivideOutput:
 
             @dataclass(kw_only=True)
             class Code:
-                value: str = field(
+                value: QName = field(
                     metadata={
                         "name": "Value",
                         "type": "Element",
@@ -373,7 +374,7 @@ class CalculatorSoap12DivideOutput:
 
                 @dataclass(kw_only=True)
                 class Subcode:
-                    value: str = field(
+                    value: QName = field(
                         metadata={
                             "name": "Value",
                             "type": "Element",
@@ -484,7 +485,7 @@ class CalculatorSoap12MultiplyOutput:
 
             @dataclass(kw_only=True)
             class Code:
-                value: str = field(
+                value: QName = field(
                     metadata={
                         "name": "Value",
                         "type": "Element",
@@ -503,7 +504,7 @@ class CalculatorSoap12MultiplyOutput:
 
                 @dataclass(kw_only=True)
                 class Subcode:
-                    value: str = field(
+                    value: QName = field(
                         metadata={
                             "name": "Value",
                             "type": "Element",
@@ -614,7 +615,7 @@ class CalculatorSoap12SubtractOutput:
 
             @dataclass(kw_only=True)
             class Code:
-                value: str = field(
+                value: QName = field(
                     metadata={
                         "name": "Value",
                         "type": "Element",
@@ -633,7 +634,7 @@ class CalculatorSoap12SubtractOutput:
 
                 @dataclass(kw_only=True)
                 class Subcode:
-                    value: str = field(
+                    value: QName = field(
                         metadata={
                             "name": "Value",
                             "type": "Element",
@@ -708,7 +709,7 @@ class CalculatorSoapAddOutput:
 
         @dataclass(kw_only=True)
         class Fault:
-            faultcode: str = field(
+            faultcode: QName = field(
                 metadata={
                     "type": "Element",
                     "namespace": "",
@@ -793,7 +794,7 @@ class CalculatorSoapDivideOutput:
 
         @dataclass(kw_only=True)
         class Fault:
-            faultcode: str = field(
+            faultcode: QName = field(
                 metadata={
                     "type": "Element",
                     "namespace": "",
@@ -878,7 +879,7 @@ class CalculatorSoapMultiplyOutput:
 
         @dataclass(kw_only=True)
         class Fault:
-            faultcode: str = field(
+            faultcode: QName = field(
                 metadata={
                     "type": "Element",
                     "namespace": "",
@@ -963,7 +964,7 @@ class CalculatorSoapSubtractOutput:
 
         @dataclass(kw_only=True)
         class Fault:
-            faultcode: str = field(
+            faultcode: QName = field(
                 metadata={
                     "type": "Element",
                     "namespace": "",

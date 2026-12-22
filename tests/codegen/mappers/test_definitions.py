@@ -550,6 +550,7 @@ class DefinitionsMapperTests(FactoryTestCase):
         self.assertEqual(1, len(body.attrs))
         self.assertEqual(expected_fault_attr, body.attrs[0])
         self.assertEqual(expected_fault_attrs, body.inner[0].attrs)
+        self.assertEqual(str(DataType.QNAME), body.inner[0].attrs[0].types[0].qname)
 
         for attr in body.attrs:
             self.assertTrue(attr.is_optional)
@@ -618,6 +619,8 @@ class DefinitionsMapperTests(FactoryTestCase):
         self.assertEqual(["Value", "Subcode"], [attr.name for attr in code.attrs])
         self.assertTrue(code.attrs[1].is_optional)
         self.assertEqual(["Value"], [attr.name for attr in code.inner[0].attrs])
+        self.assertEqual(str(DataType.QNAME), code.attrs[0].types[0].qname)
+        self.assertEqual(str(DataType.QNAME), code.inner[0].attrs[0].types[0].qname)
         self.assertEqual(["Text"], [attr.name for attr in reason.attrs])
         self.assertTrue(reason.attrs[0].is_list)
         self.assertIsNone(reason.attrs[0].namespace)

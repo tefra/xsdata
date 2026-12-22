@@ -22,7 +22,7 @@ The message models are no different from XSD-derived classes and include the com
 structure of the `Envelope` wrapper.
 
 ```python
---8<-- "tests/fixtures/calculator/services.py:654:675"
+--8<-- "tests/fixtures/calculator/services.py:655:676"
 ```
 
 ## Operation Class
@@ -31,7 +31,7 @@ The [DefinitionsMapper][xsdata.codegen.mappers.DefinitionsMapper] will generate 
 static classes to describe all the unique operations and the binding procedure.
 
 ```python
---8<-- "tests/fixtures/calculator/services.py:1030:1036"
+--8<-- "tests/fixtures/calculator/services.py:1031:1037"
 ```
 
 ## SOAP 1.2
@@ -44,7 +44,7 @@ Classes are named after the port type. When a port type has both a SOAP 1.1 and 
 1.2 binding, the SOAP 1.2 classes take the binding name, e.g. `CalculatorSoap12Add`.
 
 ```python
---8<-- "tests/fixtures/calculator/services.py:994:1000"
+--8<-- "tests/fixtures/calculator/services.py:995:1001"
 ```
 
 The client reads the version from the input envelope. For SOAP 1.2 it sends the

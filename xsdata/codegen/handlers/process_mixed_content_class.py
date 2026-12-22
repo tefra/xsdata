@@ -13,7 +13,9 @@ class ProcessMixedContentClass(HandlerInterface):
     def process(self, target: Class) -> None:
         """Add a wildcard attr if the class supports mixed content.
 
-        All other elements will be moved as the wildcard attr choices.
+        All other elements will be moved as the wildcard attr choices,
+        except the text attr of raw xml documents, as the wildcard already
+        supports text.
 
         Args:
             target: The target class instance
@@ -26,7 +28,7 @@ class ProcessMixedContentClass(HandlerInterface):
         for attr in target.attrs.copy():
             if attr.is_attribute:
                 attrs.append(attr)
-            elif not attr.is_any_type:
+            elif attr.xml_type and not attr.is_any_type:
                 choice = attr.clone()
                 choice.restrictions.min_occurs = None
                 choice.restrictions.max_occurs = None

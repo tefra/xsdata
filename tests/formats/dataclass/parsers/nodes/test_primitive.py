@@ -1,3 +1,4 @@
+from enum import Enum
 from unittest import TestCase, mock
 
 from tests.fixtures.artists import Artist
@@ -42,6 +43,14 @@ class PrimitiveNodeTests(TestCase):
 
         self.assertTrue(node.bind("foo", None, None, objects))
         self.assertEqual("", objects[-1][1])
+
+        var.types = (int,)
+        self.assertTrue(node.bind("foo", None, None, objects))
+        self.assertEqual("", objects[-1][1])
+
+        var.types = (Enum("Fixture", {"A": "a", "EMPTY": ""}),)
+        self.assertTrue(node.bind("foo", None, None, objects))
+        self.assertEqual(var.types[0].EMPTY, objects[-1][1])
 
         var.nillable = True
         self.assertTrue(node.bind("foo", None, None, objects))

@@ -70,7 +70,7 @@ class PrimitiveNode(XmlNode):
         )
 
         if obj is None and not self.var.nillable:
-            obj = b"" if bytes in self.var.types else ""
+            obj = ParserUtils.empty_value(self.var)
 
         objects.append((qname, obj))
 

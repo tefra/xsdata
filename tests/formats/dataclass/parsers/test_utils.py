@@ -1,4 +1,5 @@
 import warnings
+from enum import Enum
 from unittest import mock
 
 from tests.fixtures.models import TypeA
@@ -107,6 +108,14 @@ class ParserUtilsTests(FactoryTestCase):
         self.assertTrue(ParserUtils.accepts_empty_text(var))
 
         var = XmlVarFactory.create("value", types=(int,), required=True)
+        self.assertFalse(ParserUtils.accepts_empty_text(var))
+
+        enum = Enum("Fixture", {"A": "a", "EMPTY": ""})
+        var = XmlVarFactory.create("value", types=(enum,), required=True)
+        self.assertTrue(ParserUtils.accepts_empty_text(var))
+
+        enum = Enum("Fixture", {"A": "a"})
+        var = XmlVarFactory.create("value", types=(enum,), required=True)
         self.assertFalse(ParserUtils.accepts_empty_text(var))
 
         var = XmlVarFactory.create("value", types=(str,))

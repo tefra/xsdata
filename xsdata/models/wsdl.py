@@ -8,7 +8,7 @@ from xsdata.formats.dataclass.models.generics import AnyElement
 from xsdata.models.enums import Namespace
 from xsdata.models.mixins import array_any_element, array_element, attribute, element
 from xsdata.models.xsd import Schema
-from xsdata.utils import collections
+from xsdata.utils import collections, text
 
 
 @dataclass
@@ -29,6 +29,8 @@ class WsdlElement:
     Args:
         name: The element name
         documentation: The element documentation
+        location: The location of the source document
+        target_namespace: The target namespace of the parent definitions
     """
 
     name: str = attribute()
@@ -37,6 +39,12 @@ class WsdlElement:
     ns_map: dict[str, str] = field(
         default_factory=dict, init=False, metadata={"type": "Ignore"}
     )
+    target_namespace: str | None = field(default=None, metadata={"type": "Ignore"})
+
+    def resolve(self, ref: str) -> tuple[str, str | None]:
+        """Return the local name and namespace of a prefixed reference."""
+        prefix, name = text.split(ref)
+        return name, self.ns_map.get(prefix)
 
 
 @dataclass
@@ -272,17 +280,17 @@ class Definitions(ExtensibleElement):
         if self.types:
             yield from self.types.schemas
 
-    def find_binding(self, name: str) -> Binding:
+    def find_binding(self, name: str, namespace: str | None = None) -> Binding:
         """Find a binding by name or raise an error."""
-        return find_or_die(self.bindings, name, "Binding")
+        return find_or_die(self.bindings, name, "Binding", namespace)
 
-    def find_message(self, name: str) -> Message:
+    def find_message(self, name: str, namespace: str | None = None) -> Message:
         """Find a message by name or raise an error."""
-        return find_or_die(self.messages, name, "Message")
+        return find_or_die(self.messages, name, "Message", namespace)
 
-    def find_port_type(self, name: str) -> PortType:
+    def find_port_type(self, name: str, namespace: str | None = None) -> PortType:
         """Find a port type by name or raise an error."""
-        return find_or_die(self.port_types, name, "PortType")
+        return find_or_die(self.port_types, name, "PortType", namespace)
 
     def merge(self, source: "Definitions") -> None:
         """Merge the source instance with this instance."""
@@ -305,10 +313,16 @@ class Definitions(ExtensibleElement):
 T = TypeVar("T", bound=WsdlElement)
 
 
-def find_or_die(items: list[T], name: str, type_name: str) -> T:
-    """Find an item by name or raise an error."""
-    for msg in items:
-        if msg.name == name:
-            return msg
+def find_or_die(
+    items: list[T], name: str, type_name: str, namespace: str | None = None
+) -> T:
+    """Find an item by name or raise an error.
 
-    raise CodegenError("Unknown WSDL Type", type=type_name, name=name)
+    Merged definitions can share names, prefer the item from the given
+    namespace and fall back to the first item with the same name.
+    """
+    matches = [item for item in items if item.name == name]
+    if not matches:
+        raise CodegenError("Unknown WSDL Type", type=type_name, name=name)
+
+    return next((x for x in matches if x.target_namespace == namespace), matches[0])

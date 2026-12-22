@@ -1,6 +1,7 @@
 import itertools
 import sys
 from collections.abc import Iterator
+from dataclasses import replace
 
 from xsdata.codegen.models import Attr, AttrType, Class, Restrictions, Status
 from xsdata.formats.dataclass.models.generics import AnyElement
@@ -40,12 +41,15 @@ class DefinitionsMapper:
         Returns:
             The generated class instances
         """
-        return [
-            obj
-            for service in definitions.services
-            for port in service.ports
-            for obj in cls.map_port(definitions, port)
-        ]
+        classes: list[Class] = []
+        for service in definitions.services:
+            # Merged definitions keep only the first target namespace
+            namespace = service.target_namespace or definitions.target_namespace
+            scope = replace(definitions, target_namespace=namespace)
+            for port in service.ports:
+                classes.extend(cls.map_port(scope, port))
+
+        return classes
 
     @classmethod
     def map_port(cls, definitions: Definitions, port: ServicePort) -> Iterator[Class]:
@@ -61,8 +65,8 @@ class DefinitionsMapper:
         Yields:
             An iterator of class instances.
         """
-        binding = definitions.find_binding(text.suffix(port.binding))
-        port_type = definitions.find_port_type(text.suffix(binding.type))
+        binding = definitions.find_binding(*port.resolve(port.binding))
+        port_type = definitions.find_port_type(*binding.resolve(binding.type))
 
         elements = itertools.chain(binding.extended_elements, port.extended_elements)
         config = cls.attributes(elements)
@@ -280,7 +284,7 @@ class DefinitionsMapper:
 
         detail_attrs: list[Attr] = []
         for fault in port_type_operation.faults:
-            message = definitions.find_message(text.suffix(fault.message))
+            message = definitions.find_message(*fault.resolve(fault.message))
             detail_attrs.extend(cls.build_parts_attributes(message.parts, ns_map))
 
         if target.namespace == Namespace.SOAP12_ENV.uri:
@@ -420,7 +424,8 @@ class DefinitionsMapper:
             ns_map=binding_message.ns_map,
             namespace=namespace,
         )
-        message = port_type_message.message
+        message_name, message_ns = port_type_message.resolve(port_type_message.message)
+        message = namespaces.build_qname(message_ns, message_name)
 
         # The soap envelope Header must precede the Body
         extended = sorted(
@@ -463,7 +468,9 @@ class DefinitionsMapper:
         """
         prefix, name = text.split(port_type_message.message)
 
-        definition_message = definitions.find_message(name)
+        definition_message = definitions.find_message(
+            *port_type_message.resolve(port_type_message.message)
+        )
         ns_map = definition_message.ns_map.copy()
         source_namespace = ns_map.get(prefix)
 
@@ -563,12 +570,9 @@ class DefinitionsMapper:
         elif "parts" in extended.attributes:
             parts.extend(extended.attributes["parts"].split())
 
-        if "message" in extended.attributes:
-            message_name = namespaces.local_name(extended.attributes["message"])
-        else:
-            message_name = text.suffix(message)
-
-        definition_message = definitions.find_message(message_name)
+        qname = extended.attributes.get("message", message)
+        namespace, name = namespaces.split_qname(qname)
+        definition_message = definitions.find_message(name, namespace)
         message_parts = definition_message.parts
 
         if parts:

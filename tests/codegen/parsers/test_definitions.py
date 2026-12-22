@@ -22,6 +22,13 @@ class DefinitionsParserTests(TestCase):
         self.assertEqual(1, len(definitions.types.schemas))
         self.assertEqual(8, len(definitions.messages))
         self.assertEqual(parser.location, definitions.bindings[0].location)
+        for items in (
+            definitions.services,
+            definitions.bindings,
+            definitions.port_types,
+            definitions.messages,
+        ):
+            self.assertEqual(definitions.target_namespace, items[0].target_namespace)
 
     def test_end_import(self) -> None:
         parser = DefinitionsParser(location="foo/bar.wsdl")

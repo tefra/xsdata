@@ -6,7 +6,7 @@ from dataclasses import replace
 from xsdata.codegen.models import Attr, AttrType, Class, Restrictions, Status
 from xsdata.formats.dataclass.models.generics import AnyElement
 from xsdata.logger import logger
-from xsdata.models.enums import DataType, Namespace, Tag
+from xsdata.models.enums import DataType, Namespace, NamespaceType, Tag
 from xsdata.models.wsdl import (
     Binding,
     BindingMessage,
@@ -456,7 +456,30 @@ class DefinitionsMapper:
 
             inner.attrs.extend(attrs)
 
+        if target.namespace and not any(x.name == "Header" for x in target.inner):
+            cls.build_optional_header(target)
+
         return target
+
+    @classmethod
+    def build_optional_header(cls, target: Class) -> None:
+        """Add an optional header with a wildcard to an envelope class.
+
+        The soap envelope Header is optional with any content, even
+        when the binding doesn't describe it.
+
+        Args:
+            target: The envelope class instance
+        """
+        header = cls.build_inner_class(target, "Header")
+        wildcard = cls.build_attr("any_element", str(DataType.ANY_TYPE), native=True)
+        wildcard.tag = Tag.ANY
+        wildcard.namespace = NamespaceType.ANY_NS
+        wildcard.restrictions = Restrictions(min_occurs=0, max_occurs=sys.maxsize)
+        header.attrs.append(wildcard)
+
+        target.attrs[-1].restrictions.min_occurs = 0
+        target.attrs.insert(0, target.attrs.pop())
 
     @classmethod
     def build_message_class(

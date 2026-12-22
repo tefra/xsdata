@@ -529,6 +529,20 @@ class DefinitionsMapperTests(FactoryTestCase):
         result.inner.clear()
         self.assertEqual(expected, result)
 
+    def test_build_optional_header(self) -> None:
+        target = ClassFactory.create(attrs=[AttrFactory.create(name="Body")])
+
+        DefinitionsMapper.build_optional_header(target)
+        header, body = target.attrs
+        wildcard = target.inner[0].attrs[0]
+
+        self.assertEqual("Header", header.name)
+        self.assertTrue(header.is_optional)
+        self.assertEqual("Body", body.name)
+        self.assertTrue(wildcard.is_wildcard)
+        self.assertTrue(wildcard.is_list)
+        self.assertEqual("##any", wildcard.namespace)
+
     def test_build_envelope_fault(self) -> None:
         body = ClassFactory.create(qname="Body")
         target = ClassFactory.create()

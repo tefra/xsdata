@@ -140,6 +140,13 @@ class CalculatorSoap12AddInput:
         name = "Envelope"
         namespace = "http://www.w3.org/2003/05/soap-envelope"
 
+    header: CalculatorSoap12AddInput.Header | None = field(
+        default=None,
+        metadata={
+            "name": "Header",
+            "type": "Element",
+        },
+    )
     body: CalculatorSoap12AddInput.Body = field(
         metadata={
             "name": "Body",
@@ -157,6 +164,16 @@ class CalculatorSoap12AddInput:
             }
         )
 
+    @dataclass(kw_only=True)
+    class Header:
+        any_element: list[object] = field(
+            default_factory=list,
+            metadata={
+                "type": "Wildcard",
+                "namespace": "##any",
+            },
+        )
+
 
 @dataclass(kw_only=True)
 class CalculatorSoap12AddOutput:
@@ -164,6 +181,13 @@ class CalculatorSoap12AddOutput:
         name = "Envelope"
         namespace = "http://www.w3.org/2003/05/soap-envelope"
 
+    header: CalculatorSoap12AddOutput.Header | None = field(
+        default=None,
+        metadata={
+            "name": "Header",
+            "type": "Element",
+        },
+    )
     body: CalculatorSoap12AddOutput.Body = field(
         metadata={
             "name": "Body",
@@ -262,6 +286,16 @@ class CalculatorSoap12AddOutput:
                     },
                 )
 
+    @dataclass(kw_only=True)
+    class Header:
+        any_element: list[object] = field(
+            default_factory=list,
+            metadata={
+                "type": "Wildcard",
+                "namespace": "##any",
+            },
+        )
+
 
 @dataclass(kw_only=True)
 class CalculatorSoap12DivideInput:
@@ -269,6 +303,13 @@ class CalculatorSoap12DivideInput:
         name = "Envelope"
         namespace = "http://www.w3.org/2003/05/soap-envelope"
 
+    header: CalculatorSoap12DivideInput.Header | None = field(
+        default=None,
+        metadata={
+            "name": "Header",
+            "type": "Element",
+        },
+    )
     body: CalculatorSoap12DivideInput.Body = field(
         metadata={
             "name": "Body",
@@ -286,6 +327,16 @@ class CalculatorSoap12DivideInput:
             }
         )
 
+    @dataclass(kw_only=True)
+    class Header:
+        any_element: list[object] = field(
+            default_factory=list,
+            metadata={
+                "type": "Wildcard",
+                "namespace": "##any",
+            },
+        )
+
 
 @dataclass(kw_only=True)
 class CalculatorSoap12DivideOutput:
@@ -293,6 +344,13 @@ class CalculatorSoap12DivideOutput:
         name = "Envelope"
         namespace = "http://www.w3.org/2003/05/soap-envelope"
 
+    header: CalculatorSoap12DivideOutput.Header | None = field(
+        default=None,
+        metadata={
+            "name": "Header",
+            "type": "Element",
+        },
+    )
     body: CalculatorSoap12DivideOutput.Body = field(
         metadata={
             "name": "Body",
@@ -391,6 +449,16 @@ class CalculatorSoap12DivideOutput:
                     },
                 )
 
+    @dataclass(kw_only=True)
+    class Header:
+        any_element: list[object] = field(
+            default_factory=list,
+            metadata={
+                "type": "Wildcard",
+                "namespace": "##any",
+            },
+        )
+
 
 @dataclass(kw_only=True)
 class CalculatorSoap12MultiplyInput:
@@ -398,6 +466,13 @@ class CalculatorSoap12MultiplyInput:
         name = "Envelope"
         namespace = "http://www.w3.org/2003/05/soap-envelope"
 
+    header: CalculatorSoap12MultiplyInput.Header | None = field(
+        default=None,
+        metadata={
+            "name": "Header",
+            "type": "Element",
+        },
+    )
     body: CalculatorSoap12MultiplyInput.Body = field(
         metadata={
             "name": "Body",
@@ -415,6 +490,16 @@ class CalculatorSoap12MultiplyInput:
             }
         )
 
+    @dataclass(kw_only=True)
+    class Header:
+        any_element: list[object] = field(
+            default_factory=list,
+            metadata={
+                "type": "Wildcard",
+                "namespace": "##any",
+            },
+        )
+
 
 @dataclass(kw_only=True)
 class CalculatorSoap12MultiplyOutput:
@@ -422,6 +507,13 @@ class CalculatorSoap12MultiplyOutput:
         name = "Envelope"
         namespace = "http://www.w3.org/2003/05/soap-envelope"
 
+    header: CalculatorSoap12MultiplyOutput.Header | None = field(
+        default=None,
+        metadata={
+            "name": "Header",
+            "type": "Element",
+        },
+    )
     body: CalculatorSoap12MultiplyOutput.Body = field(
         metadata={
             "name": "Body",
@@ -521,6 +613,16 @@ class CalculatorSoap12MultiplyOutput:
                     },
                 )
 
+    @dataclass(kw_only=True)
+    class Header:
+        any_element: list[object] = field(
+            default_factory=list,
+            metadata={
+                "type": "Wildcard",
+                "namespace": "##any",
+            },
+        )
+
 
 @dataclass(kw_only=True)
 class CalculatorSoap12SubtractInput:
@@ -528,6 +630,13 @@ class CalculatorSoap12SubtractInput:
         name = "Envelope"
         namespace = "http://www.w3.org/2003/05/soap-envelope"
 
+    header: CalculatorSoap12SubtractInput.Header | None = field(
+        default=None,
+        metadata={
+            "name": "Header",
+            "type": "Element",
+        },
+    )
     body: CalculatorSoap12SubtractInput.Body = field(
         metadata={
             "name": "Body",
@@ -545,6 +654,16 @@ class CalculatorSoap12SubtractInput:
             }
         )
 
+    @dataclass(kw_only=True)
+    class Header:
+        any_element: list[object] = field(
+            default_factory=list,
+            metadata={
+                "type": "Wildcard",
+                "namespace": "##any",
+            },
+        )
+
 
 @dataclass(kw_only=True)
 class CalculatorSoap12SubtractOutput:
@@ -552,6 +671,13 @@ class CalculatorSoap12SubtractOutput:
         name = "Envelope"
         namespace = "http://www.w3.org/2003/05/soap-envelope"
 
+    header: CalculatorSoap12SubtractOutput.Header | None = field(
+        default=None,
+        metadata={
+            "name": "Header",
+            "type": "Element",
+        },
+    )
     body: CalculatorSoap12SubtractOutput.Body = field(
         metadata={
             "name": "Body",
@@ -651,6 +777,16 @@ class CalculatorSoap12SubtractOutput:
                     },
                 )
 
+    @dataclass(kw_only=True)
+    class Header:
+        any_element: list[object] = field(
+            default_factory=list,
+            metadata={
+                "type": "Wildcard",
+                "namespace": "##any",
+            },
+        )
+
 
 @dataclass(kw_only=True)
 class CalculatorSoapAddInput:
@@ -658,6 +794,13 @@ class CalculatorSoapAddInput:
         name = "Envelope"
         namespace = "http://schemas.xmlsoap.org/soap/envelope/"
 
+    header: CalculatorSoapAddInput.Header | None = field(
+        default=None,
+        metadata={
+            "name": "Header",
+            "type": "Element",
+        },
+    )
     body: CalculatorSoapAddInput.Body = field(
         metadata={
             "name": "Body",
@@ -675,6 +818,16 @@ class CalculatorSoapAddInput:
             }
         )
 
+    @dataclass(kw_only=True)
+    class Header:
+        any_element: list[object] = field(
+            default_factory=list,
+            metadata={
+                "type": "Wildcard",
+                "namespace": "##any",
+            },
+        )
+
 
 @dataclass(kw_only=True)
 class CalculatorSoapAddOutput:
@@ -682,6 +835,13 @@ class CalculatorSoapAddOutput:
         name = "Envelope"
         namespace = "http://schemas.xmlsoap.org/soap/envelope/"
 
+    header: CalculatorSoapAddOutput.Header | None = field(
+        default=None,
+        metadata={
+            "name": "Header",
+            "type": "Element",
+        },
+    )
     body: CalculatorSoapAddOutput.Body = field(
         metadata={
             "name": "Body",
@@ -736,6 +896,16 @@ class CalculatorSoapAddOutput:
                 },
             )
 
+    @dataclass(kw_only=True)
+    class Header:
+        any_element: list[object] = field(
+            default_factory=list,
+            metadata={
+                "type": "Wildcard",
+                "namespace": "##any",
+            },
+        )
+
 
 @dataclass(kw_only=True)
 class CalculatorSoapDivideInput:
@@ -743,6 +913,13 @@ class CalculatorSoapDivideInput:
         name = "Envelope"
         namespace = "http://schemas.xmlsoap.org/soap/envelope/"
 
+    header: CalculatorSoapDivideInput.Header | None = field(
+        default=None,
+        metadata={
+            "name": "Header",
+            "type": "Element",
+        },
+    )
     body: CalculatorSoapDivideInput.Body = field(
         metadata={
             "name": "Body",
@@ -760,6 +937,16 @@ class CalculatorSoapDivideInput:
             }
         )
 
+    @dataclass(kw_only=True)
+    class Header:
+        any_element: list[object] = field(
+            default_factory=list,
+            metadata={
+                "type": "Wildcard",
+                "namespace": "##any",
+            },
+        )
+
 
 @dataclass(kw_only=True)
 class CalculatorSoapDivideOutput:
@@ -767,6 +954,13 @@ class CalculatorSoapDivideOutput:
         name = "Envelope"
         namespace = "http://schemas.xmlsoap.org/soap/envelope/"
 
+    header: CalculatorSoapDivideOutput.Header | None = field(
+        default=None,
+        metadata={
+            "name": "Header",
+            "type": "Element",
+        },
+    )
     body: CalculatorSoapDivideOutput.Body = field(
         metadata={
             "name": "Body",
@@ -821,6 +1015,16 @@ class CalculatorSoapDivideOutput:
                 },
             )
 
+    @dataclass(kw_only=True)
+    class Header:
+        any_element: list[object] = field(
+            default_factory=list,
+            metadata={
+                "type": "Wildcard",
+                "namespace": "##any",
+            },
+        )
+
 
 @dataclass(kw_only=True)
 class CalculatorSoapMultiplyInput:
@@ -828,6 +1032,13 @@ class CalculatorSoapMultiplyInput:
         name = "Envelope"
         namespace = "http://schemas.xmlsoap.org/soap/envelope/"
 
+    header: CalculatorSoapMultiplyInput.Header | None = field(
+        default=None,
+        metadata={
+            "name": "Header",
+            "type": "Element",
+        },
+    )
     body: CalculatorSoapMultiplyInput.Body = field(
         metadata={
             "name": "Body",
@@ -845,6 +1056,16 @@ class CalculatorSoapMultiplyInput:
             }
         )
 
+    @dataclass(kw_only=True)
+    class Header:
+        any_element: list[object] = field(
+            default_factory=list,
+            metadata={
+                "type": "Wildcard",
+                "namespace": "##any",
+            },
+        )
+
 
 @dataclass(kw_only=True)
 class CalculatorSoapMultiplyOutput:
@@ -852,6 +1073,13 @@ class CalculatorSoapMultiplyOutput:
         name = "Envelope"
         namespace = "http://schemas.xmlsoap.org/soap/envelope/"
 
+    header: CalculatorSoapMultiplyOutput.Header | None = field(
+        default=None,
+        metadata={
+            "name": "Header",
+            "type": "Element",
+        },
+    )
     body: CalculatorSoapMultiplyOutput.Body = field(
         metadata={
             "name": "Body",
@@ -906,6 +1134,16 @@ class CalculatorSoapMultiplyOutput:
                 },
             )
 
+    @dataclass(kw_only=True)
+    class Header:
+        any_element: list[object] = field(
+            default_factory=list,
+            metadata={
+                "type": "Wildcard",
+                "namespace": "##any",
+            },
+        )
+
 
 @dataclass(kw_only=True)
 class CalculatorSoapSubtractInput:
@@ -913,6 +1151,13 @@ class CalculatorSoapSubtractInput:
         name = "Envelope"
         namespace = "http://schemas.xmlsoap.org/soap/envelope/"
 
+    header: CalculatorSoapSubtractInput.Header | None = field(
+        default=None,
+        metadata={
+            "name": "Header",
+            "type": "Element",
+        },
+    )
     body: CalculatorSoapSubtractInput.Body = field(
         metadata={
             "name": "Body",
@@ -930,6 +1175,16 @@ class CalculatorSoapSubtractInput:
             }
         )
 
+    @dataclass(kw_only=True)
+    class Header:
+        any_element: list[object] = field(
+            default_factory=list,
+            metadata={
+                "type": "Wildcard",
+                "namespace": "##any",
+            },
+        )
+
 
 @dataclass(kw_only=True)
 class CalculatorSoapSubtractOutput:
@@ -937,6 +1192,13 @@ class CalculatorSoapSubtractOutput:
         name = "Envelope"
         namespace = "http://schemas.xmlsoap.org/soap/envelope/"
 
+    header: CalculatorSoapSubtractOutput.Header | None = field(
+        default=None,
+        metadata={
+            "name": "Header",
+            "type": "Element",
+        },
+    )
     body: CalculatorSoapSubtractOutput.Body = field(
         metadata={
             "name": "Body",
@@ -990,6 +1252,16 @@ class CalculatorSoapSubtractOutput:
                     "namespace": "",
                 },
             )
+
+    @dataclass(kw_only=True)
+    class Header:
+        any_element: list[object] = field(
+            default_factory=list,
+            metadata={
+                "type": "Wildcard",
+                "namespace": "##any",
+            },
+        )
 
 
 class CalculatorSoap12Add:

@@ -2,7 +2,7 @@ import sys
 
 from xsdata.codegen.handlers import ProcessMixedContentClass
 from xsdata.codegen.models import Restrictions
-from xsdata.models.enums import DataType, NamespaceType
+from xsdata.models.enums import DataType, NamespaceType, Tag
 from xsdata.utils.testing import AttrFactory, ClassFactory, FactoryTestCase
 
 
@@ -19,11 +19,12 @@ class ProcessMixedContentClassTests(FactoryTestCase):
             AttrFactory.native(DataType.INT, restrictions=res.clone()),  # choice
             AttrFactory.native(DataType.ANY_TYPE, restrictions=res.clone()),  # drop
             AttrFactory.any(),  # drop
+            AttrFactory.native(DataType.STRING, tag=Tag.SIMPLE_TYPE),  # drop
         ]
         item = ClassFactory.create(attrs=attrs)
 
         self.processor.process(item)
-        self.assertEqual(5, len(item.attrs))
+        self.assertEqual(6, len(item.attrs))
 
         item.mixed = True
         self.processor.process(item)
@@ -37,7 +38,7 @@ class ProcessMixedContentClassTests(FactoryTestCase):
         expected.restrictions.min_occurs = 0
         expected.restrictions.max_occurs = sys.maxsize
         choices = []
-        for attr in attrs[1:-2]:
+        for attr in attrs[1:-3]:
             choice = attr.clone()
             choice.restrictions.min_occurs = None
             choice.restrictions.max_occurs = None

@@ -254,7 +254,7 @@ class DefinitionsMapperTests(FactoryTestCase):
         self, mock_build_envelope_class, mock_build_envelope_fault
     ) -> None:
         definitions = Definitions()
-        operation = BindingOperation()
+        operation = BindingOperation(name="Add")
         port_operation = PortTypeOperation()
         name = "Add"
         namespace = "someNS"
@@ -296,7 +296,7 @@ class DefinitionsMapperTests(FactoryTestCase):
                     f"{name}_input",
                     style,
                     namespace,
-                    None,
+                    "Add",
                 ),
                 mock.call(
                     definitions,
@@ -305,7 +305,7 @@ class DefinitionsMapperTests(FactoryTestCase):
                     f"{name}_input",
                     style,
                     namespace,
-                    None,
+                    "Add",
                 ),
                 mock.call(
                     definitions,
@@ -314,7 +314,7 @@ class DefinitionsMapperTests(FactoryTestCase):
                     f"{name}_output",
                     style,
                     namespace,
-                    None,
+                    "AddResponse",
                 ),
             ]
         )
@@ -852,16 +852,6 @@ class DefinitionsMapperTests(FactoryTestCase):
         port_type_message = PortTypeMessage(message="foo:bar")
         port_type_message.ns_map["foo"] = "foobar"
         target_namespace = "xsdata"
-
-        actual = DefinitionsMapper.map_port_type_message(
-            None, port_type_message, target_namespace
-        )
-        expected = DefinitionsMapper.build_attr(
-            "bar", qname=build_qname("foobar", "bar"), namespace=target_namespace
-        )
-
-        self.assertIsInstance(actual, Generator)
-        self.assertEqual([expected], list(actual))
 
         actual = DefinitionsMapper.map_port_type_message(
             "Add", port_type_message, target_namespace

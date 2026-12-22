@@ -176,8 +176,10 @@ class ProcessAttributeTypesTests(FactoryTestCase):
         attr.restrictions.min_length = 10
         attr.restrictions.max_length = 12
         attr.types[0] = AttrTypeFactory.create(qname=enumeration.qname)
+        attr.namespace = "##lazy"
 
         self.processor.process_dependency_type(target, attr, attr.types[0])
+        self.assertIsNone(attr.namespace)
         self.assertEqual("base16", attr.restrictions.format)
         self.assertIsNone(attr.restrictions.min_length)
         self.assertIsNone(attr.restrictions.max_length)
@@ -418,4 +420,8 @@ class ProcessAttributeTypesTests(FactoryTestCase):
         attr.namespace = "##lazy"
         target.namespace = "foo"
         self.processor.detect_lazy_namespace(source, target, attr)
+        self.assertEqual("", attr.namespace)
+
+        attr.namespace = "##lazy"
+        self.processor.detect_lazy_namespace(None, target, attr)
         self.assertEqual("", attr.namespace)

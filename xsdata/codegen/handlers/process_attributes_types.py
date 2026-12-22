@@ -206,6 +206,7 @@ class ProcessAttributeTypes(RelativeHandlerInterface):
             attr_type: The attr type instance
         """
         source = self.find_dependency(target, attr_type, attr.tag)
+        self.detect_lazy_namespace(source, target, attr)
         if not source:
             logger.warning("Reset absent type: %s", attr_type.name)
             self.reset_attribute_type(attr_type)
@@ -227,7 +228,6 @@ class ProcessAttributeTypes(RelativeHandlerInterface):
                 attr.restrictions.nillable = True
 
             attr_type.reference = id(source)
-            self.detect_lazy_namespace(source, target, attr)
 
     @classmethod
     def copy_attribute_properties(
@@ -315,7 +315,7 @@ class ProcessAttributeTypes(RelativeHandlerInterface):
             attr.restrictions.tokens = True
 
     @classmethod
-    def detect_lazy_namespace(cls, source: Class, target: Class, attr: Attr):
+    def detect_lazy_namespace(cls, source: Class | None, target: Class, attr: Attr):
         """Set the attr namespace if the current is marked as lazy.
 
         Cases:
@@ -324,19 +324,20 @@ class ProcessAttributeTypes(RelativeHandlerInterface):
             mapping to class objects.
 
         Args:
-            source: The source class instance
+            source: The source class instance or None if it's absent
             target: The target class instance
             attr: The target class attr instance
         """
-        if attr.namespace == "##lazy":
+        if attr.namespace != "##lazy":
+            return
+
+        if source and source.namespace:
             logger.warning(
                 "Overriding field type namespace %s:%s (%s)",
                 target.name,
                 attr.name,
                 source.namespace,
             )
-
-            if not source.namespace:
-                attr.namespace = "" if target.namespace else None
-            else:
-                attr.namespace = source.namespace
+            attr.namespace = source.namespace
+        else:
+            attr.namespace = "" if target.namespace else None

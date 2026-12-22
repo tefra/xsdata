@@ -49,6 +49,21 @@ class CliTests(TestCase):
         self.assertEqual([source.as_uri()], mock_process.call_args[0][0])
 
     @mock.patch.object(ResourceTransformer, "process")
+    def test_generate_with_multiple_sources(self, mock_process) -> None:
+        directory = fixtures_dir.joinpath("hello")
+        file = directory.joinpath("hello.xsd")
+        url = "http://www.xsdata/schema.xsd"
+        result = self.runner.invoke(
+            cli, ["generate", url, str(file), str(directory), "--package", "foo"]
+        )
+
+        self.assertIsNone(result.exception)
+        self.assertEqual(
+            sorted([url, *resolve_source(str(directory), False)]),
+            mock_process.call_args[0][0],
+        )
+
+    @mock.patch.object(ResourceTransformer, "process")
     def test_generate_with_error(self, mock_process) -> None:
         mock_process.side_effect = CodegenError("Testing", foo="bar")
 

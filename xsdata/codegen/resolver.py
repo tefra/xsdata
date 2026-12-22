@@ -7,7 +7,7 @@ from toposort import toposort_flatten
 
 from xsdata.codegen.exceptions import CodegenError
 from xsdata.codegen.models import Class, Import, get_slug
-from xsdata.utils import collections
+from xsdata.utils import collections, text
 
 logger = logging.getLogger(__name__)
 
@@ -152,6 +152,29 @@ class DependenciesResolver:
                     add = cur.source.split(".")[-1]
 
                 cur.alias = f"{add}:{cur.name}"
+
+        cls.resolve_alias_conflicts(imports, protected)
+
+    @classmethod
+    def resolve_alias_conflicts(cls, imports: list[Import], protected: set[str]):
+        """Add a numeric suffix to the aliases that match another name.
+
+        Args:
+            imports: The list of class import instances
+            protected: The set of protected class names from the module
+        """
+        reserved = protected | {imp.slug for imp in imports if not imp.alias}
+        for imp in imports:
+            if not imp.alias:
+                continue
+
+            alias = imp.alias
+            index = 0
+            while text.alnum(imp.alias) in reserved:
+                index += 1
+                imp.alias = f"{alias}_{index}"
+
+            reserved.add(text.alnum(imp.alias))
 
     def get_class_module(self, qname: str) -> str:
         """Return the module for the given qualified class name.

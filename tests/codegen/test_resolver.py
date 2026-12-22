@@ -205,6 +205,17 @@ class DependenciesResolverTest(FactoryTestCase):
         self.assertEqual("s:e", imports[0].alias)
         self.assertEqual("x:e", imports[1].alias)
 
+        imports = [
+            PackageFactory.create(qname="{a}e", source="models.s"),
+            PackageFactory.create(qname="{b}e", source="models.x"),
+            PackageFactory.create(qname="{b}SE", source="models.x"),
+        ]
+        self.resolver.resolve_conflicts(imports, {"xe", "xe1"})
+
+        self.assertEqual("s:e_1", imports[0].alias)
+        self.assertEqual("x:e_2", imports[1].alias)
+        self.assertIsNone(imports[2].alias)
+
     def test_class_slugs(self) -> None:
         obj = ClassFactory.create(
             qname="a",

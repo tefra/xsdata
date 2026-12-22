@@ -315,8 +315,34 @@ class XmlContext:
     @classmethod
     def get_subclasses(cls, clazz: type) -> Iterator[type]:
         """Return an iterator of the given class subclasses."""
-        subclass: type
+        subclasses: list[type]
         with suppress(TypeError, AttributeError):
-            for subclass in clazz.__subclasses__():
+            subclasses = clazz.__subclasses__()
+            if len(subclasses) > 1:
+                subclasses = cls.skip_replaced(subclasses)
+
+            for subclass in subclasses:
                 yield from cls.get_subclasses(subclass)
                 yield subclass
+
+    @classmethod
+    def skip_replaced(cls, classes: list[type]) -> list[type]:
+        """Skip the classes that were replaced by a dataclass with slots.
+
+        The original class stays in the subclasses of its parents until the
+        next garbage collection. It shares the mapping of the fields with its
+        replacement, which always comes after it.
+
+        Args:
+            classes: The direct subclasses of a class
+
+        Returns:
+            The list of the classes still in use.
+        """
+        fields = [clazz.__dict__.get("__dataclass_fields__") for clazz in classes]
+        latest = {id(value): index for index, value in enumerate(fields)}
+        return [
+            clazz
+            for index, clazz in enumerate(classes)
+            if fields[index] is None or latest[id(fields[index])] == index
+        ]

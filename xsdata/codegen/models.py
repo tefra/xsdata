@@ -543,6 +543,11 @@ class Class(CodegenModel):
     ns_map: dict = field(default_factory=dict)
     parent: Optional["Class"] = field(default=None, compare=False)
 
+    def clone(self, **kwargs: Any) -> "Class":
+        """Return a deep cloned instance, that shares the same parent."""
+        clone = copy.deepcopy(self, {id(self.parent): self.parent})
+        return replace(clone, **kwargs) if kwargs else clone
+
     @property
     def name(self) -> str:
         """Shortcut for the class local name."""

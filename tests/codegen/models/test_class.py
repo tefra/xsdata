@@ -13,6 +13,22 @@ from xsdata.utils.testing import (
 
 
 class ClassTests(FactoryTestCase):
+    def test_clone(self) -> None:
+        outer = ClassFactory.create()
+        inner = ClassFactory.elements(1)
+        nested = ClassFactory.create()
+        inner.parent = outer
+        nested.parent = inner
+        inner.inner.append(nested)
+        outer.inner.append(inner)
+
+        actual = inner.clone(module="foo")
+
+        self.assertIs(outer, actual.parent)
+        self.assertEqual("foo", actual.module)
+        self.assertIsNot(inner.attrs[0], actual.attrs[0])
+        self.assertIsNot(nested, actual.inner[0])
+
     def test_dependencies(self) -> None:
         obj = ClassFactory.create(
             attrs=[

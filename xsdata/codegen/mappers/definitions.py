@@ -309,7 +309,6 @@ class DefinitionsMapper:
             detail_attrs: The fault detail attrs from the operation fault messages
         """
         # faultcode and faultstring are required, faultactor and detail are optional
-        required_fields = ["faultcode", "faultstring"]
         optional_fields = ["faultactor"]
         if detail_attrs:
             detail = cls.build_inner_class(fault_class, "detail", namespace="")
@@ -335,10 +334,8 @@ class DefinitionsMapper:
         collections.prepend(fault_class.attrs, *optional_attrs)
         collections.prepend(
             fault_class.attrs,
-            *(
-                cls.build_attr(f, str(DataType.STRING), native=True, namespace="")
-                for f in required_fields
-            ),
+            cls.build_attr("faultcode", str(DataType.QNAME), native=True),
+            cls.build_attr("faultstring", str(DataType.STRING), native=True),
         )
 
     @classmethod
@@ -353,9 +350,9 @@ class DefinitionsMapper:
             detail_attrs: The fault detail attrs from the operation fault messages
         """
         code = cls.build_inner_class(fault_class, "Code")
-        code.attrs.append(cls.build_soap12_attr("Value"))
+        code.attrs.append(cls.build_soap12_attr("Value", DataType.QNAME))
         subcode = cls.build_inner_class(code, "Subcode")
-        subcode.attrs.append(cls.build_soap12_attr("Value"))
+        subcode.attrs.append(cls.build_soap12_attr("Value", DataType.QNAME))
         code.attrs[-1].restrictions.min_occurs = 0
 
         reason = cls.build_inner_class(fault_class, "Reason")
@@ -376,17 +373,23 @@ class DefinitionsMapper:
             fault_class.attrs.append(cls.build_soap12_attr("Detail", optional=True))
 
     @classmethod
-    def build_soap12_attr(cls, name: str, optional: bool = False) -> Attr:
-        """Build a string attr qualified with the parent namespace.
+    def build_soap12_attr(
+        cls,
+        name: str,
+        data_type: DataType = DataType.STRING,
+        optional: bool = False,
+    ) -> Attr:
+        """Build a native attr qualified with the parent namespace.
 
         Args:
             name: The attr name
+            data_type: The attr data type
             optional: Whether the attr is optional
 
         Returns:
             The new attr instance.
         """
-        attr = cls.build_attr(name, str(DataType.STRING), native=True)
+        attr = cls.build_attr(name, str(data_type), native=True)
         attr.namespace = None
         if optional:
             attr.restrictions.min_occurs = 0

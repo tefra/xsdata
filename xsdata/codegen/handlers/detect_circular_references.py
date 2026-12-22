@@ -65,19 +65,21 @@ class DetectCircularReferences(RelativeHandlerInterface):
         path = set()
         stack = [start]
         while stack:
-            if stop in path:
+            ref = stack.pop()
+            if ref == stop:
                 return True
 
-            ref = stack.pop()
-            path.add(ref)
+            if ref in path:
+                continue
 
+            path.add(ref)
             stack.extend(
                 tp.reference
                 for tp in self.reference_types[ref]
                 if not tp.circular and tp.reference not in path
             )
 
-        return stop in path
+        return False
 
     def build_reference_types(self) -> None:
         """Build the reference types mapping."""

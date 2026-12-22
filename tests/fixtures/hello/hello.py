@@ -69,6 +69,13 @@ class HelloGetHelloAsStringInput:
         name = "Envelope"
         namespace = "http://schemas.xmlsoap.org/soap/envelope/"
 
+    header: HelloGetHelloAsStringInput.Header | None = field(
+        default=None,
+        metadata={
+            "name": "Header",
+            "type": "Element",
+        },
+    )
     body: HelloGetHelloAsStringInput.Body = field(
         metadata={
             "name": "Body",
@@ -86,6 +93,16 @@ class HelloGetHelloAsStringInput:
             }
         )
 
+    @dataclass(kw_only=True)
+    class Header:
+        any_element: list[object] = field(
+            default_factory=list,
+            metadata={
+                "type": "Wildcard",
+                "namespace": "##any",
+            },
+        )
+
 
 @dataclass(kw_only=True)
 class HelloGetHelloAsStringOutput:
@@ -93,6 +110,13 @@ class HelloGetHelloAsStringOutput:
         name = "Envelope"
         namespace = "http://schemas.xmlsoap.org/soap/envelope/"
 
+    header: HelloGetHelloAsStringOutput.Header | None = field(
+        default=None,
+        metadata={
+            "name": "Header",
+            "type": "Element",
+        },
+    )
     body: HelloGetHelloAsStringOutput.Body = field(
         metadata={
             "name": "Body",
@@ -167,6 +191,16 @@ class HelloGetHelloAsStringOutput:
                         "namespace": "http://hello/",
                     },
                 )
+
+    @dataclass(kw_only=True)
+    class Header:
+        any_element: list[object] = field(
+            default_factory=list,
+            metadata={
+                "type": "Wildcard",
+                "namespace": "##any",
+            },
+        )
 
 
 class HelloGetHelloAsString:

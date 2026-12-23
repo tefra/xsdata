@@ -22,6 +22,7 @@ from tests.fixtures.models import (
 )
 from tests.fixtures.wrapper import Charlie, Wrapper
 from xsdata.exceptions import ParserError
+from xsdata.formats.dataclass.context import XmlContext
 from xsdata.formats.dataclass.models.generics import AnyElement, DerivedElement
 from xsdata.formats.dataclass.parsers import DictDecoder
 from xsdata.models.datatype import XmlDate
@@ -413,6 +414,79 @@ class DictDecoderTests(FactoryTestCase):
         data = {"shape": {"name": "a", "points": []}}
         actual = self.decoder.bind_dataclass(data, Drawing)
         self.assertEqual(Drawing(shape=Polygon("a")), actual)
+
+    def test_bind_dataclass_subclasses_remembers_the_nested_classes(self) -> None:
+        @dataclass
+        class Node:
+            child: "Node | None" = field(default=None, metadata={"type": "Element"})
+            other: "Node | None" = field(default=None, metadata={"type": "Element"})
+
+        @dataclass
+        class First(Node): ...
+
+        @dataclass
+        class Second(Node): ...
+
+        class CountingDecoder(DictDecoder):
+            calls = 0
+
+            def bind_dataclass(self, data: dict, clazz: type) -> object:
+                CountingDecoder.calls += 1
+                return super().bind_dataclass(data, clazz)
+
+        context = XmlContext()
+        for clazz in (Node, First, Second):
+            context.build(clazz, globalns={"Node": Node})
+
+        data: dict = {}
+        for _ in range(8):
+            data = {"child": data}
+
+        decoder = CountingDecoder(context=context)
+        self.assertIsInstance(decoder.decode(data, Node), Node)
+        self.assertLess(CountingDecoder.calls, 200)
+        self.assertIsNone(decoder.winners)
+
+        shared: dict = {"child": {}}
+        actual = decoder.decode({"child": {"child": shared, "other": shared}}, Node)
+        self.assertEqual(actual.child.child, actual.child.other)
+        self.assertIsNot(actual.child.child, actual.child.other)
+
+    def test_bind_dataclass_subclasses_with_temporary_data(self) -> None:
+        @dataclass
+        class Shape:
+            x: int | None = field(default=None, metadata={"type": "Element"})
+
+        @dataclass
+        class Circle(Shape):
+            radius: int | None = field(default=None, metadata={"type": "Element"})
+
+        @dataclass
+        class Square(Shape):
+            side: int | None = field(default=None, metadata={"type": "Element"})
+
+        @dataclass
+        class Drawing:
+            shapes: list[Shape] = field(
+                default_factory=list, metadata={"type": "Element"}
+            )
+
+        @dataclass
+        class NamedDrawing(Drawing): ...
+
+        @dataclass
+        class Album:
+            drawing: Drawing | None = field(default=None, metadata={"type": "Element"})
+
+        class LowerCaseDecoder(DictDecoder):
+            def bind_complex_type(self, meta, var, data) -> object:
+                data = {key.lower(): value for key, value in data.items()}
+                return super().bind_complex_type(meta, var, data)
+
+        shapes = [{"X": 1, "RADIUS": 2}, {"X": 1, "SIDE": 2}] * 10
+        actual = LowerCaseDecoder().decode({"drawing": {"shapes": shapes}}, Album)
+        expected = [Circle(x=1, radius=2), Square(x=1, side=2)] * 10
+        self.assertEqual(expected, actual.drawing.shapes)
 
     def test_bind_dataclass_subclasses_with_wrapper(self) -> None:
         @dataclass

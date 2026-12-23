@@ -1,3 +1,4 @@
+import copy
 from collections.abc import Iterable, Sequence
 from contextlib import suppress
 from dataclasses import dataclass, field, replace
@@ -22,10 +23,18 @@ class DictDecoder:
     Args:
         config: Parser configuration
         context: The models context instance
+
+    Attributes:
+        winners: The best class per object and candidates. The nested objects are
+            part of every attempt to bind their parents, without it the attempts
+            multiply per level.
     """
 
     config: ParserConfig = field(default_factory=ParserConfig)
     context: XmlContext = field(default_factory=XmlContext)
+    winners: dict[tuple[int, tuple[type, ...]], tuple[dict, type | None]] | None = (
+        field(init=False, default=None, repr=False, compare=False)
+    )
 
     def decode(self, data: list | dict, clazz: type[T] | None = None) -> T:
         """Parse the input stream into the target class type.
@@ -204,22 +213,57 @@ class DictDecoder:
         Returns:
             An instance of one of the class types representing the parsed content.
         """
+        decoder = self
+        winners = self.winners
+        if winners is None:
+            winners = {}
+            decoder = copy.copy(self)
+            decoder.config = replace(self.config, fail_on_converter_warnings=True)
+            decoder.winners = winners
+
+        classes = tuple(classes)
+        key = (id(data), classes)
+        if key in winners:
+            _, winner = winners[key]
+            obj = decoder.bind_dataclass(data, winner) if winner else None
+        else:
+            obj, winner = decoder.find_best_match(data, classes)
+            # Keep the data as well, to protect the id from being reused
+            winners[key] = data, winner
+
+        if obj:
+            return obj
+
+        raise ParserError(
+            f"Failed to bind object with properties({list(data.keys())}) "
+            f"to any of the {[cls.__qualname__ for cls in classes]}"
+        )
+
+    def find_best_match(
+        self, data: dict, classes: Iterable[type]
+    ) -> tuple[Any, type | None]:
+        """Bind the input data to all the given classes and return the best match.
+
+        Args:
+            data: The loaded data
+            classes: The target class types to try
+
+        Returns:
+            The instance with the best score and its class type, or a tuple
+            of none if the data doesn't fit any.
+        """
         obj = None
+        winner = None
         keys = set(data.keys())
         max_score = (-1.0, 0)
-        decoder = self
-        if not self.config.fail_on_converter_warnings:
-            config = replace(self.config, fail_on_converter_warnings=True)
-            decoder = DictDecoder(config=config, context=self.context)
-
         for clazz in classes:
             if not self.context.class_type.is_model(clazz):
                 continue
 
             if self.context.local_names_match(keys, clazz):
-                candidate = None
+                candidate: Any = None
                 with suppress(Exception):
-                    candidate = decoder.bind_dataclass(data, clazz)
+                    candidate = self.bind_dataclass(data, clazz)
 
                 if candidate is None:
                     continue
@@ -234,14 +278,9 @@ class DictDecoder:
                 if score > max_score:
                     max_score = score
                     obj = candidate
+                    winner = clazz
 
-        if obj:
-            return obj
-
-        raise ParserError(
-            f"Failed to bind object with properties({list(data.keys())}) "
-            f"to any of the {[cls.__qualname__ for cls in classes]}"
-        )
+        return obj, winner
 
     def bind_value(
         self,

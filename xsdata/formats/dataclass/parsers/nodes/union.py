@@ -183,7 +183,9 @@ class UnionNode(XmlNode):
                 obj = result
 
         if obj is None:
-            if not self.is_empty_primitive(text):
+            is_empty = not text and len(self.events) == 2
+            is_model = self.context.class_type.is_model
+            if not is_empty or all(map(is_model, self.candidates)):
                 raise ParserError(f"Failed to parse union node: {self.var.qname}")
 
             if not self.var.nillable:
@@ -197,16 +199,3 @@ class UnionNode(XmlNode):
                 objects.append((None, tail))
 
         return True
-
-    def is_empty_primitive(self, text: str | None) -> bool:
-        """Return whether the element is empty and can be a primitive type.
-
-        Args:
-            text: The element text content
-        """
-        has_children = len(self.events) > 2
-        return (
-            not text
-            and not has_children
-            and not all(map(self.context.class_type.is_model, self.candidates))
-        )

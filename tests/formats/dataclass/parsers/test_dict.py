@@ -459,6 +459,79 @@ class DictDecoderTests(FactoryTestCase):
         actual = self.decoder.bind_dataclass(data, compound)
         self.assertEqual([Circle("a", 1), Shape("b"), 2], actual.choice)
 
+    def test_bind_dataclass_prefers_declared_types_over_subclasses(self) -> None:
+        @dataclass
+        class Account:
+            name: str = field(metadata={"type": "Element"})
+
+        @dataclass
+        class NumberedAccount(Account):
+            number: int = field(metadata={"type": "Element"})
+
+        @dataclass
+        class Card:
+            name: str = field(metadata={"type": "Element"})
+            number: str = field(metadata={"type": "Element"})
+
+        choices = [{"name": "account", "type": Account}, {"name": "card", "type": Card}]
+        payment = make_dataclass(
+            "Payment",
+            [
+                (
+                    "choice",
+                    object,
+                    field(metadata={"type": "Elements", "choices": choices}),
+                ),
+            ],
+        )
+
+        @dataclass
+        class Union:
+            value: Account | Card = field(metadata={"type": "Element"})
+
+        @dataclass
+        class Wildcard:
+            account: Account | None = field(default=None, metadata={"type": "Element"})
+            card: Card | None = field(default=None, metadata={"type": "Element"})
+            value: object = field(default=None, metadata={"type": "Wildcard"})
+
+        card = {"name": "Ann", "number": "0042"}
+        expected = Card("Ann", "0042")
+        actual = self.decoder.bind_dataclass({"choice": card}, payment)
+        self.assertEqual(expected, actual.choice)
+
+        for clazz in (Union, Wildcard):
+            with self.subTest(clazz=clazz.__name__):
+                actual = self.decoder.bind_dataclass({"value": card}, clazz)
+                self.assertEqual(expected, actual.value)
+
+    def test_bind_dataclass_elements_error_lists_the_declared_types(self) -> None:
+        @dataclass
+        class Shape:
+            name: str = field(metadata={"type": "Element"})
+
+        @dataclass
+        class Circle(Shape):
+            size: int = field(metadata={"type": "Element"})
+
+        choices = [{"name": "x", "type": int}, {"name": "shape", "type": Shape}]
+        compound = make_dataclass(
+            "Compound",
+            [
+                (
+                    "choice",
+                    object,
+                    field(metadata={"type": "Elements", "choices": choices}),
+                ),
+            ],
+        )
+
+        with self.assertRaises(ParserError) as cm:
+            self.decoder.bind_dataclass({"choice": {"nope": 1}}, compound)
+
+        self.assertIn("Shape", str(cm.exception))
+        self.assertNotIn("Circle", str(cm.exception))
+
     def test_bind_attributes(self) -> None:
         data = {"attrs": {"a": 1, "b": 2}, "index": 1}
 

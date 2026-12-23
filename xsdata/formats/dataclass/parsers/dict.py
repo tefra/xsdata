@@ -340,38 +340,54 @@ class DictDecoder:
         """
         if var.is_clazz_union:
             # Union of dataclasses
-            return self.bind_best_dataclass(data, self.with_subclasses(var.types))
+            return self.bind_declared_dataclass(data, var.types)
         if var.elements:
             # Compound field with multiple choices
-            return self.bind_best_dataclass(
-                data, self.with_subclasses(var.element_types)
-            )
+            return self.bind_declared_dataclass(data, var.element_types)
         if var.any_type or var.is_wildcard:
             # xs:anyType element, check all meta classes
-            return self.bind_best_dataclass(
-                data, self.with_subclasses(meta.element_types)
-            )
+            return self.bind_declared_dataclass(data, meta.element_types)
 
         assert var.clazz is not None
 
         # field annotation might be an abstract/base type
-        candidates = self.with_subclasses((var.clazz,))
-        if len(candidates) > 1:
-            return self.bind_best_dataclass(data, candidates)
+        subclasses = self.sorted_subclasses((var.clazz,))
+        if subclasses:
+            return self.bind_best_dataclass(data, (var.clazz, *subclasses))
 
         return self.bind_dataclass(data, var.clazz)
 
-    def with_subclasses(self, types: Sequence[type]) -> Sequence[type]:
-        """Return the given types followed by all their subclasses.
+    def bind_declared_dataclass(self, data: dict, types: Sequence[type]) -> Any:
+        """Bind the data to the best match of the declared types of a field.
 
-        The given types come first to win the ties, then any class
-        comes before its own subclasses, then later classes.
+        The subclasses are only tried when none of the declared types bind,
+        otherwise they could win over another declared type.
+
+        Args:
+            data: The complex data value
+            types: The declared types of the field
+
+        Returns:
+            The parsed dataclass instance.
+        """
+        try:
+            return self.bind_best_dataclass(data, types)
+        except ParserError:
+            with suppress(ParserError):
+                return self.bind_best_dataclass(data, self.sorted_subclasses(types))
+            raise
+
+    def sorted_subclasses(self, types: Sequence[type]) -> Sequence[type]:
+        """Return all the subclasses of the given types.
+
+        Any class comes before its own subclasses, then later classes
+        come first.
 
         Args:
             types: The declared types of a field
 
         Returns:
-            The unique types in the order they should be tried.
+            The unique subclasses in the order they should be tried.
         """
         subclasses = [
             subclass
@@ -379,11 +395,8 @@ class DictDecoder:
             if self.context.class_type.is_model(tp)
             for subclass in self.context.get_subclasses(tp)
         ]
-        if not subclasses:
-            return types
-
-        candidates = sorted(reversed(subclasses), key=lambda c: len(c.__mro__))
-        return tuple(dict.fromkeys((*types, *candidates)))
+        ordered = sorted(reversed(subclasses), key=lambda c: len(c.__mro__))
+        return tuple(dict.fromkeys(ordered))
 
     def bind_derived_value(self, meta: XmlMeta, var: XmlVar, data: dict) -> Any:
         """Bind derived data entrypoint.

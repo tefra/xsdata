@@ -1,3 +1,5 @@
+from unittest import mock
+
 from xsdata.codegen.container import ClassContainer
 from xsdata.codegen.handlers.detect_circular_references import DetectCircularReferences
 from xsdata.models.config import GeneratorConfig
@@ -68,7 +70,16 @@ class DetectCircularReferencesTests(FactoryTestCase):
 
         self.assertFalse(first.attrs[0].types[0].circular)
 
-    def test_build_reference_types(self) -> None:
+    @mock.patch.object(DetectCircularReferences, "build_referrers")
+    def test_process_with_native_types(self, mock_build_referrers) -> None:
+        target = ClassFactory.elements(2)
+        self.container.add(target)
+
+        self.processor.process(target)
+
+        mock_build_referrers.assert_not_called()
+
+    def test_build_referrers(self) -> None:
         target = ClassFactory.create()
         inner = ClassFactory.create()
 
@@ -81,11 +92,13 @@ class DetectCircularReferencesTests(FactoryTestCase):
 
         self.container.add(target)
 
-        self.processor.build_reference_types()
+        self.processor.build_referrers()
 
         expected = {
-            target.ref: [inner_attr.types[0]],
-            inner.ref: [inner_attr.types[0]],
+            target.ref: [
+                (target.ref, inner_attr.types[0]),
+                (inner.ref, inner_attr.types[0]),
+            ],
         }
 
-        self.assertEqual(expected, self.processor.reference_types)
+        self.assertEqual(expected, self.processor.referrers)

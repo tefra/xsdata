@@ -1,5 +1,3 @@
-from collections.abc import Iterator
-
 from xsdata.codegen.mixins import (
     ContainerInterface,
     RelativeHandlerInterface,
@@ -14,15 +12,15 @@ class DetectCircularReferences(RelativeHandlerInterface):
         container: The class container instance
 
     Attributes:
-        reference_types: A map of class refs to dependency types
+        referrers: A map of class refs to the classes and types that refer to them
     """
 
-    __slots__ = "container", "reference_types"
+    __slots__ = "container", "referrers"
 
     def __init__(self, container: ContainerInterface):
         """Initialize the class."""
         super().__init__(container)
-        self.reference_types: dict[int, list[AttrType]] = {}
+        self.referrers: dict[int, list[tuple[int, AttrType]]] = {}
 
     def process(self, target: Class) -> None:
         """Go through all the attr types and find circular references.
@@ -30,66 +28,56 @@ class DetectCircularReferences(RelativeHandlerInterface):
         Args:
             target: The class to inspect and update
         """
-        if not self.reference_types:
-            self.build_reference_types()
+        types = [
+            tp
+            for attr in target.attrs
+            for owner in (attr, *attr.choices)
+            for tp in owner.types
+            if not tp.forward and not tp.native and not tp.circular
+        ]
+        if not types:
+            return
 
-        for attr in target.attrs:
-            self.process_types(attr.types, target.ref)
+        if not self.referrers:
+            self.build_referrers()
 
-            for choice in attr.choices:
-                self.process_types(choice.types, target.ref)
-
-    def process_types(self, types: list[AttrType], class_reference: int) -> None:
-        """Go through the types and find circular references.
-
-        Args:
-            types: A list attr/choice type instances
-            class_reference: The parent attr/choice class reference
-        """
+        dependents = self.find_dependents(target.ref)
         for tp in types:
-            if not tp.forward and not tp.native and not tp.circular:
-                tp.circular = self.is_circular(tp.reference, class_reference)
+            tp.circular = tp.reference in dependents
 
-    def is_circular(self, start: int, stop: int) -> bool:
-        """Detect if the start reference leads to the stop reference.
+    def find_dependents(self, reference: int) -> set[int]:
+        """Find all the classes that lead to the given class reference.
 
-        The procedure is a dfs search to avoid max recursion errors.
+        A path that leads to the class never needs the types of the class
+        itself, one search is enough for all of them.
 
         Args:
-            start: The attr type reference
-            stop: The parent class reference
+            reference: The class reference
 
         Returns:
-            Whether the start reference leads back to the stop reference.
+            The set of class references, including the given one.
         """
-        path = set()
-        stack = [start]
+        dependents = {reference}
+        stack = [reference]
         while stack:
-            ref = stack.pop()
-            if ref == stop:
-                return True
+            for ref, tp in self.referrers.get(stack.pop(), ()):
+                if ref not in dependents and not tp.circular:
+                    dependents.add(ref)
+                    stack.append(ref)
 
-            if ref in path:
-                continue
+        return dependents
 
-            path.add(ref)
-            stack.extend(
-                tp.reference
-                for tp in self.reference_types[ref]
-                if not tp.circular and tp.reference not in path
-            )
+    def build_referrers(self) -> None:
+        """Build the referrers mapping."""
 
-        return False
-
-    def build_reference_types(self) -> None:
-        """Build the reference types mapping."""
-
-        def generate(target: Class) -> Iterator[tuple[int, list[AttrType]]]:
-            yield target.ref, [tp for tp in target.types() if tp.reference]
+        def build(target: Class) -> None:
+            for tp in target.types():
+                if tp.reference:
+                    referrers = self.referrers.setdefault(tp.reference, [])
+                    referrers.append((target.ref, tp))
 
             for inner in target.inner:
-                yield from generate(inner)
+                build(inner)
 
         for item in self.container:
-            for ref, types in generate(item):
-                self.reference_types[ref] = types
+            build(item)

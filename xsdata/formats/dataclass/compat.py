@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import abc
+import functools
 from collections.abc import Container, Iterator
 from dataclasses import MISSING, fields, is_dataclass
 from types import MappingProxyType
@@ -37,14 +38,16 @@ class ClassType(abc.ABC):
         """Return the DerivedElement used to bind ambiguous element nodes."""
 
     @property
-    def any_keys(self) -> set[str]:
+    @functools.cache
+    def any_keys(self) -> frozenset[str]:
         """Return the field names of the AnyElement class."""
-        return {field.name for field in self.get_fields(self.any_element)}
+        return frozenset(field.name for field in self.get_fields(self.any_element))
 
     @property
-    def derived_keys(self) -> set[str]:
+    @functools.cache
+    def derived_keys(self) -> frozenset[str]:
         """Return the field names of the DerivedElement class."""
-        return {field.name for field in self.get_fields(self.derived_element)}
+        return frozenset(field.name for field in self.get_fields(self.derived_element))
 
     @abc.abstractmethod
     def is_model(self, obj: Any) -> bool:

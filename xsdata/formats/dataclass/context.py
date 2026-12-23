@@ -193,9 +193,7 @@ class XmlContext:
         """
 
         def get_field_diff(clazz: type) -> int:
-            meta = self.cache[clazz]
-            local_names = {var.local_name for var in meta.get_all_vars()}
-            return len(local_names - field_names)
+            return len(self.cache[clazz].get_field_names() - field_names)
 
         self.build_xsi_cache()
         choices = [
@@ -288,9 +286,7 @@ class XmlContext:
             Whether the class contains all the field names.
         """
         try:
-            meta = self.build(clazz)
-            local_names = {var.local_name for var in meta.get_all_vars()}
-            return not names.difference(local_names)
+            return names <= self.build(clazz).get_field_names()
         except (XmlContextError, NameError, TypeError):
             # The dataclass includes unsupported typing annotations
             # Let's remove it from xsi_cache
@@ -314,9 +310,18 @@ class XmlContext:
 
     @classmethod
     def get_subclasses(cls, clazz: type) -> Iterator[type]:
-        """Return an iterator of the given class subclasses."""
-        subclass: type
+        """Return an iterator of the given class subclasses.
+
+        A dataclass with slots replaces the original class, which stays in the
+        subclasses of its parents until the next garbage collection. The two
+        share the mapping of the fields, and the replacement comes last.
+        """
         with suppress(TypeError, AttributeError):
-            for subclass in clazz.__subclasses__():
+            subclasses: list[type] = clazz.__subclasses__()
+            latest = {
+                id(subclass.__dict__.get("__dataclass_fields__", subclass)): subclass
+                for subclass in subclasses
+            }
+            for subclass in latest.values():
                 yield from cls.get_subclasses(subclass)
                 yield subclass

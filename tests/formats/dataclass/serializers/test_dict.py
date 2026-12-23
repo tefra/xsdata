@@ -1,4 +1,6 @@
-from enum import StrEnum
+from dataclasses import field, make_dataclass
+from datetime import date
+from enum import Enum, StrEnum
 from unittest.case import TestCase
 
 from tests.fixtures.books import BookForm, Books
@@ -106,6 +108,39 @@ class DictEncoderTests(TestCase):
         }
 
         self.assertEqual(expected, value)
+
+    def test_encode_compound_field_with_format(self) -> None:
+        class Magic(Enum):
+            PNG = b"\x89P"
+
+        choices = [
+            {"name": "raw", "type": bytes, "format": "base64"},
+            {"name": "day", "type": date, "format": "%d/%m/%Y"},
+            {"name": "magic", "type": Magic, "format": "base16"},
+            {"name": "x", "type": int},
+        ]
+        compound = make_dataclass(
+            "Compound",
+            [
+                (
+                    "choice",
+                    list[object],
+                    field(metadata={"type": "Elements", "choices": choices}),
+                )
+            ],
+        )
+        obj = compound(
+            [b"a", date(2020, 1, 2), Magic.PNG, 1, DerivedElement("raw", b"a")]
+        )
+
+        expected = [
+            "YQ==",
+            "02/01/2020",
+            "8950",
+            1,
+            {"qname": "raw", "value": "YQ=="},
+        ]
+        self.assertEqual({"choice": expected}, self.encoder.encode(obj))
 
     def test_next_value(self) -> None:
         book = self.books.book[0]

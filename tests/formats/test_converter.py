@@ -11,7 +11,7 @@ import pytest
 from tests.fixtures.datatypes import Telephone
 from xsdata.exceptions import ConverterError
 from xsdata.formats.converter import Converter, ProxyConverter, converter
-from xsdata.models.datatype import XmlDuration, XmlPeriod
+from xsdata.models.datatype import XmlDate, XmlDuration, XmlPeriod
 from xsdata.models.enums import UseType
 
 
@@ -29,6 +29,8 @@ class ConverterFactoryTests(unittest.TestCase):
         self.assertEqual(None, converter.serialize(None))
         self.assertEqual("1", converter.serialize(1))
         self.assertEqual("1 2 3", converter.serialize([1, "2", 3]))
+        self.assertEqual("1 2 3", converter.serialize((1, "2", 3)))
+        self.assertEqual("2020-01-02", converter.serialize(XmlDate(2020, 1, 2)))
         self.assertEqual(None, converter.serialize(None))
         self.assertEqual("1", converter.serialize(1))
         self.assertEqual("1.5", converter.serialize(1.5))

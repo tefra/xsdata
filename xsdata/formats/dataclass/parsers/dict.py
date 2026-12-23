@@ -1,6 +1,7 @@
 from collections.abc import Iterable, Sequence
 from contextlib import suppress
 from dataclasses import dataclass, field, replace
+from enum import Enum
 from typing import Any, get_args, get_origin
 
 from xsdata.exceptions import ParserError
@@ -197,14 +198,15 @@ class DictDecoder:
 
         Args:
             data: The derived element dictionary
-            classes: The target class types to try, the first one wins on a tie
+            classes: The target class types to try, the one with the fewest
+                fields missing from the data wins on a tie, then the first one
 
         Returns:
             An instance of one of the class types representing the parsed content.
         """
         obj = None
         keys = set(data.keys())
-        max_score = -1.0
+        max_score = (-1.0, 0)
         config = replace(self.config, fail_on_converter_warnings=True)
         decoder = DictDecoder(config=config, context=self.context)
 
@@ -217,7 +219,16 @@ class DictDecoder:
                 with suppress(Exception):
                     candidate = decoder.bind_dataclass(data, clazz)
 
-                score = self.context.class_type.score_object(candidate)
+                if candidate is None:
+                    continue
+
+                # A default value says nothing about how well the data fits
+                meta = self.context.build(clazz)
+                names = {var.name for key in keys for var in meta.find_vars(key)}
+                score = (
+                    self.context.class_type.score_object(candidate, names),
+                    -len(meta.get_field_names() - keys),
+                )
                 if score > max_score:
                     max_score = score
                     obj = candidate
@@ -253,7 +264,7 @@ class DictDecoder:
             return dict(value)
 
         # Repeating element, recursively bind the values
-        if not recursive and var.list_element and isinstance(value, list):
+        if not recursive and var.list_element and collections.is_array(value):
             assert var.factory is not None
             return var.factory(
                 self.bind_value(meta, var, val, recursive=True) for val in value
@@ -329,26 +340,63 @@ class DictDecoder:
         """
         if var.is_clazz_union:
             # Union of dataclasses
-            return self.bind_best_dataclass(data, var.types)
+            return self.bind_declared_dataclass(data, var.types)
         if var.elements:
             # Compound field with multiple choices
-            return self.bind_best_dataclass(data, var.element_types)
+            return self.bind_declared_dataclass(data, var.element_types)
         if var.any_type or var.is_wildcard:
             # xs:anyType element, check all meta classes
-            return self.bind_best_dataclass(data, meta.element_types)
+            return self.bind_declared_dataclass(data, meta.element_types)
 
         assert var.clazz is not None
 
-        subclasses = list(self.context.get_subclasses(var.clazz))
+        # field annotation might be an abstract/base type
+        subclasses = self.sorted_subclasses((var.clazz,))
         if subclasses:
-            # field annotation is an abstract/base type, it wins the ties,
-            # then any class wins over its own subclasses, then later classes:
-            # with slots=True dataclass replaces the class it decorates, and both
-            # stay in __subclasses__ until the next garbage collection
-            candidates = sorted(reversed(subclasses), key=lambda c: len(c.__mro__))
-            return self.bind_best_dataclass(data, (var.clazz, *candidates))
+            return self.bind_best_dataclass(data, (var.clazz, *subclasses))
 
         return self.bind_dataclass(data, var.clazz)
+
+    def bind_declared_dataclass(self, data: dict, types: Sequence[type]) -> Any:
+        """Bind the data to the best match of the declared types of a field.
+
+        The subclasses are only tried when none of the declared types bind,
+        otherwise they could win over another declared type.
+
+        Args:
+            data: The complex data value
+            types: The declared types of the field
+
+        Returns:
+            The parsed dataclass instance.
+        """
+        try:
+            return self.bind_best_dataclass(data, types)
+        except ParserError:
+            with suppress(ParserError):
+                return self.bind_best_dataclass(data, self.sorted_subclasses(types))
+            raise
+
+    def sorted_subclasses(self, types: Sequence[type]) -> Sequence[type]:
+        """Return all the subclasses of the given types.
+
+        Any class comes before its own subclasses, then later classes
+        come first.
+
+        Args:
+            types: The declared types of a field
+
+        Returns:
+            The unique subclasses in the order they should be tried.
+        """
+        subclasses = [
+            subclass
+            for tp in types
+            if self.context.class_type.is_model(tp)
+            for subclass in self.context.get_subclasses(tp)
+        ]
+        ordered = sorted(reversed(subclasses), key=lambda c: len(c.__mro__))
+        return tuple(dict.fromkeys(ordered))
 
     def bind_derived_value(self, meta: XmlMeta, var: XmlVar, data: dict) -> Any:
         """Bind derived data entrypoint.
@@ -419,15 +467,37 @@ class DictDecoder:
         """
         for var in xml_vars:
             if var.local_name == key:
-                var_is_list = var.list_element or var.tokens
-                is_array = collections.is_array(value)
-                if is_array == var_is_list:
+                if cls.accepts_value(var, value):
                     return var
             elif var.wrapper == key:
-                if isinstance(value, dict) and var.local_name in value:
-                    val = value[var.local_name]
-                    var_is_list = var.list_element or var.tokens
-                    is_array = collections.is_array(val)
-                    if is_array == var_is_list:
-                        return var
+                if (
+                    isinstance(value, dict)
+                    and var.local_name in value
+                    and cls.accepts_value(var, value[var.local_name])
+                ):
+                    return var
         return None
+
+    @classmethod
+    def accepts_value(cls, var: XmlVar, value: Any) -> bool:
+        """Return whether the var and the value are both arrays or neither is.
+
+        An enum member with a list of values is also an array in the data.
+
+        Args:
+            var: The xml var instance
+            value: The data value
+
+        Returns:
+            The boolean result.
+        """
+        is_array = collections.is_array(value)
+        if is_array == (var.list_element or var.tokens):
+            return True
+
+        return is_array and any(
+            collections.is_array(member.value)
+            for tp in var.types
+            if issubclass(tp, Enum)
+            for member in tp
+        )

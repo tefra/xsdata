@@ -341,7 +341,7 @@ class XmlVar(MetaMixin):
             The choice xml var instance or None if there are no matches.
         """
         tp = type(value) if not is_tokens else type(value[0])
-        derived = None
+        fallback = None
         for element in self.elements.values():
             if (element.any_type or element.clazz) or element.tokens != is_tokens:
                 continue
@@ -362,13 +362,25 @@ class XmlVar(MetaMixin):
             # A subclass, e.g. of XmlDateTime, matches its base type when
             # nothing else does. A bool is an int, but isn't written as one.
             if (
-                derived is None
+                fallback is None
                 and tp is not bool
                 and any(issubclass(tp, t) for t in element.types)
             ):
-                derived = element
+                fallback = element
 
-        return derived
+            # Almost any text is also valid base64, a choice with a format
+            # matches a string when nothing else does.
+            if (
+                fallback is None
+                and element.format
+                and all(
+                    converter.test(val, element.types, format=element.format)
+                    for val in (value if is_tokens else (value,))
+                )
+            ):
+                fallback = element
+
+        return fallback
 
     def is_optional(self, value: Any) -> bool:
         """Verify this var is optional and the value matches the default one.
@@ -451,6 +463,7 @@ class XmlMeta(MetaMixin):
         "_attribute_vars",
         "_children",
         "_element_vars",
+        "_field_names",
         "_vars_by_name",
         "any_attributes",
         "attributes",
@@ -472,6 +485,7 @@ class XmlMeta(MetaMixin):
     _attribute_vars: tuple[XmlVar, ...]
     _children: dict[str, tuple[XmlVar, ...]]
     _element_vars: tuple[XmlVar, ...]
+    _field_names: frozenset[str]
     _vars_by_name: dict[str, tuple[XmlVar, ...]]
 
     def __init__(
@@ -545,6 +559,16 @@ class XmlMeta(MetaMixin):
             result = itertools.chain(self.get_element_vars(), self.get_attribute_vars())
             self._all_vars = tuple(sorted(result, key=get_index))
             return self._all_vars
+
+    def get_field_names(self) -> frozenset[str]:
+        """Return the names of the class fields in the json/dict documents."""
+        try:
+            return self._field_names
+        except AttributeError:
+            self._field_names = frozenset(
+                var.wrapper or var.local_name for var in self.get_all_vars()
+            )
+            return self._field_names
 
     def find_vars(self, name: str) -> tuple[XmlVar, ...]:
         """Find all class vars with the given local or wrapper name.

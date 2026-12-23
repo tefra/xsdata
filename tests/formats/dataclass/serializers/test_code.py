@@ -128,6 +128,18 @@ class PycodeSerializerTests(TestCase):
         iterator = self.serializer.repr_object(set(), 0, set())
         self.assertEqual("set()", "".join(iterator))
 
+    def test_write_object_with_array(self) -> None:
+        cases = {
+            "[\n    1,\n]": [1],
+            "(\n    1,\n)": (1,),
+            "{\n    1,\n}": {1},
+            "frozenset({\n    1,\n})": frozenset((1,)),
+        }
+        for expected, value in cases.items():
+            with self.subTest(expected):
+                iterator = self.serializer.repr_object(value, 0, set())
+                self.assertEqual(expected, "".join(iterator))
+
     def test_write_object_with_mapping(self) -> None:
         iterator = self.serializer.repr_object({}, 0, set())
         self.assertEqual("{}", "".join(iterator))

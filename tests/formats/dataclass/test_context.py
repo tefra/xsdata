@@ -104,6 +104,20 @@ class XmlContextTests(FactoryTestCase):
         self.assertIsNone(self.ctx.find_subclass(c, "Unknown"))
         self.assertIsNone(self.ctx.find_subclass(c, "Other"))
 
+    def test_find_subclass_with_slots(self) -> None:
+        fields = [("x", int)]
+        a = make_dataclass("A", fields=fields, slots=True)
+        b = make_dataclass("B", fields=fields, bases=(a,), slots=True)
+
+        # Hold on to the class that slots replaced, or it might get collected
+        replaced, latest = a.__subclasses__()
+        self.assertIsNot(b, replaced)
+        self.assertIs(b, latest)
+
+        self.assertEqual([b], list(self.ctx.get_subclasses(a)))
+        self.assertIs(b, self.ctx.find_subclass(a, "B"))
+        self.assertNotIn(replaced, self.ctx.xsi_cache["B"])
+
     def test_is_binding_model(self) -> None:
         self.assertTrue(self.ctx.is_binding_model(ChoiceType))
 

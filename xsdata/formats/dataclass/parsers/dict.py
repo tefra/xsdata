@@ -32,8 +32,8 @@ class DictDecoder:
 
     config: ParserConfig = field(default_factory=ParserConfig)
     context: XmlContext = field(default_factory=XmlContext)
-    winners: dict[tuple[int, tuple[type, ...]], type | None] | None = field(
-        init=False, default=None, repr=False, compare=False
+    winners: dict[tuple[int, tuple[type, ...]], tuple[dict, type | None]] | None = (
+        field(init=False, default=None, repr=False, compare=False)
     )
 
     def decode(self, data: list | dict, clazz: type[T] | None = None) -> T:
@@ -224,10 +224,12 @@ class DictDecoder:
         classes = tuple(classes)
         key = (id(data), classes)
         if key in winners:
-            winner = winners[key]
+            _, winner = winners[key]
             obj = decoder.bind_dataclass(data, winner) if winner else None
         else:
-            obj, winners[key] = decoder.find_best_match(data, classes)
+            obj, winner = decoder.find_best_match(data, classes)
+            # Keep the data as well, to protect the id from being reused
+            winners[key] = data, winner
 
         if obj:
             return obj

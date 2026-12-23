@@ -99,10 +99,12 @@ class XmlEventWriterTests(TestCase):
             content: list[object] = field(metadata={"type": "Wildcard", "mixed": True})
 
         self.serializer.config.xml_declaration = False
-        child = AnyElement(qname="e", text="\r<", tail="c\r\n")
+        child = AnyElement(qname="any-child", text="\r<", tail="c\r\n")
         obj = Paragraph(content=["a\r\nb\r", child])
         actual = self.serializer.render(obj)
-        self.assertEqual("<p>a&#13;\nb&#13;<e>&#13;&lt;</e>c&#13;\n</p>\n", actual)
+        self.assertEqual(
+            "<p>a&#13;\nb&#13;<any-child>&#13;&lt;</any-child>c&#13;\n</p>\n", actual
+        )
         self.assertEqual(obj, XmlParser().from_string(actual, Paragraph))
 
         self.serializer.writer = LxmlEventWriter

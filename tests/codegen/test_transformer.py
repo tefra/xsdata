@@ -1,3 +1,4 @@
+import os
 import pickle
 import tempfile
 from pathlib import Path
@@ -550,4 +551,5 @@ class ResourceTransformerTests(FactoryTestCase):
         )
 
         self.assertEqual(expected, actual)
-        self.assertEqual(0o700, cache_dir.stat().st_mode & 0o777)
+        if os.name == "posix":
+            self.assertEqual(0o700, cache_dir.stat().st_mode & 0o777)

@@ -27,7 +27,7 @@ def validate_bindings(schema: Path, clazz: type) -> None:
     obj = xml_parser.from_path(sample, clazz)
 
     code = pycode_serializer.render(obj)
-    sample.with_suffix(".py").write_text(code)
+    sample.with_suffix(".py").write_text(code, encoding="utf-8")
 
     actual = json_serializer.render(obj)
 

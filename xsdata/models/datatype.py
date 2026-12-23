@@ -80,9 +80,6 @@ class XmlDate(NamedTuple):
     def from_string(cls, string: str) -> "XmlDate":
         """Initialize from string with format `%Y-%m-%dT%z`."""
         year, month, day, offset = parse_date_args(string, DateFormat.DATE)
-        assert year is not None
-        assert month is not None
-        assert day is not None
         validate_date(year, month, day)
         validate_offset(offset)
         return cls(year, month, day, offset)
@@ -182,14 +179,6 @@ class XmlDateTime(NamedTuple):
             fractional_second,
             offset,
         ) = parse_date_args(string, DateFormat.DATE_TIME)
-
-        assert year is not None
-        assert month is not None
-        assert day is not None
-        assert hour is not None
-        assert minute is not None
-        assert second is not None
-        assert fractional_second is not None
 
         validate_date(year, month, day)
         validate_time(hour, minute, second, fractional_second)
@@ -391,11 +380,6 @@ class XmlTime(NamedTuple):
         (hour, minute, second, fractional_second, offset) = parse_date_args(
             string, DateFormat.TIME
         )
-
-        assert hour is not None
-        assert minute is not None
-        assert second is not None
-        assert fractional_second is not None
 
         validate_time(hour, minute, second, fractional_second)
         validate_offset(offset)

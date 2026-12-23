@@ -18,15 +18,10 @@ class SourceGenerator(DataclassGenerator):
     def validate_imports(self) -> None: ...
 
 
-@pytest.fixture(
-    scope="module",
-    params=["bpmn/schemas/BPMN20.xsd", "sabre/schemas"],
-    ids=["bpmn", "sabre"],
-)
+@pytest.fixture(scope="module", params=["bpmn", "sabre"])
 def uris(request) -> list[str]:
-    path = samples_path().joinpath(request.param)
-    sources = [path] if path.is_file() else sorted(path.glob("*.xsd"))
-    return [source.as_uri() for source in sources]
+    schemas = samples_path().joinpath(request.param, "schemas")
+    return [schema.as_uri() for schema in sorted(schemas.glob("*.xsd"))]
 
 
 def parse(uris: list[str]) -> list[Class]:
@@ -42,7 +37,7 @@ def analyze(classes: list[Class]) -> list[Class]:
 class TestCodegen:
     @pytest.mark.benchmark(group="Codegen: parse")
     def test_parse(self, benchmark, uris) -> None:
-        assert benchmark.pedantic(parse, args=(uris,), warmup_rounds=1, rounds=3)
+        assert benchmark(parse, uris)
 
     @pytest.mark.benchmark(group="Codegen: analyze")
     def test_analyze(self, benchmark, uris) -> None:
@@ -52,7 +47,7 @@ class TestCodegen:
         def setup() -> tuple[tuple[list[Class]], dict]:
             return (pickle.loads(dump),), {}
 
-        assert benchmark.pedantic(analyze, setup=setup, warmup_rounds=1, rounds=3)
+        assert benchmark.pedantic(analyze, setup=setup)
 
     @pytest.mark.benchmark(group="Codegen: render")
     def test_render(self, benchmark, uris, tmp_path: Path, monkeypatch) -> None:
@@ -64,4 +59,4 @@ class TestCodegen:
         def render() -> list:
             return list(generator.render(classes))
 
-        assert benchmark.pedantic(render, warmup_rounds=1, rounds=3)
+        assert benchmark(render)

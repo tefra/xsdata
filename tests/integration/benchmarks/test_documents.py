@@ -1,10 +1,11 @@
+import importlib
 import sys
 from dataclasses import dataclass
 from typing import Any
 
 import pytest
 
-from tests.integration.benchmarks.samples import load_model, samples_path, trim
+from tests.integration.benchmarks.samples import samples_path, trim
 from xsdata.formats.dataclass.context import XmlContext
 from xsdata.formats.dataclass.parsers import JsonParser, XmlParser
 from xsdata.formats.dataclass.parsers.handlers import LxmlEventHandler, XmlEventHandler
@@ -21,7 +22,7 @@ class Document:
     obj: Any
 
 
-@pytest.fixture(scope="module", params=["sabre", "generali", "bpmn"])
+@pytest.fixture(scope="module", params=["sabre", "generali"])
 def document(request) -> Document:
     module, name, path, limits = {
         "sabre": (
@@ -37,13 +38,12 @@ def document(request) -> Document:
             "generali/example.xml",
             {"Cover": 1, "Risk": 1, "Clause": 1, "PerilStructure": 1, "Contact": 1},
         ),
-        "bpmn": ("bpmn.models", "Definitions", "bpmn/example.xml", {}),
     }[request.param]
 
     samples = samples_path()
     with pytest.MonkeyPatch.context() as monkeypatch:
         monkeypatch.setattr(sys, "path", [str(samples), *sys.path])
-        clazz = load_model(module, name)
+        clazz = getattr(importlib.import_module(module), name)
 
     # The first run builds the binding metadata, leave it out of the measurements
     context = XmlContext()

@@ -1,4 +1,3 @@
-import importlib
 import os
 from pathlib import Path
 
@@ -19,10 +18,6 @@ def samples_path() -> Path:
         pytest.skip("Clone xsdata-samples next to xsdata or set XSDATA_SAMPLES")
 
     return sibling
-
-
-def load_model(module: str, name: str) -> type:
-    return getattr(importlib.import_module(module), name)
 
 
 def trim(source: Path, limits: dict[str, int]) -> bytes:

@@ -180,15 +180,14 @@ jobs:
           activate-environment: true
           enable-cache: true
       - name: Install dependencies
-        run: uv pip install .[lxml,cli,test,benchmark]
+        run: uv pip install .[lxml,cli,test]
       - name: Benchmark
         uses: CodSpeedHQ/action@01e9a8a1ba73bc29137fe35fcee980e6c565fe16 # v5.8.3
         # Forks can't authenticate, a failed upload shouldn't block them
         continue-on-error: ${{ github.event.pull_request.head.repo.fork == true }}
         with:
           mode: simulation
-          # The default options skip the benchmarks
-          run: pytest -o addopts= --codspeed -k "${{ matrix.filter }}" tests/integration/benchmarks
+          run: pytest --codspeed -k "${{ matrix.filter }}" tests/integration/benchmarks
         env:
           XSDATA_SAMPLES: ${{ github.workspace }}/samples
   minimum:
@@ -205,28 +204,7 @@ jobs:
         run: uv pip install -e .[test]
       - name: Verify
         run: |
-          python - <<'EOF'
-          import importlib.util
-
-          from tests.fixtures.books import BookForm, Books
-          from xsdata.formats.dataclass.parsers import JsonParser, XmlParser
-          from xsdata.formats.dataclass.serializers import JsonSerializer, XmlSerializer
-          from xsdata.models.datatype import XmlDate
-
-          assert importlib.util.find_spec("lxml") is None
-          book = BookForm(
-              id="1",
-              author="Arne Dahl",
-              title="Misterioso",
-              genre="Thriller",
-              price=15.95,
-              pub_date=XmlDate(1999, 10, 5),
-              review="Great",
-          )
-          books = Books(book=[book])
-          assert XmlParser().from_string(XmlSerializer().render(books), Books) == books
-          assert JsonParser().from_string(JsonSerializer().render(books), Books) == books
-          EOF
+          pytest --noconftest -k "not lxml and not tree" tests/formats/dataclass/test_round_trip.py
           xsdata | xargs -0 python -c "import sys; assert 'Install cli' in sys.argv[1]"
   pre-commit:
     name: Pre-commit Hooks

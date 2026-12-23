@@ -1,3 +1,4 @@
+from collections.abc import Callable
 from datetime import date, datetime, time
 from decimal import Decimal
 from enum import Enum
@@ -82,14 +83,22 @@ def sample(request) -> tuple[str, Any, dict]:
     return request.param
 
 
+def repeat(func: Callable, *args: Any, **kwargs: Any) -> Any:
+    """A single call is too short, compared to the overhead of the benchmark."""
+    for _ in range(100):
+        result = func(*args, **kwargs)
+
+    return result
+
+
 class TestConverters:
     @pytest.mark.benchmark(group="Converters: deserialize")
     def test_deserialize(self, benchmark, sample) -> None:
         raw, value, kwargs = sample
-        result = benchmark(converter.deserialize, raw, [type(value)], **kwargs)
+        result = benchmark(repeat, converter.deserialize, raw, [type(value)], **kwargs)
         assert result == value
 
     @pytest.mark.benchmark(group="Converters: serialize")
     def test_serialize(self, benchmark, sample) -> None:
         raw, value, kwargs = sample
-        assert benchmark(converter.serialize, value, **kwargs) == raw
+        assert benchmark(repeat, converter.serialize, value, **kwargs) == raw

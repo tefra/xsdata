@@ -7,18 +7,19 @@ from typing import Any
 
 import pytest
 
+from xsdata.formats.dataclass import serializers
 from xsdata.formats.dataclass.context import XmlContext
 from xsdata.formats.dataclass.models.generics import AnyElement, DerivedElement
-from xsdata.formats.dataclass.parsers import DictDecoder, JsonParser, XmlParser
-from xsdata.formats.dataclass.parsers.handlers import (
-    LxmlEventHandler,
-    XmlEventHandler,
+from xsdata.formats.dataclass.parsers import (
+    DictDecoder,
+    JsonParser,
+    XmlParser,
+    handlers,
 )
 from xsdata.formats.dataclass.serializers import (
     DictEncoder,
     JsonSerializer,
     PycodeSerializer,
-    TreeSerializer,
     XmlSerializer,
 )
 
@@ -96,9 +97,11 @@ def pycode_round_trip(obj: Any) -> Any:
 
 
 FORMATS: dict[str, Callable[[Any], Any]] = {
-    "xml-lxml": lambda obj: xml_round_trip(obj, LxmlEventHandler),
-    "xml-native": lambda obj: xml_round_trip(obj, XmlEventHandler),
-    "tree": lambda obj: XmlParser().parse(TreeSerializer().render(obj), type(obj)),
+    "xml-lxml": lambda obj: xml_round_trip(obj, handlers.LxmlEventHandler),
+    "xml-native": lambda obj: xml_round_trip(obj, handlers.XmlEventHandler),
+    "tree": lambda obj: XmlParser().parse(
+        serializers.TreeSerializer().render(obj), type(obj)
+    ),
     "json": lambda obj: JsonParser().from_string(
         JsonSerializer().render(obj), type(obj)
     ),

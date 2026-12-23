@@ -39,6 +39,6 @@ class TestCircularReferences:
         def setup() -> tuple[tuple[ClassContainer], dict]:
             return (make_container(number=150, references=5),), {}
 
-        classes = benchmark.pedantic(detect, setup=setup, warmup_rounds=1, rounds=5)
+        classes = benchmark.pedantic(detect, setup=setup)
         assert all(tp.circular for tp in classes[0].types())
         assert not any(tp.circular for tp in classes[-1].types())

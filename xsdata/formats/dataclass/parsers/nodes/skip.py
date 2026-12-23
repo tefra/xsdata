@@ -4,11 +4,7 @@ from xsdata.formats.dataclass.parsers.mixins import XmlNode
 class SkipNode(XmlNode):
     """Utility node to skip parsing unknown properties."""
 
-    __slots__ = "ns_map"
-
-    def __init__(self):
-        """Initialize the xml node."""
-        self.ns_map = {}
+    __slots__ = ()
 
     def child(self, qname: str, attrs: dict, ns_map: dict, position: int) -> XmlNode:
         """Skip nodes children are skipped as well."""

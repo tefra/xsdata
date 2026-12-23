@@ -154,6 +154,18 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Pinned, so that only the changes in xsdata move the numbers
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: tefra/xsdata-samples
+          ref: 535a23213673530c8fc5f15dad2d4b2f18c0488c
+          path: samples
+          persist-credentials: false
+          sparse-checkout: |
+            bpmn
+            generali
+            sabre
+            ubl
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           python-version: '3.11'
@@ -164,6 +176,8 @@ jobs:
       - name: Benchmark
         run: |
           pytest --benchmark-only --benchmark-columns=min,max,mean,median tests/integration/benchmarks
+        env:
+          XSDATA_SAMPLES: ${{ github.workspace }}/samples
   minimum:
     name: Minimum Installation
     runs-on: ubuntu-latest
@@ -178,10 +192,28 @@ jobs:
         run: uv pip install -e .[test]
       - name: Verify
         run: |
-          python benchmark.py -c XmlEventWriter
-          python benchmark.py -c XmlEventHandler
-          python benchmark.py -c JsonParser
-          python benchmark.py -c JsonSerializer
+          python - <<'EOF'
+          import importlib.util
+
+          from tests.fixtures.books import BookForm, Books
+          from xsdata.formats.dataclass.parsers import JsonParser, XmlParser
+          from xsdata.formats.dataclass.serializers import JsonSerializer, XmlSerializer
+          from xsdata.models.datatype import XmlDate
+
+          assert importlib.util.find_spec("lxml") is None
+          book = BookForm(
+              id="1",
+              author="Arne Dahl",
+              title="Misterioso",
+              genre="Thriller",
+              price=15.95,
+              pub_date=XmlDate(1999, 10, 5),
+              review="Great",
+          )
+          books = Books(book=[book])
+          assert XmlParser().from_string(XmlSerializer().render(books), Books) == books
+          assert JsonParser().from_string(JsonSerializer().render(books), Books) == books
+          EOF
           xsdata | xargs -0 python -c "import sys; assert 'Install cli' in sys.argv[1]"
   pre-commit:
     name: Pre-commit Hooks

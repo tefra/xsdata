@@ -276,6 +276,10 @@ class DictDecoderTests(FactoryTestCase):
 
         self.assertIsInstance(actual.element, TypeC)
 
+        self.decoder.config.fail_on_converter_warnings = True
+        actual = self.decoder.bind_dataclass(data, UnionType)
+        self.assertIsInstance(actual.element, TypeC)
+
         with self.assertRaises(ParserError) as cm:
             self.decoder.bind_dataclass({"element": {"a": 1}}, UnionType)
 

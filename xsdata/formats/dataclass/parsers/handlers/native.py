@@ -56,11 +56,18 @@ class XmlEventHandler(XmlHandler):
         Returns:
             An instance of the class type representing the parsed content.
         """
-        element_ns_map: dict = {}
+        ns_maps: list[dict[str | None, str]] = [{}]
+        element_ns_map: dict[str | None, str] = {}
         for event, element in context:
             if event == EventType.START:
                 if len(self.queue) >= 256:
                     raise ParserError("Maximum element depth of 256 exceeded")
+
+                if element_ns_map:
+                    ns_maps.append(ns_maps[-1] | element_ns_map)
+                    element_ns_map = {}
+                else:
+                    ns_maps.append(ns_maps[-1])
 
                 self.parser.start(
                     self.clazz,
@@ -68,9 +75,8 @@ class XmlEventHandler(XmlHandler):
                     self.objects,
                     element.tag,
                     element.attrib,
-                    self.merge_parent_namespaces(element_ns_map),
+                    ns_maps[-1],
                 )
-                element_ns_map = {}
             elif event == EventType.END:
                 self.parser.end(
                     self.queue,
@@ -80,6 +86,7 @@ class XmlEventHandler(XmlHandler):
                     element.tail,
                 )
                 element.clear()
+                ns_maps.pop()
             elif event == EventType.START_NS:
                 prefix, uri = element
                 prefix = prefix or None
@@ -90,32 +97,6 @@ class XmlEventHandler(XmlHandler):
                 raise XmlHandlerError(f"Unhandled event: `{event}`.")
 
         return self.objects[-1][1] if self.objects else None
-
-    def merge_parent_namespaces(self, ns_map: dict[str | None, str]) -> dict:
-        """Merge the given prefix-URI map with the parent node map.
-
-        This method also registers new prefixes with the parser.
-
-        Args:
-            ns_map: The current element namespace prefix-URI map
-
-        Returns:
-            The new merged namespace prefix-URI map.
-        """
-        if self.queue:
-            parent_ns_map = self.queue[-1].ns_map
-
-            if not ns_map:
-                return parent_ns_map
-
-            result = parent_ns_map.copy() if parent_ns_map else {}
-        else:
-            result = {}
-
-        for prefix, uri in ns_map.items():
-            result[prefix] = uri
-
-        return result
 
 
 def iterwalk(element: etree.Element, ns_map: dict) -> Iterator[tuple[str, Any]]:

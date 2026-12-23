@@ -1,6 +1,8 @@
 import sys
+from dataclasses import dataclass, field
 from unittest.case import TestCase
 from xml import etree
+from xml.etree.ElementTree import QName
 
 import pytest
 
@@ -8,6 +10,7 @@ from tests import fixtures_dir
 from tests.fixtures.books import BookForm, Books
 from tests.fixtures.books.fixtures import books, events, events_default_ns
 from xsdata.exceptions import ParserError, XmlHandlerError
+from xsdata.formats.dataclass.parsers import XmlParser
 from xsdata.formats.dataclass.parsers.bases import RecordParser
 from xsdata.formats.dataclass.parsers.handlers import XmlEventHandler
 from xsdata.formats.dataclass.parsers.handlers.native import get_base_url
@@ -29,6 +32,43 @@ class XmlEventHandlerTests(TestCase):
         self.assertEqual(books, self.parser.from_path(path, Books))
         self.assertEqual({None: "urn:books"}, self.parser.ns_map)
         self.assertEqual(events_default_ns, self.parser.events)
+
+    def test_parse_with_ns_on_wrapper(self) -> None:
+        @dataclass
+        class Root:
+            item: list[QName] = field(
+                default_factory=list, metadata={"type": "Element", "wrapper": "items"}
+            )
+
+        xml = (
+            '<Root xmlns:p="old">'
+            '<items xmlns:p="new"><item>p:a</item></items>'
+            "<items><item>p:a</item></items>"
+            "</Root>"
+        )
+        actual = XmlParser(handler=XmlEventHandler).from_string(xml, Root)
+        self.assertEqual([QName("new", "a"), QName("old", "a")], actual.item)
+
+    def test_parse_with_ns_inside_union(self) -> None:
+        @dataclass
+        class Inner:
+            name: QName | None = field(default=None, metadata={"type": "Element"})
+
+        @dataclass
+        class First:
+            inner: Inner | None = field(default=None, metadata={"type": "Element"})
+
+        @dataclass
+        class Root:
+            item: First | int | None = field(default=None, metadata={"type": "Element"})
+
+        xml = (
+            '<Root xmlns:p="old">'
+            '<item><inner xmlns:p="new"><name>p:a</name></inner></item>'
+            "</Root>"
+        )
+        actual = XmlParser(handler=XmlEventHandler).from_string(xml, Root)
+        self.assertEqual(First(Inner(QName("new", "a"))), actual.item)
 
     def test_parse_context_with_unhandled_event(self) -> None:
         context = [("reverse", None)]

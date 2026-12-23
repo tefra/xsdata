@@ -724,6 +724,10 @@ class XmlPeriod(UserString):
 
         return NotImplemented
 
+    def __hash__(self) -> int:
+        """Return the same hash for equal instances."""
+        return hash(self._period)
+
 
 class XmlHexBinary(bytes):
     """Subclass bytes to infer base16 format.

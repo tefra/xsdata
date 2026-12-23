@@ -653,6 +653,16 @@ class XmlPeriodTests(TestCase):
         obj = XmlPeriod("--02-29")
         self.assertEqual('XmlPeriod("--02-29")', repr(obj))
 
+    def test_hash(self) -> None:
+        for first, second in (
+            ("2001", "2001 "),
+            ("--05--", "--05"),
+            ("2001Z", "2001+00:00"),
+        ):
+            a, b = XmlPeriod(first), XmlPeriod(second)
+            self.assertEqual(a, b)
+            self.assertEqual(hash(a), hash(b))
+
     def test_equal(self) -> None:
         a = XmlPeriod("--02-29")
         b = XmlPeriod("--02-29")

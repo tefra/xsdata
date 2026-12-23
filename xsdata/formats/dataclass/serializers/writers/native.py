@@ -119,6 +119,14 @@ class XmlEventWriter(XmlWriter):
             self.handler.ignorableWhitespace("\n")
 
     def set_characters(self, data: str) -> None:
-        """Write text and skip the next indentation, so mixed content stays intact."""
+        """Write text and skip the next indentation, so mixed content stays intact.
+
+        Carriage returns are written as character references, because
+        parsers read a literal one as a newline.
+        """
         self.wrote_text = True
-        self.handler.characters(data)
+        for index, part in enumerate(data.split("\r")):
+            if index:
+                # characters() would escape the ampersand, this method does not
+                self.handler.ignorableWhitespace("&#13;")
+            self.handler.characters(part)

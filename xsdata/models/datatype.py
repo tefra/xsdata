@@ -129,6 +129,34 @@ class XmlDate(NamedTuple):
 
         return f"{self.__class__.__qualname__}({', '.join(map(str, args))})"
 
+    def __hash__(self) -> int:
+        """Return the same hash for equal instances."""
+        return hash(_timeline(self))
+
+    def __eq__(self, other: Any) -> bool:
+        """Return self == other."""
+        return _cmp(self, other, operator.eq)
+
+    def __ne__(self, other: Any) -> bool:
+        """Return self != other."""
+        return _cmp(self, other, operator.ne)
+
+    def __lt__(self, other: Any) -> bool:
+        """Return self < other."""
+        return _cmp(self, other, operator.lt)
+
+    def __le__(self, other: Any) -> bool:
+        """Return self <= other."""
+        return _cmp(self, other, operator.le)
+
+    def __gt__(self, other: Any) -> bool:
+        """Return self > other."""
+        return _cmp(self, other, operator.gt)
+
+    def __ge__(self, other: Any) -> bool:
+        """Return self >= other."""
+        return _cmp(self, other, operator.ge)
+
 
 class XmlDateTime(NamedTuple):
     """Concrete xs:dateTime builtin type.
@@ -470,7 +498,7 @@ class XmlTime(NamedTuple):
         return _cmp(self, other, operator.ge)
 
 
-DurationType = XmlTime | XmlDateTime
+DurationType = XmlDate | XmlTime | XmlDateTime
 
 
 def _timeline(value: DurationType) -> int:
@@ -480,6 +508,11 @@ def _timeline(value: DurationType) -> int:
 
     https://www.w3.org/TR/xmlschema11-2/#vp-dt-timeOnTimeline
     """
+    if isinstance(value, XmlDate):
+        # A date starts at midnight
+        year, month, day, offset = value
+        value = XmlDateTime(year, month, day, 0, 0, 0, offset=offset)
+
     days = 0
     hour = value.hour
     if isinstance(value, XmlDateTime):

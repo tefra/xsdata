@@ -118,7 +118,18 @@ class XmlDateTests(TestCase):
         self.assertGreaterEqual(b, a)
         self.assertGreaterEqual(a.replace(), a)
         self.assertEqual(a, a.replace())
-        self.assertNotEqual(a, a.replace(offset=0))
+        self.assertNotEqual(a, b)
+
+        # Without an offset the date counts as UTC, like XmlDateTime
+        self.assertEqual(a, a.replace(offset=0))
+        self.assertEqual(hash(a), hash(a.replace(offset=0)))
+        self.assertEqual([a, b], sorted([b, a.replace(offset=0)]))
+
+        # In UTC they start on 2021-01-01 at 10:00 and at 14:00
+        a = XmlDate.from_string("2021-01-02+14:00")
+        b = XmlDate.from_string("2021-01-01-14:00")
+        self.assertLess(a, b)
+        self.assertGreater(b, a)
 
 
 class XmlDateTimeTests(TestCase):

@@ -150,20 +150,46 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
   benchmark:
-    name: Benchmarks
+    name: Benchmarks ${{ matrix.name }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: Codegen, filter: codegen or circular}
+          - {name: Bindings, filter: not (codegen or circular)}
+    permissions:
+      contents: read
+      id-token: write # Authenticates the upload to CodSpeed
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Pinned, so that only the changes in xsdata move the numbers
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: tefra/xsdata-samples
+          ref: 535a23213673530c8fc5f15dad2d4b2f18c0488c
+          path: samples
+          persist-credentials: false
+          sparse-checkout: |
+            bpmn
+            generali
+            sabre
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          python-version: '3.11'
+          python-version: '3.13'
           activate-environment: true
           enable-cache: true
       - name: Install dependencies
         run: uv pip install .[lxml,cli,test]
       - name: Benchmark
-        run: |
-          pytest --benchmark-only --benchmark-columns=min,max,mean,median tests/integration/benchmarks
+        uses: CodSpeedHQ/action@01e9a8a1ba73bc29137fe35fcee980e6c565fe16 # v5.8.3
+        # Forks can't authenticate, a failed upload shouldn't block them
+        continue-on-error: ${{ github.event.pull_request.head.repo.fork == true }}
+        with:
+          mode: simulation
+          run: pytest --codspeed -k "${{ matrix.filter }}" tests/integration/benchmarks
+        env:
+          XSDATA_SAMPLES: ${{ github.workspace }}/samples
   minimum:
     name: Minimum Installation
     runs-on: ubuntu-latest
@@ -178,10 +204,7 @@ jobs:
         run: uv pip install -e .[test]
       - name: Verify
         run: |
-          python benchmark.py -c XmlEventWriter
-          python benchmark.py -c XmlEventHandler
-          python benchmark.py -c JsonParser
-          python benchmark.py -c JsonSerializer
+          pytest --noconftest -k "not lxml and not tree" tests/formats/dataclass/test_round_trip.py
           xsdata | xargs -0 python -c "import sys; assert 'Install cli' in sys.argv[1]"
   pre-commit:
     name: Pre-commit Hooks

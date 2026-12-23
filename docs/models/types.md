@@ -364,10 +364,12 @@ example, we can override the standard serialize function for `XmlDateTime`.
 ...             )
 ...
 ...
+>>> standard_converter = converter.type_converter(XmlDateTime)
 >>> converter.register_converter(XmlDateTime, MyXmlDateTimeConverter())
 >>> print(serializer.render(datetime_obj))
 <DateTimeObject>24-11-2023T10:38:56</DateTimeObject>
 >>>
->>> converter.unregister_converter(XmlDateTime)
+>>> # Restore the standard converter
+>>> converter.register_converter(XmlDateTime, standard_converter)
 
 ```

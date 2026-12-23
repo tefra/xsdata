@@ -62,7 +62,7 @@ soap = ["requests>=2.28.0"]
 test = [
     "pre-commit>=3.0.0",
     "pytest>=8.0.0,<9.3",
-    "pytest-benchmark>=4.0.0",
+    "pytest-codspeed>=5.1.0",
     "pytest-cov>=5.0.0",
 ]
 
@@ -138,7 +138,7 @@ quote-style = "double"
 indent-style = "space"
 
 [tool.pytest.ini_options]
-addopts = "--color=yes --benchmark-skip"
+addopts = "--color=yes"
 doctest_optionflags = "NORMALIZE_WHITESPACE"
 
 [tool.coverage.run]

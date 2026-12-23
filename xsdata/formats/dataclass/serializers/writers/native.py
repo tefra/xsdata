@@ -1,5 +1,5 @@
 from io import TextIOBase
-from xml.sax.saxutils import XMLGenerator
+from xml.sax.saxutils import XMLGenerator, escape
 
 from xsdata.formats.dataclass.serializers.config import SerializerConfig
 from xsdata.formats.dataclass.serializers.mixins import XmlWriter
@@ -119,6 +119,14 @@ class XmlEventWriter(XmlWriter):
             self.handler.ignorableWhitespace("\n")
 
     def set_characters(self, data: str) -> None:
-        """Write text and skip the next indentation, so mixed content stays intact."""
+        """Write text and skip the next indentation, so mixed content stays intact.
+
+        Carriage returns are written as character references, because
+        parsers read a literal one as a newline.
+        """
         self.wrote_text = True
-        self.handler.characters(data)
+        if "\r" in data:
+            # characters() would escape the ampersand of the reference again
+            self.handler.ignorableWhitespace(escape(data, {"\r": "&#13;"}))
+        else:
+            self.handler.characters(data)

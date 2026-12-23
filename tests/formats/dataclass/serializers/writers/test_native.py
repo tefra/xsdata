@@ -7,7 +7,7 @@ from xsdata.formats.dataclass.models.generics import AnyElement
 from xsdata.formats.dataclass.parsers import XmlParser
 from xsdata.formats.dataclass.serializers import XmlSerializer
 from xsdata.formats.dataclass.serializers.config import SerializerConfig
-from xsdata.formats.dataclass.serializers.writers import XmlEventWriter
+from xsdata.formats.dataclass.serializers.writers import LxmlEventWriter, XmlEventWriter
 
 
 class XmlEventWriterTests(TestCase):
@@ -89,6 +89,26 @@ class XmlEventWriterTests(TestCase):
         obj = Paragraph(content=["a", "b", child])
         actual = self.serializer.render(obj)
         self.assertEqual("<p>ab<e>u<f/>v</e></p>", actual)
+
+    def test_carriage_returns_are_preserved(self) -> None:
+        @dataclass
+        class Paragraph:
+            class Meta:
+                name = "p"
+
+            content: list[object] = field(metadata={"type": "Wildcard", "mixed": True})
+
+        self.serializer.config.xml_declaration = False
+        child = AnyElement(qname="any-child", text="\r<", tail="c\r\n")
+        obj = Paragraph(content=["a\r\nb\r", child])
+        actual = self.serializer.render(obj)
+        self.assertEqual(
+            "<p>a&#13;\nb&#13;<any-child>&#13;&lt;</any-child>c&#13;\n</p>\n", actual
+        )
+        self.assertEqual(obj, XmlParser().from_string(actual, Paragraph))
+
+        self.serializer.writer = LxmlEventWriter
+        self.assertEqual(actual, self.serializer.render(obj))
 
     def test_encoding(self) -> None:
         self.serializer.config.encoding = "ISO-8859-1"

@@ -207,8 +207,10 @@ class DictDecoder:
         obj = None
         keys = set(data.keys())
         max_score = (-1.0, 0)
-        config = replace(self.config, fail_on_converter_warnings=True)
-        decoder = DictDecoder(config=config, context=self.context)
+        decoder = self
+        if not self.config.fail_on_converter_warnings:
+            config = replace(self.config, fail_on_converter_warnings=True)
+            decoder = DictDecoder(config=config, context=self.context)
 
         for clazz in classes:
             if not self.context.class_type.is_model(clazz):

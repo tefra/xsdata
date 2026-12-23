@@ -223,11 +223,12 @@ class DictDecoder:
 
         classes = tuple(classes)
         key = (id(data), classes)
-        if key not in winners:
-            winners[key] = decoder.find_best_class(data, classes)
+        if key in winners:
+            winner = winners[key]
+            obj = decoder.bind_dataclass(data, winner) if winner else None
+        else:
+            obj, winners[key] = decoder.find_best_match(data, classes)
 
-        winner = winners[key]
-        obj = decoder.bind_dataclass(data, winner) if winner else None
         if obj:
             return obj
 
@@ -236,16 +237,20 @@ class DictDecoder:
             f"to any of the {[cls.__qualname__ for cls in classes]}"
         )
 
-    def find_best_class(self, data: dict, classes: Iterable[type]) -> type | None:
-        """Bind the input data to all the given classes and return the best one.
+    def find_best_match(
+        self, data: dict, classes: Iterable[type]
+    ) -> tuple[Any, type | None]:
+        """Bind the input data to all the given classes and return the best match.
 
         Args:
             data: The loaded data
             classes: The target class types to try
 
         Returns:
-            The class type with the best score or none if the data doesn't fit any.
+            The instance with the best score and its class type, or a tuple
+            of none if the data doesn't fit any.
         """
+        obj = None
         winner = None
         keys = set(data.keys())
         max_score = (-1.0, 0)
@@ -270,9 +275,10 @@ class DictDecoder:
                 )
                 if score > max_score:
                     max_score = score
+                    obj = candidate
                     winner = clazz
 
-        return winner
+        return obj, winner
 
     def bind_value(
         self,

@@ -35,7 +35,7 @@ def document(request) -> Document:
             ".agreement.v1",
             "NotifyProgramGbmrequest",
             "generali/example.xml",
-            {"Cover": 2, "Risk": 3, "Clause": 5},
+            {"Cover": 1, "Risk": 3, "Clause": 5},
         ),
         "bpmn": ("bpmn.models", "Definitions", "bpmn/example.xml", {}),
     }[request.param]

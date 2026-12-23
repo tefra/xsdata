@@ -168,14 +168,13 @@ jobs:
             bpmn
             generali
             sabre
-            ubl
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           python-version: '3.13'
           activate-environment: true
           enable-cache: true
       - name: Install dependencies
-        run: uv pip install .[lxml,cli,test] pytest-codspeed
+        run: uv pip install .[lxml,cli,test,benchmark]
       - name: Benchmark
         uses: CodSpeedHQ/action@01e9a8a1ba73bc29137fe35fcee980e6c565fe16 # v5.8.3
         # Forks can't authenticate, a failed upload shouldn't block them

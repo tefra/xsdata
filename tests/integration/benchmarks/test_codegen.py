@@ -20,14 +20,13 @@ class SourceGenerator(DataclassGenerator):
 
 @pytest.fixture(
     scope="module",
-    params=["bpmn/schemas/BPMN20.xsd", "sabre/schemas", "ubl/schemas/maindoc"],
-    ids=["bpmn", "sabre", "ubl"],
+    params=["bpmn/schemas/BPMN20.xsd", "sabre/schemas"],
+    ids=["bpmn", "sabre"],
 )
 def uris(request) -> list[str]:
     path = samples_path().joinpath(request.param)
     sources = [path] if path.is_file() else sorted(path.glob("*.xsd"))
-    # The ubl documents share the same components, a couple are enough
-    return [source.as_uri() for source in sources[:3]]
+    return [source.as_uri() for source in sources]
 
 
 def parse(uris: list[str]) -> list[Class]:

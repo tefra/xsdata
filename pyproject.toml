@@ -42,6 +42,7 @@ Documentation = "https://xsdata.readthedocs.io/"
 Changelog = "https://xsdata.readthedocs.io/en/latest/changelog/"
 
 [project.optional-dependencies]
+benchmark = ["pytest-codspeed>=5.1.0"]
 cli = [
     "click>=8.0.0",
     "jinja2>=3.0.0",

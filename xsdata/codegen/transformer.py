@@ -28,6 +28,7 @@ from xsdata.codegen.parsers.schema import SchemaParser
 from xsdata.codegen.stopwatch import stopwatch, stopwatches
 from xsdata.codegen.utils import ClassUtils
 from xsdata.codegen.writer import CodeWriter
+from xsdata.formats.dataclass.context import XmlContext
 from xsdata.formats.dataclass.models.generics import AnyElement
 from xsdata.formats.dataclass.parsers import TreeParser
 from xsdata.logger import logger
@@ -109,12 +110,14 @@ class ResourceTransformer:
         sources: A uri/content map of the loaded schemas
         parsed: The parsed schema uri/namespace pairs
         compiled: The parsed schema uri/target namespace pairs
+        context: The binding context, shared by all the schema parsers
     """
 
     __slots__ = (
         "classes",
         "compiled",
         "config",
+        "context",
         "parsed",
         "preloaded",
         "processed",
@@ -130,6 +133,7 @@ class ResourceTransformer:
         self.sources: dict[str, bytes] = {}
         self.parsed: set[tuple[str, str | None]] = set()
         self.compiled: set[tuple[str, str | None]] = set()
+        self.context = XmlContext()
 
     def process(self, uris: list[str], cache: bool = False) -> None:
         """Process a list of resolved URI strings.
@@ -382,7 +386,9 @@ class ResourceTransformer:
             self.sources[uri] = input_stream
 
         logger.info("Parsing schema %s", uri)
-        parser = SchemaParser(target_namespace=namespace, location=uri)
+        parser = SchemaParser(
+            context=self.context, target_namespace=namespace, location=uri
+        )
         schema = parser.from_bytes(input_stream, Schema)
         compiled = (uri, schema.target_namespace)
         if compiled in self.compiled:

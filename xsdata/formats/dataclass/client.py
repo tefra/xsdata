@@ -122,7 +122,7 @@ class Client:
         """Build and send a request for the input object.
 
         ```py
-        params = {"body": {"add": {"int_a": 3, "int_b": 4}}}
+        params = {"Body": {"Add": {"intA": 3, "intB": 4}}}
         res = client.send(params)
         ```
         Is equivalent with:

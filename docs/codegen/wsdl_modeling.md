@@ -117,7 +117,7 @@ client = Client(config=config, transport=transport)
 ### Performing Requests
 
 The send method requires either an object that matches the config input type or a
-dictionary with raw values that matches the input dataclass field names and structure.
+dictionary with raw values that matches the XML names and structure of the input.
 
 ```python
 request = CalculatorSoapAddInput(body=CalculatorSoapAddInput.Body(add=Add(int_a=10, int_b=2)))
@@ -127,7 +127,7 @@ client.send(request)
 
 ```python
 client = Client.from_service(CalculatorSoapAdd)
-params = {"body": {"add": {"int_a": 3, "int_b": 4}}}
+params = {"Body": {"Add": {"intA": 3, "intB": 4}}}
 client.send(params)
 # CalculatorSoapAddOutput(body=CalculatorSoapAddOutput.Body(add_response=AddResponse(add_result=7)))
 ```

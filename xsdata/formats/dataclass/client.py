@@ -93,8 +93,7 @@ class Client:
         elif not serializer:
             assert parser is not None
             serializer = XmlSerializer(context=parser.context)
-        else:
-            assert serializer is not None
+        elif not parser:
             parser = XmlParser(context=serializer.context)
 
         self.parser = parser

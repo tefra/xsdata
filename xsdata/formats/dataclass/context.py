@@ -317,10 +317,11 @@ class XmlContext:
         share the mapping of the fields, and the replacement comes last.
         """
         with suppress(TypeError, AttributeError):
-            subclasses = {
+            subclasses: list[type] = clazz.__subclasses__()
+            latest = {
                 id(subclass.__dict__.get("__dataclass_fields__", subclass)): subclass
-                for subclass in clazz.__subclasses__()
+                for subclass in subclasses
             }
-            for subclass in subclasses.values():
+            for subclass in latest.values():
                 yield from cls.get_subclasses(subclass)
                 yield subclass

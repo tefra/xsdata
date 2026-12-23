@@ -1,5 +1,5 @@
 from io import TextIOBase
-from xml.sax.saxutils import XMLGenerator
+from xml.sax.saxutils import XMLGenerator, escape
 
 from xsdata.formats.dataclass.serializers.config import SerializerConfig
 from xsdata.formats.dataclass.serializers.mixins import XmlWriter
@@ -125,8 +125,8 @@ class XmlEventWriter(XmlWriter):
         parsers read a literal one as a newline.
         """
         self.wrote_text = True
-        for index, part in enumerate(data.split("\r")):
-            if index:
-                # characters() would escape the ampersand, this method does not
-                self.handler.ignorableWhitespace("&#13;")
-            self.handler.characters(part)
+        if "\r" in data:
+            # characters() would escape the ampersand of the reference again
+            self.handler.ignorableWhitespace(escape(data, {"\r": "&#13;"}))
+        else:
+            self.handler.characters(data)

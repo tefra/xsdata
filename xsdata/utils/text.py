@@ -135,55 +135,7 @@ def kebab_case(value: str, **kwargs: Any) -> str:
 
 def split_words(value: str) -> list[str]:
     """Split a string on capital letters and not alphanumeric characters."""
-    words: list[str] = []
-    buffer: list[str] = []
-    previous = None
-
-    def flush() -> None:
-        if buffer:
-            words.append("".join(buffer))
-            buffer.clear()
-
-    for char in value:
-        tp = classify(char)
-        if tp == CharType.OTHER:
-            flush()
-        elif not previous or tp == previous:
-            buffer.append(char)
-        elif tp == CharType.UPPER and previous != CharType.UPPER:
-            flush()
-            buffer.append(char)
-        else:
-            buffer.append(char)
-
-        previous = tp
-
-    flush()
-    return words
-
-
-class CharType:
-    """Character types."""
-
-    UPPER = 1
-    LOWER = 2
-    NUMERIC = 3
-    OTHER = 4
-
-
-def classify(character: str) -> int:
-    """String classifier."""
-    code_point = ord(character)
-    if 64 < code_point < 91:
-        return CharType.UPPER
-
-    if 96 < code_point < 123:
-        return CharType.LOWER
-
-    if 47 < code_point < 58:
-        return CharType.NUMERIC
-
-    return CharType.OTHER
+    return re.findall(r"[A-Z]+[a-z0-9]*|[a-z0-9]+", value)
 
 
 ESCAPE = re.compile(r'[\x00-\x1f\\"\b\f\n\r\t]')

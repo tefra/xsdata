@@ -1,12 +1,9 @@
-import string
 from unittest import TestCase
 
 from xsdata.utils.text import (
-    CharType,
     alnum,
     camel_case,
     capitalize,
-    classify,
     kebab_case,
     mixed_case,
     mixed_pascal_case,
@@ -159,16 +156,3 @@ class TextTests(TestCase):
         self.assertEqual(7, partial_escape("ab\\\\u00"))
         self.assertEqual(4, partial_escape("ab\\\\\\u0"))
         self.assertEqual(4, partial_escape("cafe"))
-
-    def test_classify(self) -> None:
-        for ltr in string.ascii_uppercase:
-            self.assertEqual(CharType.UPPER, classify(ltr))
-
-        for ltr in string.ascii_lowercase:
-            self.assertEqual(CharType.LOWER, classify(ltr))
-
-        for ltr in string.digits:
-            self.assertEqual(CharType.NUMERIC, classify(ltr))
-
-        for ltr in "~!@#$%^&*()_+β":
-            self.assertEqual(CharType.OTHER, classify(ltr))

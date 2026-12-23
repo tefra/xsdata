@@ -1,15 +1,12 @@
 from dataclasses import field, make_dataclass
+from typing import Any
 from unittest import TestCase
 
-from tests.fixtures.artists import Artist
-from tests.fixtures.models import UnionType
 from xsdata.exceptions import ParserError
 from xsdata.formats.dataclass.context import XmlContext
-from xsdata.formats.dataclass.models.elements import XmlType
 from xsdata.formats.dataclass.parsers.config import ParserConfig
 from xsdata.formats.dataclass.parsers.nodes import UnionNode
 from xsdata.models.mixins import attribute
-from xsdata.utils.testing import XmlMetaFactory, XmlVarFactory
 
 
 class UnionNodeTests(TestCase):
@@ -19,20 +16,32 @@ class UnionNodeTests(TestCase):
         self.context = XmlContext()
         self.config = ParserConfig()
 
-    def test_child(self) -> None:
-        attrs = {"id": "1"}
-        ns_map = {"ns0": "xsdata"}
-        meta = XmlMetaFactory.create(clazz=Artist)
-        var = XmlVarFactory.create(xml_type=XmlType.TEXT, name="foo")
-        node = UnionNode(
+    def create_node(
+        self,
+        tp: Any,
+        attrs: dict | None = None,
+        nillable: bool = False,
+        mixed_content: bool = False,
+    ) -> UnionNode:
+        metadata = {"type": "Element", "nillable": nillable}
+        root = make_dataclass("Root", [("item", tp, field(metadata=metadata))])
+        meta = self.context.build(root)
+        meta.mixed_content = mixed_content
+
+        return UnionNode(
             meta=meta,
-            var=var,
+            var=next(meta.find_children("item")),
             position=0,
             config=self.config,
             context=self.context,
-            attrs={},
+            attrs=attrs or {},
             ns_map={},
         )
+
+    def test_child(self) -> None:
+        attrs = {"id": "1"}
+        ns_map = {"ns0": "xsdata"}
+        node = self.create_node(int)
         self.assertEqual(node, node.child("foo", attrs, ns_map, 10))
 
         self.assertEqual(1, node.level)
@@ -40,17 +49,7 @@ class UnionNodeTests(TestCase):
         self.assertIsNot(attrs, node.events[0][2])
 
     def test_bind_appends_end_event_when_level_not_zero(self) -> None:
-        meta = XmlMetaFactory.create(clazz=Artist)
-        var = XmlVarFactory.create(xml_type=XmlType.TEXT, name="foo")
-        node = UnionNode(
-            meta=meta,
-            var=var,
-            position=0,
-            config=self.config,
-            context=self.context,
-            attrs={},
-            ns_map={},
-        )
+        node = self.create_node(int)
         node.level = 1
         objects = []
 
@@ -69,29 +68,10 @@ class UnionNodeTests(TestCase):
             [("x", int, field(init=False, default=2, metadata={"type": "Attribute"}))],
         )
 
-        root = make_dataclass("Root", [("value", a | b | int)])
-        meta = self.context.build(root)
-        var = next(meta.find_children("value"))
-        node = UnionNode(
-            meta=meta,
-            var=var,
-            position=0,
-            config=self.config,
-            context=self.context,
-            attrs={"x": 2},
-            ns_map={},
-        )
+        node = self.create_node(a | b | int, attrs={"x": 2})
         self.assertEqual([b], node.candidates)
 
-        node = UnionNode(
-            meta=meta,
-            var=var,
-            position=0,
-            config=self.config,
-            context=self.context,
-            attrs={},
-            ns_map={},
-        )
+        node = self.create_node(a | b | int)
         self.assertEqual([a, b, int], node.candidates)
 
     def test_bind_returns_best_matching_object(self) -> None:
@@ -99,21 +79,8 @@ class UnionNodeTests(TestCase):
             "Item", [("value", str), ("a", int, attribute()), ("b", int, attribute())]
         )
         item2 = make_dataclass("Item2", [("a", int, attribute())])
-        root = make_dataclass("Root", [("item", str | int | item2 | item)])
-
-        meta = self.context.build(root)
-        var = next(meta.find_children("item"))
         attrs = {"a": "1", "b": 2}
-        ns_map = {}
-        node = UnionNode(
-            meta=meta,
-            var=var,
-            position=0,
-            config=self.config,
-            context=self.context,
-            attrs=attrs,
-            ns_map=ns_map,
-        )
+        node = self.create_node(str | int | item2 | item, attrs=attrs)
         objects = []
 
         self.assertTrue(node.bind("item", "1", None, objects))
@@ -124,41 +91,69 @@ class UnionNodeTests(TestCase):
         self.assertEqual("item", objects[-1][0])
 
         self.assertEqual(2, len(node.events))
-        self.assertEqual(("start", "item", attrs, ns_map), node.events[0])
+        self.assertEqual(("start", "item", attrs, {}), node.events[0])
         self.assertEqual(("end", "item", "1", None), node.events[1])
         self.assertIsNot(node.attrs, node.events[0][2])
         self.assertIs(node.ns_map, node.events[0][3])
 
-        node = UnionNode(
-            meta=meta,
-            var=var,
-            position=0,
-            config=self.config,
-            context=self.context,
-            attrs={},
-            ns_map=ns_map,
-        )
+        node = self.create_node(str | int | item2 | item)
         self.assertTrue(node.bind("item", "1", None, objects))
         self.assertEqual(1, objects[-1][1])
 
         self.assertTrue(node.bind("item", "a", None, objects))
         self.assertEqual("a", objects[-1][1])
 
-    def test_bind_raises_parser_error_on_failure(self) -> None:
-        meta = self.context.build(UnionType)
-        var = next(meta.find_children("element"))
+    def test_bind_falsy_values(self) -> None:
+        item = make_dataclass("Item", [("value", str)])
 
-        node = UnionNode(
-            meta=meta,
-            var=var,
-            position=0,
-            config=self.config,
-            context=self.context,
-            attrs={},
-            ns_map={},
-        )
+        for tp, text, expected in (
+            (int, "0", 0),
+            (float, "0.0", 0.0),
+            (bool, "false", False),
+        ):
+            with self.subTest(tp=tp):
+                objects = []
+                node = self.create_node(item | tp)
+
+                self.assertTrue(node.bind("item", text, None, objects))
+                self.assertEqual([("item", expected)], objects)
+
+    def test_bind_empty_content(self) -> None:
+        item = make_dataclass("Item", [("a", int, attribute(optional=False))])
+
+        for nillable, expected in ((False, ""), (True, None)):
+            with self.subTest(nillable=nillable):
+                objects = []
+                node = self.create_node(str | item, nillable=nillable)
+
+                self.assertTrue(node.bind("item", None, None, objects))
+                self.assertEqual([("item", expected)], objects)
+
+        node = self.create_node(str | item)
+        node.child("child", {}, {}, 0)
+        node.bind("child", None, None, [])
+        with self.assertRaises(ParserError):
+            node.bind("item", None, None, [])
+
+    def test_bind_with_mixed_content(self) -> None:
+        item = make_dataclass("Item", [("a", int, attribute())])
+
+        objects = []
+        node = self.create_node(str | item, mixed_content=True)
+        self.assertTrue(node.bind("item", "a", " tail ", objects))
+        self.assertEqual([("item", "a"), (None, " tail ")], objects)
+
+        objects = []
+        node = self.create_node(str | item, mixed_content=True)
+        self.assertTrue(node.bind("item", "a", None, objects))
+        self.assertEqual([("item", "a")], objects)
+
+    def test_bind_raises_parser_error_on_failure(self) -> None:
+        item = make_dataclass("Item", [("a", int, attribute(optional=False))])
+        item2 = make_dataclass("Item2", [("b", int, attribute(optional=False))])
+        node = self.create_node(item | item2)
 
         with self.assertRaises(ParserError) as cm:
-            node.bind("element", None, None, [])
+            node.bind("item", None, None, [])
 
-        self.assertEqual("Failed to parse union node: element", str(cm.exception))
+        self.assertEqual("Failed to parse union node: item", str(cm.exception))

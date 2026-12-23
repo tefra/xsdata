@@ -182,9 +182,20 @@ class UnionNode(XmlNode):
                 max_score = score
                 obj = result
 
-        if obj:
-            objects.append((self.var.qname, obj))
+        if obj is None:
+            is_empty = not text and len(self.events) == 2
+            is_model = self.context.class_type.is_model
+            if not is_empty or all(map(is_model, self.candidates)):
+                raise ParserError(f"Failed to parse union node: {self.var.qname}")
 
-            return True
+            if not self.var.nillable:
+                obj = ParserUtils.empty_value(self.var)
 
-        raise ParserError(f"Failed to parse union node: {self.var.qname}")
+        objects.append((self.var.qname, obj))
+
+        if self.meta.mixed_content:
+            tail = ParserUtils.normalize_content(tail)
+            if tail:
+                objects.append((None, tail))
+
+        return True

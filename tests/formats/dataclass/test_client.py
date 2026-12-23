@@ -42,6 +42,11 @@ class ClientTests(TestCase):
         client = Client(config, serializer=XmlSerializer())
         self.assertIs(client.parser.context, client.serializer.context)
 
+        parser, serializer = XmlParser(), XmlSerializer()
+        client = Client(config, parser=parser, serializer=serializer)
+        self.assertIs(parser, client.parser)
+        self.assertIs(serializer, client.serializer)
+
     def test_from_service(self) -> None:
         client = Client.from_service(CalculatorSoapAdd, location="http://testurl.com")
 

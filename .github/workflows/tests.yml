@@ -150,8 +150,14 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
   benchmark:
-    name: Benchmarks
+    name: Benchmarks ${{ matrix.name }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: Codegen, filter: codegen or circular}
+          - {name: Bindings, filter: not (codegen or circular)}
     permissions:
       contents: read
       id-token: write # Authenticates the upload to CodSpeed
@@ -182,7 +188,7 @@ jobs:
         with:
           mode: simulation
           # The default options skip the benchmarks
-          run: pytest -o addopts= --codspeed tests/integration/benchmarks
+          run: pytest -o addopts= --codspeed -k "${{ matrix.filter }}" tests/integration/benchmarks
         env:
           XSDATA_SAMPLES: ${{ github.workspace }}/samples
   minimum:

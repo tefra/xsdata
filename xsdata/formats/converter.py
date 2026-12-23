@@ -2,7 +2,6 @@ import abc
 import base64
 import binascii
 import math
-import re
 from collections.abc import Callable, Sequence
 from datetime import date, datetime, time
 from decimal import Decimal, InvalidOperation
@@ -443,7 +442,7 @@ class BytesConverter(Converter):
 
         try:
             fmt = kwargs.get("format")
-            value = re.sub(r"\s+", "", value)
+            value = "".join(value.split())
 
             if fmt == "base16":
                 return binascii.unhexlify(value)

@@ -345,7 +345,8 @@ class FlattenClassExtensions(RelativeHandlerInterface):
         """Convert extension to a value text attr.
 
         If the extension type is xs:anyType convert the
-        attr into a wildcard attr to match everything.
+        attr into a wildcard attr to match everything. Extending
+        xs:anyType also allows any attributes.
 
         Args:
             target: The target class instance
@@ -365,6 +366,19 @@ class FlattenClassExtensions(RelativeHandlerInterface):
         attr.restrictions.merge(extension.restrictions)
         attr.namespace = namespace
         target.extensions.remove(extension)
+
+        if (
+            extension.type.datatype == DataType.ANY_TYPE
+            and extension.tag == Tag.EXTENSION
+            and not any(x.is_dict for x in target.attrs)
+        ):
+            any_attribute = Attr(
+                name="@any_attributes",
+                tag=Tag.ANY_ATTRIBUTE,
+                namespace=NamespaceType.ANY_NS,
+                types=[extension.type.clone()],
+            )
+            target.attrs.append(any_attribute)
 
     @classmethod
     def get_or_create_attribute(cls, target: Class, name: str, tag: str) -> Attr:

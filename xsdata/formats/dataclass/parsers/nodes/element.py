@@ -118,6 +118,7 @@ class ElementNode(XmlNode):
         elif self.has_nil_attributes():
             params = {}
             self.bind_attrs(params)
+            self.bind_text(params, None)
             obj = self.config.class_factory(self.meta.clazz, params)
 
         if self.derived_factory:

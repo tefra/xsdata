@@ -76,6 +76,11 @@ Check the [documentation](https://xsdata.readthedocs.io) for more ✨✨✨
 - Support xinclude statements and unknown properties
 - Customize behaviour through config
 
+## Sponsoring
+
+If your company depends on xsData, please consider
+[sponsoring it](https://github.com/sponsors/tefra).
+
 ## Changelog: 26.12 (2026-12-13)
 
 **Security**

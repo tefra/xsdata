@@ -104,6 +104,12 @@ class ParserUtilsTests(FactoryTestCase):
             actual = ParserUtils.parse_any_attribute(value, ns_map)
             self.assertEqual(value, actual)
 
+    def test_normalize_content(self) -> None:
+        self.assertIsNone(ParserUtils.normalize_content(" "))
+        self.assertEqual(" ", ParserUtils.normalize_content(" ", mixed=True))
+        self.assertIsNone(ParserUtils.normalize_content("\n  ", mixed=True))
+        self.assertEqual("\n a", ParserUtils.normalize_content("\n a"))
+
     def test_accepts_empty_text(self) -> None:
         var = XmlVarFactory.create("value", types=(str,), required=True)
         self.assertTrue(ParserUtils.accepts_empty_text(var))

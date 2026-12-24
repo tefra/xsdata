@@ -576,7 +576,7 @@ class ElementNodeTests(FactoryTestCase):
         self.assertIsNone(self.node.build_node(var.qname, var, attrs, ns_map, 10))
 
         attrs = {QNames.XSI_NIL: "false"}
-        self.assertIsNone(self.node.build_node(var.qname, var, attrs, ns_map, 10))
+        self.assertIsNotNone(self.node.build_node(var.qname, var, attrs, ns_map, 10))
 
     def test_build_node_with_any_type_var_with_matching_xsi_type(self) -> None:
         var = XmlVarFactory.create(

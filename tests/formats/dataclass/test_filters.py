@@ -371,6 +371,15 @@ class FiltersTests(FactoryTestCase):
         )
         self.assertEqual(expected, result)
 
+    def test_field_metadata_with_required_tokens(self) -> None:
+        attr = AttrFactory.element(
+            restrictions=Restrictions(min_occurs=1, max_occurs=1, tokens=True)
+        )
+        self.assertTrue(self.filters.field_metadata(self.obj, attr, None)["required"])
+
+        attr.restrictions.min_occurs = 0
+        self.assertNotIn("required", self.filters.field_metadata(self.obj, attr, None))
+
     @mock.patch.object(Filters, "field_default_value")
     def test_field_definition_with_restriction_pattern(
         self, mock_field_default_value

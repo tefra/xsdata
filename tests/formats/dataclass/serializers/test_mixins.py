@@ -599,6 +599,10 @@ class EventGeneratorTests(TestCase):
             ("data", []),
             ("end", "a"),
         ]
+        var.required = True
+        result = self.generator.convert_value([], var, "xsdata")
+        self.assertListEqual([expected[0], *expected[2:]], list(result))
+
         var.nillable = True
         result = self.generator.convert_value([], var, "xsdata")
         self.assertIsInstance(result, Generator)

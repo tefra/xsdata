@@ -483,6 +483,15 @@ class Filters:
         if not attr.is_attribute or attr.default is None:
             metadata.pop("required", None)
 
+        if (
+            attr.is_tokens
+            and attr.is_element
+            and not attr.is_list
+            and not attr.is_nillable
+            and not attr.is_optional
+        ):
+            metadata["required"] = True
+
         if self.docstring_style == DocstringStyle.ACCESSIBLE and attr.help:
             metadata["doc"] = self.clean_docstring(attr.help, False)
 

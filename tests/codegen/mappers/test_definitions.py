@@ -145,6 +145,36 @@ class DefinitionsMapperTests(FactoryTestCase):
 
         mock_map_binding.assert_called_once_with(definitions, binding, port_type, cfg)
 
+    def test_map_port_with_plain_http_binding(self) -> None:
+        operation = BindingOperation(
+            name="Add",
+            input=BindingMessage(location="calc.wsdl"),
+            output=BindingMessage(location="calc.wsdl"),
+            location="calc.wsdl",
+        )
+        port_operation = PortTypeOperation(
+            name="Add",
+            input=PortTypeMessage(message="AddMessage"),
+            output=PortTypeMessage(message="AddMessage"),
+        )
+        http_binding = AnyElement(
+            qname="{http://schemas.xmlsoap.org/wsdl/http/}binding"
+        )
+        binding = Binding(
+            name="CalcHttp",
+            type="Calc",
+            extended=[http_binding],
+            operations=[operation],
+        )
+        definitions = Definitions(
+            bindings=[binding],
+            port_types=[PortType(name="Calc", operations=[port_operation])],
+            messages=[Message(name="AddMessage")],
+        )
+        port = ServicePort(binding="CalcHttp")
+
+        self.assertEqual([], list(DefinitionsMapper.map_port(definitions, port)))
+
     @mock.patch.object(DefinitionsMapper, "map_binding_operation")
     @mock.patch.object(PortType, "find_operation")
     @mock.patch.object(DefinitionsMapper, "attributes")

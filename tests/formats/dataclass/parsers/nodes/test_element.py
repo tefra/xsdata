@@ -72,7 +72,7 @@ class ElementNodeTests(FactoryTestCase):
         self.assertTrue(self.node.bind("foo", None, None, objects))
         self.assertEqual(("foo", None), objects[-1])
 
-    def test_bind_nil_value_with_attributes(self) -> None:
+    def test_bind_nil_value_without_required_content(self) -> None:
         element = {"type": "Element"}
         fixture = make_dataclass(
             "Fixture",
@@ -89,6 +89,19 @@ class ElementNodeTests(FactoryTestCase):
         self.assertTrue(self.node.bind("foo", None, None, objects))
         self.assertEqual(("foo", fixture(reason="r")), objects[-1])
 
+        self.node.attrs = {QNames.XSI_NIL: "true"}
+        fixture = make_dataclass(
+            "Fixture",
+            [
+                ("value", int | None, field(metadata=element)),
+                ("items", list[int], field(default_factory=list, metadata=element)),
+            ],
+        )
+        self.node.meta = self.context.build(fixture)
+        self.assertTrue(self.node.bind("foo", None, None, objects))
+        self.assertEqual(("foo", fixture(value=None)), objects[-1])
+
+        self.node.attrs["reason"] = "r"
         text = {"type": "Text", "nillable": True}
         fixture = make_dataclass(
             "Fixture",
@@ -120,6 +133,15 @@ class ElementNodeTests(FactoryTestCase):
         objects = []
         self.assertTrue(self.node.bind("foo", None, None, objects))
         self.assertEqual(("foo", NillableType(None)), objects[-1])
+
+        fixture = make_dataclass(
+            "Fixture",
+            [("value", int | None, field(metadata={"type": "Element"}))],
+            namespace={"Meta": type("Meta", (), {"nillable": True})},
+        )
+        self.node.meta = self.context.build(fixture)
+        self.assertTrue(self.node.bind("foo", None, None, objects))
+        self.assertEqual(("foo", fixture(value=None)), objects[-1])
 
     def test_bind_fixed_value(self) -> None:
         self.node.meta = self.context.build(FixedType)

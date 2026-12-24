@@ -103,6 +103,31 @@ have any meaningful content. The serializer skips the field, if its default valu
 
 ```
 
+The parser binds a nil element with a class type to an object without any content, to
+keep its attributes and to tell it apart from an absent element, which is `None`.
+
+```python
+>>> @dataclass
+... class Limit:
+...     value: None | int = field(metadata={"nillable": True})
+...     reason: None | str = field(default=None, metadata={"type": "Attribute"})
+...
+>>> @dataclass
+... class Volume:
+...     limit: None | Limit = field(default=None, metadata={"nillable": True})
+...
+>>> xsi = "http://www.w3.org/2001/XMLSchema-instance"
+>>> xml = f'<Volume xmlns:xsi="{xsi}"><limit xsi:nil="true" reason="unknown"/></Volume>'
+>>> XmlParser().from_string(xml, Volume)
+Volume(limit=Limit(value=None, reason='unknown'))
+>>> XmlParser().from_string("<Volume/>", Volume)
+Volume(limit=None)
+
+```
+
+The element is still `None`, if its class has only attributes, or requires content that
+doesn't accept `None`.
+
 **Type:** `bool`
 
 **Default:** `False`

@@ -1,4 +1,4 @@
-from xsdata.codegen.container import ClassContainer
+from xsdata.codegen.container import ClassContainer, Steps
 from xsdata.codegen.exceptions import CodegenError
 from xsdata.codegen.handlers import FlattenAttributeGroups
 from xsdata.codegen.models import Status
@@ -44,6 +44,44 @@ class FlattenAttributeGroupsTests(FactoryTestCase):
         for inner in target.inner:
             self.assertEqual(["one", "two"], [x.name for x in inner.attrs])
             self.assertEqual(0, len(inner.inner))
+
+    def test_process_shares_group_enumerations(self) -> None:
+        kind = ClassFactory.enumeration(1, qname="kind")
+        nested_kind = ClassFactory.enumeration(1, qname="kind")
+        box = ClassFactory.create(
+            qname="box",
+            attrs=[AttrFactory.reference(qname="kind", forward=True)],
+            inner=[nested_kind],
+        )
+        group = ClassFactory.create(
+            qname="group",
+            tag=Tag.GROUP,
+            attrs=[
+                AttrFactory.reference(qname="kind", forward=True),
+                AttrFactory.reference(qname="box", forward=True),
+            ],
+            inner=[kind, box],
+        )
+        nested_kind.parent = box
+        kind.parent = group
+        box.parent = group
+        first = ClassFactory.create(
+            attrs=[AttrFactory.reference(qname="group", tag=Tag.GROUP)]
+        )
+        second = first.clone(qname="second")
+        self.processor.container.extend([group, first, second])
+
+        self.processor.container.process_classes(Steps.UNGROUP)
+
+        self.assertEqual([kind], self.processor.container.data["group_kind"])
+        for target in (first, second):
+            self.assertEqual(kind.ref, target.attrs[0].types[0].reference)
+            self.assertFalse(target.attrs[0].types[0].forward)
+            self.assertEqual(["box"], [inner.name for inner in target.inner])
+
+            nested = target.inner[0].attrs[0].types[0]
+            self.assertEqual("kind", nested.qname)
+            self.assertTrue(nested.forward)
 
     def test_process_attribute_with_self_reference(self) -> None:
         group_attr = AttrFactory.attribute_group(name="bar")

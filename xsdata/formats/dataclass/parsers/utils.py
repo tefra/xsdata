@@ -234,7 +234,7 @@ class ParserUtils:
     def accepts_empty_text(cls, var: XmlVar) -> bool:
         """Return whether missing text content should bind as empty.
 
-        Only required fields without a default qualify, if their types
+        Only required or nillable fields without a default qualify, if their types
         accept an empty value, e.g. str, bytes or an enum with an empty
         member, every other field keeps its default or stays unset.
 
@@ -244,7 +244,7 @@ class ParserUtils:
         Returns:
             The boolean result.
         """
-        if not var.required or var.default is not None:
+        if not (var.required or var.nillable) or var.default is not None:
             return False
 
         return bytes in var.types or converter.test("", var.types)

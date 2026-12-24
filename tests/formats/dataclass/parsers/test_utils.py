@@ -124,6 +124,9 @@ class ParserUtilsTests(FactoryTestCase):
         var = XmlVarFactory.create("value", types=(str,), required=True)
         self.assertTrue(ParserUtils.accepts_empty_text(var))
 
+        var = XmlVarFactory.create("value", types=(str,), nillable=True)
+        self.assertTrue(ParserUtils.accepts_empty_text(var))
+
         var = XmlVarFactory.create("value", types=(int, bytes), required=True)
         self.assertTrue(ParserUtils.accepts_empty_text(var))
 

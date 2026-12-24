@@ -1,6 +1,7 @@
 from xsdata.codegen.container import ClassContainer
 from xsdata.codegen.handlers import AddNillableTextOverrides
 from xsdata.models.config import GeneratorConfig
+from xsdata.models.enums import DataType, Tag
 from xsdata.utils.testing import (
     AttrFactory,
     ClassFactory,
@@ -56,6 +57,46 @@ class AddNillableTextOverridesTests(FactoryTestCase):
         self.processor.process(target)
 
         self.assertEqual(1, len(target.attrs))
+        self.assertTrue(target.attrs[0].is_nillable)
+
+    def test_process_with_nillable_elements(self) -> None:
+        base = ClassFactory.create(attrs=[AttrFactory.extension()])
+        child = ClassFactory.create(
+            tag=Tag.COMPLEX_TYPE,
+            attrs=[AttrFactory.attribute()],
+            extensions=[ExtensionFactory.reference(base.qname)],
+        )
+        other = ClassFactory.create(
+            tag=Tag.COMPLEX_TYPE, attrs=[AttrFactory.extension()]
+        )
+        inner = ClassFactory.create(
+            tag=Tag.COMPLEX_TYPE, attrs=[AttrFactory.extension()]
+        )
+        enum = ClassFactory.enumeration(1)
+        target = ClassFactory.create(
+            attrs=[
+                AttrFactory.native(DataType.INT),
+                AttrFactory.reference(child.qname, reference=child.ref),
+                AttrFactory.reference(enum.qname, reference=enum.ref),
+                AttrFactory.reference(inner.qname, forward=True),
+                AttrFactory.reference("self", circular=True),
+                AttrFactory.reference(other.qname, reference=other.ref),
+            ],
+            inner=[inner],
+        )
+        for attr in target.attrs[:-1]:
+            attr.restrictions.nillable = True
+        self.container.extend([base, child, other, enum, target])
+
+        self.processor.process(target)
+
+        self.assertTrue(child.attrs[0].is_nillable)
+        self.assertEqual(base.attrs[0].name, child.attrs[0].name)
+        self.assertTrue(inner.attrs[0].is_nillable)
+        self.assertFalse(base.attrs[0].is_nillable)
+        self.assertFalse(other.attrs[0].is_nillable)
+        self.assertFalse(enum.attrs[0].is_nillable)
+        self.assertEqual(6, len(target.attrs))
 
     def test_process_not_nillable(self) -> None:
         base = ClassFactory.create(attrs=[AttrFactory.extension()])

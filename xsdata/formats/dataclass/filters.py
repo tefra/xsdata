@@ -486,7 +486,7 @@ class Filters:
 
         if (
             attr.is_tokens
-            and attr.is_element
+            and (attr.is_element or attr.is_attribute)
             and not attr.is_list
             and not attr.is_nillable
             and not attr.is_optional

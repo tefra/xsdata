@@ -1078,12 +1078,14 @@ class EventGenerator:
         for var in meta.get_attribute_vars():
             if var.is_attribute:
                 value = getattr(obj, var.name)
-                if (
-                    value is None
-                    or (not value and collections.is_array(value))
-                    or (ignore_optionals and var.is_optional(value))
-                ):
+                if value is None or (ignore_optionals and var.is_optional(value)):
                     continue
+
+                if not value and collections.is_array(value):
+                    if not var.required:
+                        continue
+
+                    value = ""
 
                 yield var.qname, cls.encode_primitive(value, var)
             else:

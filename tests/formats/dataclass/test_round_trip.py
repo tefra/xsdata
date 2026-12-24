@@ -189,3 +189,20 @@ def test_mixed_content_choices() -> None:
     obj = XmlParser().from_string(xml, Mixed)
 
     assert XmlSerializer(config=config).render(obj).strip() == xml
+
+
+def test_empty_tokens_attributes() -> None:
+    @dataclass
+    class Item:
+        a: list[int] = field(
+            default_factory=list,
+            metadata={"type": "Attribute", "tokens": True, "required": True},
+        )
+        b: list[int] = field(
+            default_factory=list,
+            metadata={"type": "Attribute", "tokens": True},
+        )
+
+    xml = XmlSerializer().render(Item())
+    assert '<Item a=""/>' in xml
+    assert XmlParser().from_string(xml, Item) == Item()

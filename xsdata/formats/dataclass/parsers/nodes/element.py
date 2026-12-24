@@ -243,7 +243,9 @@ class ElementNode(XmlNode):
         if var.name not in params:
             params[var.name] = {}
 
-        params[var.name][qname] = ParserUtils.parse_any_attribute(value, self.ns_map)
+        params[var.name][qname] = ParserUtils.parse_any_attribute(
+            qname, value, self.ns_map
+        )
 
     def bind_objects(self, params: dict, objects: list) -> None:
         """Bind children objects.

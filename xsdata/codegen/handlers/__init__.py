@@ -1,5 +1,5 @@
 from .add_attribute_substitutions import AddAttributeSubstitutions
-from .add_nillable_text_overrides import AddNillableTextOverrides
+from .add_nillable_content_overrides import AddNillableContentOverrides
 from .calculate_attribute_paths import CalculateAttributePaths
 from .create_compound_fields import CreateCompoundFields
 from .create_wrapper_fields import CreateWrapperFields
@@ -28,7 +28,7 @@ from .validate_references import ValidateReferences
 
 __all__ = [
     "AddAttributeSubstitutions",
-    "AddNillableTextOverrides",
+    "AddNillableContentOverrides",
     "CalculateAttributePaths",
     "CreateCompoundFields",
     "CreateWrapperFields",

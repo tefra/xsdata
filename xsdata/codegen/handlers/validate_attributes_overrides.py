@@ -204,6 +204,7 @@ class ValidateAttributesOverrides(RelativeHandlerInterface):
             and _bool_eq(child_attr.mixed, parent_attr.mixed)
             and _bool_eq(child_attr.is_tokens, parent_attr.is_tokens)
             and _bool_eq(child_attr.is_nillable, parent_attr.is_nillable)
+            and _bool_eq(child_attr.accepts_none, parent_attr.accepts_none)
             and _bool_eq(child_attr.is_prohibited, parent_attr.is_prohibited)
             and _bool_eq(child_attr.is_optional, parent_attr.is_optional)
             and not (child_attr.mixed and cls.adds_choices(child_attr, parent_attr))

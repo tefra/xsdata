@@ -52,7 +52,7 @@ class ClassContainerTests(FactoryTestCase):
                 "ResetAttributeSequences",
                 "RenameDuplicateAttributes",
             ],
-            40: ["AddNillableTextOverrides", "ValidateAttributesOverrides"],
+            40: ["AddNillableContentOverrides", "ValidateAttributesOverrides"],
             50: ["VacuumInnerClasses"],
             60: [
                 "DetectCircularReferences",

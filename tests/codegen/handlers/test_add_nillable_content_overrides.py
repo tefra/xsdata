@@ -1,5 +1,5 @@
 from xsdata.codegen.container import ClassContainer
-from xsdata.codegen.handlers import AddNillableTextOverrides
+from xsdata.codegen.handlers import AddNillableContentOverrides
 from xsdata.models.config import GeneratorConfig
 from xsdata.models.enums import DataType, Tag
 from xsdata.utils.testing import (
@@ -10,12 +10,12 @@ from xsdata.utils.testing import (
 )
 
 
-class AddNillableTextOverridesTests(FactoryTestCase):
+class AddNillableContentOverridesTests(FactoryTestCase):
     def setUp(self) -> None:
         super().setUp()
 
         self.container = ClassContainer(config=GeneratorConfig())
-        self.processor = AddNillableTextOverrides(container=self.container)
+        self.processor = AddNillableContentOverrides(container=self.container)
 
     def test_process(self) -> None:
         base = ClassFactory.create(
@@ -97,6 +97,41 @@ class AddNillableTextOverridesTests(FactoryTestCase):
         self.assertFalse(other.attrs[0].is_nillable)
         self.assertFalse(enum.attrs[0].is_nillable)
         self.assertEqual(6, len(target.attrs))
+
+    def test_process_with_required_elements(self) -> None:
+        base = ClassFactory.create(
+            attrs=[
+                AttrFactory.element(name="inherited"),
+                AttrFactory.element(name="overridden"),
+                AttrFactory.attribute(name="attribute"),
+            ]
+        )
+        target = ClassFactory.create(
+            nillable=True,
+            attrs=[
+                AttrFactory.element(name="overridden"),
+                AttrFactory.any(name="wildcard"),
+                AttrFactory.element(name="optional"),
+                AttrFactory.element(name="repeated"),
+                AttrFactory.element(name="default", default="1"),
+                AttrFactory.element(name="nillable"),
+            ],
+            extensions=[ExtensionFactory.reference(base.qname)],
+        )
+        target.attrs[2].restrictions.min_occurs = 0
+        target.attrs[3].restrictions.max_occurs = 2
+        target.attrs[5].restrictions.nillable = True
+        self.container.extend([base, target])
+
+        self.processor.process(target)
+        self.processor.process(target)
+
+        self.assertEqual(
+            ["overridden", "wildcard", "inherited"],
+            [attr.name for attr in target.attrs if attr.accepts_none],
+        )
+        self.assertEqual(7, len(target.attrs))
+        self.assertFalse(any(attr.accepts_none for attr in base.attrs))
 
     def test_process_not_nillable(self) -> None:
         base = ClassFactory.create(attrs=[AttrFactory.extension()])

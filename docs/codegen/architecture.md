@@ -130,7 +130,7 @@ pass through each step before next one starts. The order of the steps is very im
 
 ### Step: Resolve
 
-- [AddNillableTextOverrides][xsdata.codegen.handlers.AddNillableTextOverrides]
+- [AddNillableContentOverrides][xsdata.codegen.handlers.AddNillableContentOverrides]
 - [ValidateAttributesOverrides][xsdata.codegen.handlers.ValidateAttributesOverrides]
 
 ### Step: Cleanup

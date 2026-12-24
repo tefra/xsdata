@@ -40,6 +40,7 @@ Homepage = "https://github.com/tefra/xsdata"
 Source = "https://github.com/tefra/xsdata"
 Documentation = "https://xsdata.readthedocs.io/"
 Changelog = "https://xsdata.readthedocs.io/en/latest/changelog/"
+Funding = "https://github.com/sponsors/tefra"
 
 [project.optional-dependencies]
 cli = [

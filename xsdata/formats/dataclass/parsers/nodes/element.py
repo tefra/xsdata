@@ -257,6 +257,9 @@ class ElementNode(XmlNode):
         Returns:
             Whether the parsed object can fit in one of class
             parameters or not.
+
+        Raises:
+            ParserError: If the value doesn't match the fixed value of the field.
         """
         wrapper = self.pop_wrapper(qname)
         for var in self.meta.find_children(qname):
@@ -265,6 +268,9 @@ class ElementNode(XmlNode):
 
             if var.is_wildcard:
                 return self.bind_wild_var(params, var, qname, value)
+
+            if not var.init and not var.list_element:
+                ParserUtils.validate_fixed_value(self.meta, var, value)
 
             if self.bind_var(params, var, value):
                 return True

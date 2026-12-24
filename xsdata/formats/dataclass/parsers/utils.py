@@ -1,6 +1,5 @@
 import math
 import warnings
-from collections import UserList
 from collections.abc import Callable, Iterable, Sequence
 from typing import Any
 
@@ -19,7 +18,7 @@ class _MissingType: ...
 MISSING = _MissingType()
 
 
-class PendingCollection(UserList):
+class PendingCollection(list):
     """An iterable implementation of parsed values.
 
     The values are parsed individually in the end we
@@ -35,7 +34,7 @@ class PendingCollection(UserList):
 
     def __init__(self, initlist: Iterable | None, factory: Callable | None):
         """Initialize the pending collection."""
-        super().__init__(initlist)
+        super().__init__(initlist or ())
         self.factory = factory or list
 
     def evaluate(self) -> Iterable[Any]:
@@ -44,7 +43,7 @@ class PendingCollection(UserList):
         Returns:
             A list or tuple or set of values
         """
-        return self.factory(self.data)
+        return self.factory(self)
 
 
 class ParserUtils:

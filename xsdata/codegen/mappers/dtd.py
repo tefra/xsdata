@@ -112,10 +112,10 @@ class DtdMapper:
             attr.restrictions.min_occurs = 0
         elif default == DtdAttributeDefault.FIXED:
             attr.fixed = True
-            attr.restrictions.min_occurs = 1
+            attr.restrictions.min_occurs = 0
             attr.default = default_value
         elif default_value is not None:
-            attr.restrictions.min_occurs = 1
+            attr.restrictions.min_occurs = 0
             attr.default = default_value
         else:
             attr.restrictions.min_occurs = 0

@@ -48,16 +48,6 @@ class ElementBaseTests(TestCase):
         self.assertIsInstance(element.bases, Iterator)
         self.assertEqual([], list(element.bases))
 
-    def test_property_has_children(self) -> None:
-        element = ElementBase()
-        self.assertFalse(element.has_children)
-
-        element = Element()
-        self.assertFalse(element.has_children)
-
-        element.complex_type = ComplexType()
-        self.assertTrue(element.has_children)
-
     def test_property_has_form(self) -> None:
         element = ElementBase()
         self.assertFalse(element.has_form)

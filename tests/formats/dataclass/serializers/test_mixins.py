@@ -1188,6 +1188,15 @@ class EventGeneratorTests(TestCase):
         self.assertIsInstance(actual, Generator)
         self.assertEqual(expected, list(actual))
 
+        obj.a0 = []
+        actual = self.generator.next_attribute(obj, meta, False, None, False)
+        self.assertEqual(expected, list(actual))
+
+        meta.attributes["a0"].required = True
+        actual = self.generator.next_attribute(obj, meta, False, None, False)
+        expected.insert(0, ("a0", ""))
+        self.assertEqual(expected, list(actual))
+
     def test_with_mixed_content(self) -> None:
         obj = Paragraph()
         obj.content.append(AnyElement(qname="b", text="Mr."))

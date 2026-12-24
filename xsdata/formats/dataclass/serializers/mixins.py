@@ -1080,12 +1080,13 @@ class EventGenerator:
                 value = getattr(obj, var.name)
                 if (
                     value is None
-                    or (not value and collections.is_array(value))
+                    or (not value and not var.required and collections.is_array(value))
                     or (ignore_optionals and var.is_optional(value))
                 ):
                     continue
 
-                yield var.qname, cls.encode_primitive(value, var)
+                # The writer skips empty lists, but not empty strings
+                yield var.qname, cls.encode_primitive(value, var) or ""
             else:
                 for key, val in getattr(obj, var.name, EMPTY_MAP).items():
                     yield key, cls.encode_any_attribute(val)

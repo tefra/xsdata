@@ -87,15 +87,16 @@ Root(first=1, second=None)
 ### `nillable`
 
 Specify if the field has to be present in the serialized result even when it doesn't
-have any meaningful content.
+have any meaningful content. The serializer skips the field, if its default value is
+`None` and it's not marked as `required`.
 
 ```python
 >>> @dataclass
 ... class Root:
-...     first: None | str = field(metadata={"nillable": True}, default=None)
-...     second: None | str = field(default=None)
+...     first: None | str = field(metadata={"nillable": True})
+...     second: None | str = field(metadata={"nillable": True}, default=None)
 ...
->>> print(serializer.render(Root()))
+>>> print(serializer.render(Root(first=None)))
 <Root>
   <first xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
 </Root>

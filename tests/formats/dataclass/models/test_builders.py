@@ -1,8 +1,8 @@
 import sys
 from collections.abc import Iterator
-from dataclasses import dataclass, field, fields, make_dataclass
+from dataclasses import MISSING, dataclass, field, fields, make_dataclass
 from decimal import Decimal
-from typing import get_type_hints
+from typing import Any, get_type_hints
 from unittest import TestCase, mock
 from xml.etree.ElementTree import QName
 
@@ -22,7 +22,7 @@ from tests.fixtures.submodels import ChoiceTypeChild
 from xsdata.exceptions import XmlContextError
 from xsdata.formats.dataclass.compat import class_types
 from xsdata.formats.dataclass.models.builders import XmlMetaBuilder, XmlVarBuilder
-from xsdata.formats.dataclass.models.elements import XmlType
+from xsdata.formats.dataclass.models.elements import XmlType, XmlVar
 from xsdata.models.datatype import XmlDate
 from xsdata.utils import text
 from xsdata.utils.constants import return_input
@@ -270,6 +270,20 @@ class XmlVarBuilderTests(TestCase):
         )
 
         self.assertEqual("1", actual.empty_value)
+
+    def test_build_with_nillable_element(self) -> None:
+        def build(default: Any, **metadata: Any) -> XmlVar:
+            metadata["nillable"] = True
+            return self.builder.build(
+                TypeA, "x", int | None, metadata, True, None, default, {}
+            )
+
+        self.assertTrue(build(MISSING).required)
+        self.assertIsNone(build(MISSING).default)
+        self.assertTrue(build(5).required)
+        self.assertTrue(build(None, required=True).required)
+        self.assertFalse(build(None).required)
+        self.assertFalse(build(MISSING, type="Text").required)
 
     def test_build_with_choice_field(self) -> None:
         globalns = sys.modules[ChoiceType.__module__].__dict__

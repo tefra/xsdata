@@ -700,7 +700,7 @@ class ElementNode(XmlNode):
         meta = self.context.fetch(clazz, self.meta.namespace, xsi_type)
         nillable = nillable or meta.nillable
 
-        if not meta or (xsi_nil is not None and nillable != xsi_nil):
+        if not meta or (xsi_nil and not nillable):
             return None
 
         if xsi_type and not derived and not issubclass(meta.clazz, clazz):

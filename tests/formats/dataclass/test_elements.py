@@ -95,12 +95,31 @@ class XmlValTests(TestCase):
         var = meta.choices[0]
 
         self.assertEqual(var.elements["tokens"], var.find_value_choice(["1.2"], False))
-        self.assertIsNone(var.find_value_choice([], False))
+        self.assertEqual(var.elements["tokens"], var.find_value_choice([], False))
+        self.assertIsNone(var.find_value_choice(None, False))
         self.assertEqual(var.elements["qname"], var.find_value_choice("foo", False))
         self.assertEqual(var.elements["int"], var.find_value_choice(1, False))
         self.assertEqual(var.elements["a"], var.find_value_choice(TypeA(1), True))
         der = make_dataclass("Der", fields=[], bases=(TypeA,))
         self.assertEqual(var.elements["a"], var.find_value_choice(der(1), True))
+
+    def test_find_value_choice_with_empty_tokens(self) -> None:
+        name = XmlVarFactory.create(name="name", types=(str,), nillable=True)
+        first = XmlVarFactory.create(name="first", tokens_factory=list)
+        second = XmlVarFactory.create(name="second", tokens_factory=list, nillable=True)
+        var = XmlVarFactory.create(
+            xml_type=XmlType.ELEMENTS, name="compound", elements={"name": name}
+        )
+        self.assertIsNone(var.find_value_choice([], False))
+
+        var.elements["first"] = first
+        self.assertEqual(first, var.find_value_choice([], False))
+
+        var.elements["other"] = XmlVarFactory.create(name="o", tokens_factory=list)
+        self.assertIsNone(var.find_value_choice([], False))
+
+        var.elements["second"] = second
+        self.assertEqual(second, var.find_value_choice([], False))
 
     def test_find_value_choice_with_str_enum(self) -> None:
         color = StrEnum("Color", {"RED": "red"})

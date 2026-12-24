@@ -1,3 +1,4 @@
+from dataclasses import make_dataclass
 from enum import StrEnum
 from unittest import TestCase
 
@@ -119,13 +120,13 @@ class PycodeSerializerTests(TestCase):
         self.assertEqual(expected, result)
 
     def test_write_object_with_empty_array(self) -> None:
-        iterator = self.serializer.repr_object([], 0, set())
+        iterator = self.serializer.repr_object([], 0, {})
         self.assertEqual("[]", "".join(iterator))
 
-        iterator = self.serializer.repr_object((), 0, set())
+        iterator = self.serializer.repr_object((), 0, {})
         self.assertEqual("()", "".join(iterator))
 
-        iterator = self.serializer.repr_object(set(), 0, set())
+        iterator = self.serializer.repr_object(set(), 0, {})
         self.assertEqual("set()", "".join(iterator))
 
     def test_write_object_with_array(self) -> None:
@@ -137,35 +138,67 @@ class PycodeSerializerTests(TestCase):
         }
         for expected, value in cases.items():
             with self.subTest(expected):
-                iterator = self.serializer.repr_object(value, 0, set())
+                iterator = self.serializer.repr_object(value, 0, {})
                 self.assertEqual(expected, "".join(iterator))
 
     def test_write_object_with_mapping(self) -> None:
-        iterator = self.serializer.repr_object({}, 0, set())
+        iterator = self.serializer.repr_object({}, 0, {})
         self.assertEqual("{}", "".join(iterator))
 
-        iterator = self.serializer.repr_object({"foo": "bar"}, 0, set())
+        iterator = self.serializer.repr_object({"foo": "bar"}, 0, {})
         self.assertEqual("{\n    'foo': 'bar',\n}", "".join(iterator))
 
     def test_write_object_with_enum(self) -> None:
-        iterator = self.serializer.repr_object(Namespace.SOAP11, 0, set())
+        iterator = self.serializer.repr_object(Namespace.SOAP11, 0, {})
         self.assertEqual("Namespace.SOAP11", "".join(iterator))
 
     def test_write_object_with_str_enum(self) -> None:
         color = StrEnum("Color", {"RED": "red"})
-        iterator = self.serializer.repr_object(color.RED, 0, set())
+        iterator = self.serializer.repr_object(color.RED, 0, {})
         self.assertEqual("Color.RED", "".join(iterator))
 
-    def test_build_imports_with_nested_types(self) -> None:
-        expected = "from tests.fixtures.models import Parent\n"
-        actual = self.serializer.build_imports({Parent.Inner})
-        self.assertEqual(expected, actual)
+    def test_render_with_same_class_names(self) -> None:
+        inner = make_dataclass("Item", [("x", int)])
+        inner.__module__ = "b.c"
+        outer = make_dataclass("Item", [("item", inner), ("other", inner)])
+        outer.__module__ = "a"
+        color = StrEnum("Item", {"RED": "red"}, module="d")
+
+        result = self.serializer.render([outer(inner(1), inner(2)), color.RED])
+        expected = (
+            "from a import Item\n"
+            "from b.c import Item as Item_2\n"
+            "from d import Item as Item_3\n"
+            "\n"
+            "\n"
+            "obj = [\n"
+            "    Item(\n"
+            "        item=Item_2(\n"
+            "            x=1\n"
+            "        ),\n"
+            "        other=Item_2(\n"
+            "            x=2\n"
+            "        )\n"
+            "    ),\n"
+            "    Item_3.RED,\n"
+            "]\n"
+        )
+        self.assertEqual(expected, result)
+
+    def test_build_imports(self) -> None:
+        actual = self.serializer.build_imports({("a.b", "C"): "C", ("d", "C"): "C_2"})
+        self.assertEqual("from a.b import C\nfrom d import C as C_2\n", actual)
 
     def test_build_imports_raises_for_invalid_names(self) -> None:
-        tp = type("Model", (), {"__module__": "os\nprint('pwned')"})
         with self.assertRaises(ValueError):
-            self.serializer.build_imports({tp})
+            self.serializer.build_imports({("os\nprint('pwned')", "Model"): "Model"})
 
-        tp = type("Model;print('pwned')", (), {"__module__": "os"})
         with self.assertRaises(ValueError):
-            self.serializer.build_imports({tp})
+            self.serializer.build_imports({("os", "Model;print('pwned')"): "Model"})
+
+    def test_code_name_with_nested_types(self) -> None:
+        names = {("a", "Parent"): "Parent"}
+        self.assertEqual(
+            "Parent_2.Inner", self.serializer.code_name(Parent.Inner, names)
+        )
+        self.assertEqual("Parent_2", names["tests.fixtures.models", "Parent"])

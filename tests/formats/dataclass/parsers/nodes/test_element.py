@@ -207,6 +207,32 @@ class ElementNodeTests(FactoryTestCase):
         self.assertTrue(self.node.bind("foo", "text", "tail", objects))
         self.assertListEqual([("foo", expected)], objects)
 
+    def test_bind_with_mixed_content_choices(self) -> None:
+        metadata = {
+            "type": "Wildcard",
+            "mixed": True,
+            "choices": (
+                {"name": "hex", "type": bytes, "format": "base16"},
+                {"name": "num", "type": int, "nillable": True},
+            ),
+        }
+        fixture = make_dataclass(
+            "Fixture", [("content", list[object], field(metadata=metadata))]
+        )
+        self.node.meta = self.context.build(fixture)
+
+        objects = [("hex", b"\n\xff"), ("num", 1), ("num", None)]
+        expected = fixture(
+            content=[
+                AnyElement(qname="hex", text="0AFF"),
+                AnyElement(qname="num", text="1"),
+                AnyElement(qname="num", attributes={QNames.XSI_NIL: "true"}),
+            ]
+        )
+
+        self.assertTrue(self.node.bind("foo", None, None, objects))
+        self.assertListEqual([("foo", expected)], objects)
+
     def test_bind_with_child_tail_and_wildcard_var(self) -> None:
         parser = XmlParser(context=self.context)
         xml = "<ExtendedType><a>1</a>tail</ExtendedType>"

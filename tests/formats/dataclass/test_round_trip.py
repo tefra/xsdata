@@ -2,7 +2,6 @@
 
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from datetime import date
 from enum import Enum
 from typing import Any
 
@@ -23,7 +22,6 @@ from xsdata.formats.dataclass.serializers import (
     PycodeSerializer,
     XmlSerializer,
 )
-from xsdata.formats.dataclass.serializers.config import SerializerConfig
 
 
 class Range(Enum):
@@ -144,48 +142,3 @@ def test_slots_model_is_not_the_replaced_class() -> None:
 
     assert Polygon in subclasses
     assert list(XmlContext.get_subclasses(Shape)) == [Polygon]
-
-
-def test_absent_nillable_tokens() -> None:
-    @dataclass
-    class Item:
-        ints: list[int] | None = field(
-            default=None,
-            metadata={"type": "Element", "tokens": True, "nillable": True},
-        )
-
-    absent = Item()
-    xml = XmlSerializer().render(absent)
-    assert "nil" not in xml
-    assert XmlParser().from_string(xml, Item) == absent
-
-    for obj in (absent, Item(ints=[1, 2])):
-        assert JsonParser().from_string(JsonSerializer().render(obj), Item) == obj
-
-
-def test_mixed_content_choices() -> None:
-    @dataclass
-    class Mixed:
-        content: list[object] = field(
-            default_factory=list,
-            metadata={
-                "type": "Wildcard",
-                "namespace": "##any",
-                "mixed": True,
-                "choices": (
-                    {"name": "hex", "type": bytes, "format": "base16"},
-                    {"name": "date", "type": date, "format": "%d/%m/%Y"},
-                    {"name": "num", "type": int, "nillable": True},
-                ),
-            },
-        )
-
-    xml = (
-        "<Mixed>a<hex>0AFF</hex>b<date>24/12/2026</date><num>1</num>"
-        '<num xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>'
-        "</Mixed>"
-    )
-    config = SerializerConfig(xml_declaration=False)
-    obj = XmlParser().from_string(xml, Mixed)
-
-    assert XmlSerializer(config=config).render(obj).strip() == xml

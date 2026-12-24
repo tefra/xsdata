@@ -2,6 +2,7 @@ from unittest import TestCase
 
 from tests.fixtures.artists import Artist
 from xsdata.exceptions import XmlContextError
+from xsdata.formats.dataclass.models.elements import XmlType
 from xsdata.formats.dataclass.models.generics import DerivedElement
 from xsdata.formats.dataclass.parsers.config import ParserConfig
 from xsdata.formats.dataclass.parsers.nodes import StandardNode
@@ -57,6 +58,17 @@ class StandardNodeTests(TestCase):
         node.nillable = False
         self.assertTrue(node.bind("a", None, None, objects))
         self.assertEqual(("a", ""), objects[-1])
+
+    def test_bind_mixed_content(self) -> None:
+        var = XmlVarFactory.create(xml_type=XmlType.WILDCARD, mixed=True)
+        meta = XmlMetaFactory.create(clazz=Artist, wildcards=[var])
+        datatype = DataType.INT
+        node = StandardNode(meta, var, datatype, {}, self.config, False, None)
+        objects = []
+
+        self.assertTrue(node.bind("a", "13", " tail ", objects))
+        self.assertTrue(node.bind("a", "13", None, objects))
+        self.assertEqual([("a", 13), (None, " tail "), ("a", 13)], objects)
 
     def test_child(self) -> None:
         datatype = DataType.STRING

@@ -48,13 +48,13 @@ class PycodeSerializer:
             obj: The input model instance to serialize
             var_name: The var name to assign the model instance
         """
-        types: set[type] = set()
+        names: dict[tuple[str, str], str] = {}
 
         tmp = StringIO()
-        for chunk in self.repr_object(obj, 0, types):
+        for chunk in self.repr_object(obj, 0, names):
             tmp.write(chunk)
 
-        imports = self.build_imports(types)
+        imports = self.build_imports(names)
         out.write(imports)
         out.write("\n\n")
         out.write(f"{var_name} = ")
@@ -62,67 +62,91 @@ class PycodeSerializer:
         out.write("\n")
 
     @classmethod
-    def build_imports(cls, types: set[type]) -> str:
-        """Build a list of imports from the given types.
+    def build_imports(cls, names: Mapping[tuple[str, str], str]) -> str:
+        """Build a list of imports from the given names.
 
         Args:
-            types: A set of types
+            names: A module and class name to code name mapping
 
         Returns:
             The `from x import y` statements as string.
         """
         imports = set()
-        for tp in types:
-            module = tp.__module__
-            name = tp.__qualname__
+        for (module, name), alias in names.items():
             if module != "builtins":
-                if "." in name:
-                    name = name.split(".")[0]
-
                 if not all(part.isidentifier() for part in module.split(".")):
                     raise ValueError(f"Invalid module name for import: {module!r}")
                 if not name.isidentifier():
                     raise ValueError(f"Invalid type name for import: {name!r}")
 
-                imports.add(f"from {module} import {name}\n")
+                suffix = "" if alias == name else f" as {alias}"
+                imports.add(f"from {module} import {name}{suffix}\n")
 
         return "".join(sorted(imports))
 
-    def repr_object(self, obj: Any, level: int, types: set[type]) -> Iterator[str]:
+    @classmethod
+    def code_name(cls, tp: type, names: dict[tuple[str, str], str]) -> str:
+        """Return the name of the type in the code and register its import.
+
+        Classes from different modules with the same name get an import alias.
+
+        Args:
+            tp: The type to name
+            names: The module and class name to code name mapping
+
+        Returns:
+            The qualified name of the type, starting with the imported name.
+        """
+        name, dot, nested = tp.__qualname__.partition(".")
+        key = tp.__module__, name
+        if key not in names:
+            alias = name
+            index = 1
+            while alias in names.values():
+                index += 1
+                alias = f"{name}_{index}"
+
+            names[key] = alias
+
+        return f"{names[key]}{dot}{nested}"
+
+    def repr_object(
+        self, obj: Any, level: int, names: dict[tuple[str, str], str]
+    ) -> Iterator[str]:
         """Write the given object as repr code.
 
         Args:
             obj: The input object to serialize
             level: The current object level
-            types: The parent object types
+            names: The module and class name to code name mapping
 
         Yields:
             An iterator of the representation strings.
         """
-        types.add(type(obj))
         if collections.is_array(obj):
-            yield from self.repr_array(obj, level, types)
+            yield from self.repr_array(obj, level, names)
         elif isinstance(obj, dict):
-            yield from self.repr_mapping(obj, level, types)
+            yield from self.repr_mapping(obj, level, names)
         elif self.context.class_type.is_model(obj):
-            yield from self.repr_model(obj, level, types)
+            yield from self.repr_model(obj, level, names)
         elif isinstance(obj, Enum):
-            yield f"{type(obj).__qualname__}.{obj.name}"
+            yield f"{self.code_name(type(obj), names)}.{obj.name}"
         else:
+            self.code_name(type(obj), names)
             yield literal_value(obj)
 
     def repr_array(
         self,
         obj: list | set | frozenset | tuple,
         level: int,
-        types: set[type],
+        names: dict[tuple[str, str], str],
     ) -> Iterator[str]:
         """Convert an iterable object to repr code.
 
         Args:
             obj: A list, set, tuple instance
             level: The current object level
-            types: The parent object types
+            names: The module and class name to code name mapping
 
         Yields:
             An iterator of the representation strings.
@@ -144,18 +168,20 @@ class PycodeSerializer:
         yield f"{start}\n"
         for val in obj:
             yield spaces * next_level
-            yield from self.repr_object(val, next_level, types)
+            yield from self.repr_object(val, next_level, names)
             yield ",\n"
 
         yield f"{spaces * level}{end}"
 
-    def repr_mapping(self, obj: Mapping, level: int, types: set[type]) -> Iterator[str]:
+    def repr_mapping(
+        self, obj: Mapping, level: int, names: dict[tuple[str, str], str]
+    ) -> Iterator[str]:
         """Convert a map object to repr code.
 
         Args:
             obj: A map instance
             level: The current object level
-            types: The parent object types
+            names: The module and class name to code name mapping
 
         Yields:
             An iterator of the representation strings.
@@ -168,25 +194,27 @@ class PycodeSerializer:
         yield "{\n"
         for key, value in obj.items():
             yield spaces * next_level
-            yield from self.repr_object(key, next_level, types)
+            yield from self.repr_object(key, next_level, names)
             yield ": "
-            yield from self.repr_object(value, next_level, types)
+            yield from self.repr_object(value, next_level, names)
             yield ",\n"
 
         yield f"{spaces * level}}}"
 
-    def repr_model(self, obj: Any, level: int, types: set[type]) -> Iterator[str]:
+    def repr_model(
+        self, obj: Any, level: int, names: dict[tuple[str, str], str]
+    ) -> Iterator[str]:
         """Convert a data model instance to repr code.
 
         Args:
             obj: A map instance
             level: The current object level
-            types: The parent object types
+            names: The module and class name to code name mapping
 
         Yields:
             An iterator of the representation strings.
         """
-        yield f"{obj.__class__.__qualname__}(\n"
+        yield f"{self.code_name(type(obj), names)}(\n"
 
         next_level = level + 1
         index = 0
@@ -194,7 +222,7 @@ class PycodeSerializer:
             if not f.init:
                 continue
 
-            value = getattr(obj, f.name, types)
+            value = getattr(obj, f.name)
             default = self.context.class_type.default_value(f, default=unset)
             if default is not unset and (
                 (callable(default) and default() == value) or default == value
@@ -206,7 +234,7 @@ class PycodeSerializer:
             else:
                 yield f"{spaces * next_level}{f.name}="
 
-            yield from self.repr_object(value, next_level, types)
+            yield from self.repr_object(value, next_level, names)
 
             index += 1
 

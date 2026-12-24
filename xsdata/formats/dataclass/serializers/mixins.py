@@ -128,7 +128,7 @@ class EventHandler(abc.ABC):
             elif name == XmlWriterEvent.END:
                 self.end_tag(event[1])
             elif name == XmlWriterEvent.ATTR:
-                self.add_attribute(*event[1:])
+                self.add_attribute(event[1], event[2])  # type: ignore
             elif name == XmlWriterEvent.DATA:
                 self.set_data(event[1])
             else:

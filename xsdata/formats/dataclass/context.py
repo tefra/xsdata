@@ -1,7 +1,6 @@
 import sys
 from collections import defaultdict
 from collections.abc import Callable, Iterator
-from contextlib import suppress
 from typing import Any
 
 from xsdata.exceptions import XmlContextError
@@ -316,12 +315,18 @@ class XmlContext:
         subclasses of its parents until the next garbage collection. The two
         share the mapping of the fields, and the replacement comes last.
         """
-        with suppress(TypeError, AttributeError):
+        try:
             subclasses: list[type] = clazz.__subclasses__()
-            latest = {
-                id(subclass.__dict__.get("__dataclass_fields__", subclass)): subclass
-                for subclass in subclasses
-            }
-            for subclass in latest.values():
-                yield from cls.get_subclasses(subclass)
-                yield subclass
+        except (TypeError, AttributeError):
+            return
+
+        if not subclasses:
+            return
+
+        latest = {
+            id(subclass.__dict__.get("__dataclass_fields__", subclass)): subclass
+            for subclass in subclasses
+        }
+        for subclass in latest.values():
+            yield from cls.get_subclasses(subclass)
+            yield subclass

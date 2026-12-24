@@ -715,7 +715,7 @@ class EventGenerator:
         Yields:
             An iterator of sax events.
         """
-        if value or var.nillable:
+        if value or var.nillable or (var.required and value is not None):
             if value and collections.is_array(value[0]):
                 for val in value:
                     yield from self.convert_element(val, var, namespace)

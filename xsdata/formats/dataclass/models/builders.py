@@ -415,8 +415,10 @@ class XmlVarBuilder:
         required = not result.optional
         if xml_type == XmlType.ATTRIBUTE and default_value is not None:
             required = metadata.get("required", False)
-        elif tokens or factory:
+        elif factory:
             required = False
+        elif tokens:
+            required = metadata.get("required", False)
 
         local_name = local_name or self.build_local_name(xml_type, name)
         any_type = self.is_any_type(types, xml_type)

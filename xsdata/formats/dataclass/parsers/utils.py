@@ -9,7 +9,7 @@ from xsdata.formats.dataclass.models.elements import XmlMeta, XmlVar
 from xsdata.formats.dataclass.parsers.config import ParserConfig
 from xsdata.models.enums import QNames
 from xsdata.utils import collections, constants, text
-from xsdata.utils.namespaces import build_qname
+from xsdata.utils.namespaces import build_qname, is_ncname
 
 
 class _MissingType: ...
@@ -206,7 +206,7 @@ class ParserUtils:
 
     @classmethod
     def parse_any_attribute(cls, value: str, ns_map: dict) -> str:
-        """Expand the value with the full namespace if it has a prefix.
+        """Expand the value with the full namespace if it's a prefixed name.
 
         Args:
             value: The attr value
@@ -216,7 +216,7 @@ class ParserUtils:
             The expanded value.
         """
         prefix, suffix = text.split(value)
-        if prefix and prefix in ns_map and not suffix.startswith("//"):
+        if prefix and prefix in ns_map and is_ncname(suffix):
             value = build_qname(ns_map[prefix], suffix)
 
         return value

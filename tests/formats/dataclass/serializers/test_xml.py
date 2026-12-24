@@ -3,9 +3,11 @@ from unittest import TestCase
 from xml.etree.ElementTree import QName
 
 from tests.fixtures.books.fixtures import books
+from xsdata.formats.dataclass.models.generics import AnyElement
 from xsdata.formats.dataclass.parsers import XmlParser
 from xsdata.formats.dataclass.serializers import XmlSerializer
 from xsdata.formats.dataclass.serializers.config import SerializerConfig
+from xsdata.models.enums import QNames
 
 
 @dataclass
@@ -85,4 +87,33 @@ class XmlSerializerTests(TestCase):
 
         book = Book(Child(QName("urn:books", "Code"), QName("urn:books", "Value")))
         xml = self.serializer.render(book, ns_map={None: "urn:books"})
+        self.assertEqual(book, XmlParser().from_string(xml, Book))
+
+    def test_prefixed_names_in_wildcard_attributes(self) -> None:
+        @dataclass
+        class Book:
+            class Meta:
+                namespace = "urn:books"
+
+            code: str = field(metadata={"type": "Attribute"})
+            attrs: dict[str, str] = field(metadata={"type": "Attributes"})
+            child: object = field(metadata={"type": "Wildcard"})
+
+        name = "{urn:books}Code"
+        child = AnyElement(
+            qname="{urn:books}child",
+            text="",
+            attributes={"a": name, QNames.XSI_TYPE: name},
+        )
+        book = Book(code=name, attrs={"a": name, "b": name}, child=child)
+        xml = self.serializer.render(book, ns_map={None: "urn:books"})
+        expected = (
+            '<?xml version="1.0" encoding="UTF-8"?>\n'
+            '<Book xmlns="urn:books" xmlns:ns1="urn:books"'
+            ' code="{urn:books}Code" a="ns1:Code" b="ns1:Code">\n'
+            '  <child xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"'
+            ' a="ns1:Code" xsi:type="ns1:Code"/>\n'
+            "</Book>\n"
+        )
+        self.assertEqual(expected, xml)
         self.assertEqual(book, XmlParser().from_string(xml, Book))

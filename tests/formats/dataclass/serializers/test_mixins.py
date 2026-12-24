@@ -17,6 +17,7 @@ from xsdata.formats.dataclass.serializers import XmlSerializer
 from xsdata.formats.dataclass.serializers.config import SerializerConfig
 from xsdata.formats.dataclass.serializers.mixins import (
     EventGenerator,
+    PrefixedName,
     XmlWriter,
 )
 from xsdata.models.datatype import XmlDate
@@ -1094,6 +1095,13 @@ class EventGeneratorTests(TestCase):
 
         self.assertIsInstance(actual, Generator)
         self.assertEqual(expected, list(actual))
+
+    def test_encode_any_attribute(self) -> None:
+        actual = self.generator.encode_any_attribute("{urn:x}a")
+        self.assertIsInstance(actual, PrefixedName)
+
+        for value in ("a", "{", "{a}b", "{urn:x}a/b", "{urn:x y}a", "{urn:x}", 1):
+            self.assertIs(value, self.generator.encode_any_attribute(value))
 
     def test_next_attribute(self) -> None:
         obj = SequentialType(a0="foo", a1={"b": "c", "d": "e"})

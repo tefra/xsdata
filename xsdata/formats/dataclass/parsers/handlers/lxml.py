@@ -25,17 +25,18 @@ class LxmlEventHandler(XmlHandler):
             An instance of the class type representing the parsed content.
         """
         if isinstance(source, (etree._ElementTree, etree._Element)):
-            ctx = etree.iterwalk(source, EVENTS)
+            ctx = iterwalk(source)
         elif self.parser.config.process_xinclude:
             tree = etree.parse(source, base_url=self.parser.config.base_url)  # nosec
             tree.xinclude()
-            ctx = etree.iterwalk(tree, EVENTS)
+            ctx = iterwalk(tree)
         else:
             ctx = etree.iterparse(
                 source,
                 EVENTS,
                 recover=True,
                 remove_comments=True,
+                remove_pis=True,
                 load_dtd=self.parser.config.load_dtd,
                 resolve_entities=self.parser.config.resolve_entities,
             )
@@ -84,3 +85,19 @@ class LxmlEventHandler(XmlHandler):
             self.end(ended)
 
         return self.objects[-1][1] if self.objects else None
+
+
+def iterwalk(source: Any) -> Iterable[tuple[str, Any]]:
+    """Walk an lxml tree or element without its comments and instructions.
+
+    The tree keeps the text after a comment or a processing instruction apart
+    from the text of the element, removing them joins the text again.
+
+    Args:
+        source: The lxml tree or element
+
+    Returns:
+        The iterable lxml context
+    """
+    etree.strip_tags(source, etree.Comment, etree.ProcessingInstruction)
+    return etree.iterwalk(source, EVENTS)

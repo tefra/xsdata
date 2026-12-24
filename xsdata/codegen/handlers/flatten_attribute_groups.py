@@ -1,4 +1,5 @@
 from xsdata.codegen.exceptions import CodegenError
+from xsdata.codegen.handlers.unnest_inner_classes import UnnestInnerClasses
 from xsdata.codegen.mixins import RelativeHandlerInterface
 from xsdata.codegen.models import Attr, Class, Status
 from xsdata.codegen.utils import ClassUtils
@@ -18,6 +19,9 @@ class FlattenAttributeGroups(RelativeHandlerInterface):
         Args:
             target: The target class instance to inspect and process
         """
+        if target.is_group:
+            self.promote_enumerations(target)
+
         repeat = False
         for attr in target.attrs.copy():
             if attr.is_group:
@@ -26,6 +30,27 @@ class FlattenAttributeGroups(RelativeHandlerInterface):
 
         if repeat:
             self.process(target)
+
+    def promote_enumerations(self, target: Class) -> None:
+        """Promote the inner enumerations of a group to root classes.
+
+        All the classes that use the group share the same enumeration,
+        instead of getting their own copy.
+
+        Args:
+            target: The group class instance
+        """
+        for inner in target.inner.copy():
+            if inner.is_enumeration:
+                types = [
+                    tp
+                    for attr in target.attrs
+                    for tp in attr.types
+                    if tp.forward and tp.qname == inner.qname
+                ]
+                UnnestInnerClasses.update_inner_class(inner)
+                UnnestInnerClasses.update_types(types, inner)
+                self.container.add(inner)
 
     def process_attribute(self, target: Class, attr: Attr) -> None:
         """Process a group/attributeGroup attr.

@@ -217,8 +217,11 @@ charlies: list[Charlie] = field(
 
 ### UnnestClasses
 
-The generator creates inner classes for anonymous complex types and enumerations. This
-option unnests all inner classes.
+The generator creates inner classes for anonymous complex types. This option unnests all
+inner classes.
+
+Anonymous enumerations are always generated as top level classes, named after the class
+or the group that defines them. The classes that use a group share its enumerations.
 
 **Default Value:** `False`
 

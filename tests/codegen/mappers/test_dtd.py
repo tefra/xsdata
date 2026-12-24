@@ -130,7 +130,7 @@ class DtdMapperTests(FactoryTestCase):
         attr = AttrFactory.create()
         DtdMapper.build_attribute_restrictions(attr, DtdAttributeDefault.FIXED, "abc")
         self.assertEqual(1, attr.restrictions.max_occurs)
-        self.assertEqual(1, attr.restrictions.min_occurs)
+        self.assertEqual(0, attr.restrictions.min_occurs)
         self.assertTrue(attr.fixed)
         self.assertEqual("abc", attr.default)
 
@@ -148,7 +148,7 @@ class DtdMapperTests(FactoryTestCase):
         attr = AttrFactory.create()
         DtdMapper.build_attribute_restrictions(attr, DtdAttributeDefault.NONE, "abc")
         self.assertEqual(1, attr.restrictions.max_occurs)
-        self.assertEqual(1, attr.restrictions.min_occurs)
+        self.assertEqual(0, attr.restrictions.min_occurs)
         self.assertFalse(attr.fixed)
         self.assertEqual("abc", attr.default)
 

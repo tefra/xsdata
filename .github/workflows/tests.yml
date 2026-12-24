@@ -89,6 +89,8 @@ jobs:
           repository: tefra/xsdata-samples
           ref: main
           persist-credentials: false
+          sparse-checkout: tasks.py
+          sparse-checkout-cone-mode: false
       - name: List suites
         id: list
         run: |
@@ -123,6 +125,8 @@ jobs:
           ref: main
           path: samples
           persist-credentials: false
+          # The root files are always included
+          sparse-checkout: ${{ matrix.suite }}
       # Only the suite's own submodule; some .gitmodules urls use ssh
       - name: Checkout suite submodules
         run: >-
@@ -139,6 +143,9 @@ jobs:
       - name: Build, test and mypy
         working-directory: samples
         run: invoke all --suite "$SUITE"
+        env:
+          # The cache is never reused, don't spend time writing it
+          MYPY_CACHE_DIR: /dev/null
       - name: Output changes
         run: xsdata/.github/scripts/output-diff.sh samples "$SUITE" "$SUITE"
         env:

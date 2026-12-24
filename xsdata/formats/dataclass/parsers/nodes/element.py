@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from itertools import starmap
 from typing import Any
 
 from xsdata.exceptions import ParserError
@@ -12,7 +11,7 @@ from xsdata.formats.dataclass.parsers.config import ParserConfig
 from xsdata.formats.dataclass.parsers.mixins import XmlNode
 from xsdata.formats.dataclass.parsers.utils import ParserUtils, PendingCollection
 from xsdata.logger import logger
-from xsdata.models.enums import DataType, Namespace
+from xsdata.models.enums import DataType, Namespace, QNames
 from xsdata.utils.namespaces import target_uri
 
 
@@ -400,16 +399,23 @@ class ElementNode(XmlNode):
         """
         pos = self.position
         params[var.name] = PendingCollection(
-            starmap(self.prepare_generic_value, objects[pos:]), var.factory
+            (
+                self.prepare_generic_value(qname, value, var)
+                for qname, value in objects[pos:]
+            ),
+            var.factory,
         )
         del objects[pos:]
 
-    def prepare_generic_value(self, qname: str | None, value: Any) -> Any:
+    def prepare_generic_value(
+        self, qname: str | None, value: Any, var: XmlVar | None = None
+    ) -> Any:
         """Wrap primitive text nodes in a generic element.
 
         Args:
             qname: The qualified name of the element
             value: The parsed object
+            var: The wildcard var instance, if its choices parsed the value
 
         Returns:
             The original parsed value if it's a data class, or
@@ -417,7 +423,12 @@ class ElementNode(XmlNode):
         """
         if qname and not self.context.class_type.is_model(value):
             any_factory = self.context.class_type.any_element
-            value = any_factory(qname=qname, text=converter.serialize(value))
+            choice = var.find_choice(qname) if var else None
+            if choice and choice.nillable and value is None:
+                return any_factory(qname=qname, attributes={QNames.XSI_NIL: "true"})
+
+            text = converter.serialize(value, format=choice.format if choice else None)
+            value = any_factory(qname=qname, text=text)
 
         return value
 

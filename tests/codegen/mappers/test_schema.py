@@ -17,6 +17,7 @@ from xsdata.models.xsd import (
     Enumeration,
     Extension,
     Group,
+    List,
     Override,
     Redefine,
     Restriction,
@@ -24,6 +25,7 @@ from xsdata.models.xsd import (
     Sequence,
     SimpleContent,
     SimpleType,
+    Union,
 )
 from xsdata.utils.namespaces import build_qname
 from xsdata.utils.testing import (
@@ -379,6 +381,26 @@ class SchemaMapperTests(FactoryTestCase):
 
         self.assertEqual(1, len(actual))
         self.assertEqual(AttrTypeFactory.native(DataType.STRING), actual[0])
+
+    def test_build_attr_types_with_nested_enumerations(self) -> None:
+        def enumeration(value: str) -> SimpleType:
+            return SimpleType(
+                restriction=Restriction(enumerations=[Enumeration(value=value)])
+            )
+
+        item = ClassFactory.create()
+        union = Union(simple_types=[enumeration("a"), enumeration("b")])
+        first = Attribute(name="first", simple_type=SimpleType(union=union))
+        items = List(simple_type=enumeration("c"))
+        second = Attribute(name="second", simple_type=SimpleType(list=items))
+
+        types = [
+            *SchemaMapper.build_attr_types(item, first),
+            *SchemaMapper.build_attr_types(item, second),
+        ]
+
+        self.assertEqual(["first", "second"], [tp.name for tp in types])
+        self.assertEqual(["first", "first", "second"], [x.name for x in item.inner])
 
     @mock.patch.object(SchemaMapper, "build_class")
     def test_build_inner_classes(self, mock_build_class) -> None:

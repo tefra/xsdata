@@ -34,6 +34,7 @@ class ClassContainerTests(FactoryTestCase):
 
         expected = {
             10: [
+                "MergeUnionEnumerations",
                 "FlattenAttributeGroups",
             ],
             20: [

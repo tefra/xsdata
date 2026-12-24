@@ -9,6 +9,7 @@ import pytest
 from tests import fixtures_dir
 from tests.fixtures.books import BookForm, Books
 from tests.fixtures.books.fixtures import books, events, events_default_ns
+from tests.fixtures.models import Paragraph
 from xsdata.exceptions import ParserError, XmlHandlerError
 from xsdata.formats.dataclass.parsers import XmlParser
 from xsdata.formats.dataclass.parsers.bases import RecordParser
@@ -79,6 +80,11 @@ class XmlEventHandlerTests(TestCase):
 
         self.assertEqual("Unhandled event: `reverse`.", str(cm.exception))
 
+    def test_parse_context_without_events(self) -> None:
+        handler = XmlEventHandler(parser=self.parser, clazz=Books)
+
+        self.assertIsNone(handler.process_context([], {}))
+
     def test_parse_with_xml_syntax_error(self) -> None:
         with self.assertRaises(ParserError):
             self.parser.from_string("<", Books)
@@ -123,6 +129,14 @@ class XmlEventHandlerTests(TestCase):
         self.parser.config.base_url = str(path)
         self.assertEqual(books, self.parser.from_string(path.read_text(), Books))
         self.assertEqual(ns_map, self.parser.ns_map)
+
+    def test_parse_with_tail_split_between_chunks(self) -> None:
+        # The parser reads up to 32 KB at a time, the chunk ends at "the wh"
+        text = "a" * (32768 - len("<p><split/>the wh"))
+        xml = f"<p>{text}<split/>the whole tail</p>"
+        obj = XmlParser(handler=XmlEventHandler).from_string(xml, Paragraph)
+
+        self.assertEqual("the whole tail", obj.content[1].tail)
 
     def test_get_base_url(self) -> None:
         self.assertIsNone(get_base_url(None, None))

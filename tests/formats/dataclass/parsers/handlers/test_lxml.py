@@ -7,7 +7,9 @@ from lxml import etree
 from tests import fixtures_dir
 from tests.fixtures.books import BookForm, Books
 from tests.fixtures.books.fixtures import books, events, events_default_ns
+from tests.fixtures.models import Paragraph
 from xsdata.exceptions import ParserError, XmlHandlerError
+from xsdata.formats.dataclass.parsers import XmlParser
 from xsdata.formats.dataclass.parsers.bases import RecordParser
 from xsdata.formats.dataclass.parsers.handlers import LxmlEventHandler
 
@@ -84,6 +86,19 @@ class LxmlEventHandlerTests(TestCase):
 
         self.assertEqual("Unhandled event: `reverse`.", str(cm.exception))
 
+    def test_parse_context_without_events(self) -> None:
+        handler = LxmlEventHandler(parser=self.parser, clazz=Books)
+
+        self.assertIsNone(handler.process_context([], {}))
+
     def test_parse_with_xml_syntax_error(self) -> None:
         with self.assertRaises(ParserError):
             self.parser.from_string("<", Books)
+
+    def test_parse_with_tail_split_between_chunks(self) -> None:
+        # The parser reads up to 32 KB at a time, the chunk ends at "the wh"
+        text = "a" * (32768 - len("<p><split/>the wh"))
+        xml = f"<p>{text}<split/>the whole tail</p>"
+        obj = XmlParser(handler=LxmlEventHandler).from_string(xml, Paragraph)
+
+        self.assertEqual("the whole tail", obj.content[1].tail)

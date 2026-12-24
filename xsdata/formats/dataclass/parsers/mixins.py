@@ -254,6 +254,21 @@ class XmlHandler:
         """
         raise NotImplementedError("This method must be implemented!")
 
+    def end(self, element: Any) -> None:
+        """Push the end event of the element to the main parser.
+
+        Args:
+            element: The ended element, with its tail fully parsed
+        """
+        self.parser.end(
+            self.queue,
+            self.objects,
+            element.tag,
+            element.text,
+            element.tail,
+        )
+        element.clear()
+
 
 class EventsHandler(XmlHandler):
     """Sax content handler for pre-recorded events."""

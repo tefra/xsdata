@@ -1,5 +1,7 @@
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field, fields
+from functools import cached_property
+from itertools import count
 from typing import Any
 
 from xsdata.codegen.exceptions import CodegenError
@@ -7,6 +9,8 @@ from xsdata.formats.dataclass.models.elements import XmlType
 from xsdata.models.enums import DataType, FormType, Namespace, NamespaceType
 from xsdata.utils import text
 from xsdata.utils.constants import return_true
+
+uid_counter = count(1)
 
 
 @dataclass
@@ -28,6 +32,15 @@ class ElementBase:
         init=False,
         metadata={"type": "Ignore"},
     )
+
+    @cached_property
+    def uid(self) -> int:
+        """Return a number that identifies this element across all schemas.
+
+        The `id()` of an element can be reused, as soon as its schema
+        is converted and garbage collected.
+        """
+        return next(uid_counter)
 
     @property
     def class_name(self) -> str:

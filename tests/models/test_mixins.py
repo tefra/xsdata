@@ -8,6 +8,13 @@ from xsdata.models.xsd import Alternative, ComplexType, Element, SimpleType
 
 
 class ElementBaseTests(TestCase):
+    def test_property_uid(self) -> None:
+        element = ElementBase()
+
+        self.assertEqual(element.uid, element.uid)
+        # The first element is garbage collected before the second is created
+        self.assertNotEqual(ElementBase().uid, ElementBase().uid)
+
     def test_property_class_name(self) -> None:
         class Foo(ElementBase):
             pass

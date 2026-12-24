@@ -16,4 +16,4 @@ class AllTests(TestCase):
 
     def test_get_restrictions(self) -> None:
         obj = All(min_occurs=1, max_occurs=2)
-        self.assertEqual({"path": [("a", id(obj), 1, 2)]}, obj.get_restrictions())
+        self.assertEqual({"path": [("a", obj.uid, 1, 2)]}, obj.get_restrictions())

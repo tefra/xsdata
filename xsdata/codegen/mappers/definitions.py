@@ -56,7 +56,8 @@ class DefinitionsMapper:
         """Map a service port into binding and service classes.
 
         Match a ServicePort to a Binding and PortType object and
-        delegate the process to the next entry point.
+        delegate the process to the next entry point. Ports with
+        a plain http binding are skipped.
 
         Args:
             definitions: The definitions instance
@@ -66,6 +67,10 @@ class DefinitionsMapper:
             An iterator of class instances.
         """
         binding = definitions.find_binding(*port.resolve(port.binding))
+        # Plain http bindings have no envelope, https://www.w3.org/TR/wsdl#_http
+        if cls.has_extension(binding, "http://schemas.xmlsoap.org/wsdl/http/"):
+            return
+
         port_type = definitions.find_port_type(*binding.resolve(binding.type))
 
         elements = itertools.chain(binding.extended_elements, port.extended_elements)
@@ -101,10 +106,15 @@ class DefinitionsMapper:
     @classmethod
     def is_soap12(cls, binding: Binding) -> bool:
         """Return whether the binding is a SOAP 1.2 binding."""
+        return cls.has_extension(binding, Namespace.SOAP12.uri)
+
+    @classmethod
+    def has_extension(cls, binding: Binding, uri: str) -> bool:
+        """Return whether the binding has an extended element from the namespace."""
         return any(
             isinstance(element, AnyElement)
             and element.qname is not None
-            and namespaces.target_uri(element.qname) == Namespace.SOAP12.uri
+            and namespaces.target_uri(element.qname) == uri
             for element in binding.extended_elements
         )
 

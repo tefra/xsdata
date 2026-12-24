@@ -2,7 +2,7 @@ from unittest import TestCase
 
 from xsdata.codegen.exceptions import CodegenError
 from xsdata.models.enums import Namespace, UseType
-from xsdata.models.xsd import Attribute, Length, Restriction, SimpleType
+from xsdata.models.xsd import Annotation, Attribute, Length, Restriction, SimpleType
 
 
 class AttributeTests(TestCase):
@@ -55,6 +55,9 @@ class AttributeTests(TestCase):
     def test_property_bases(self) -> None:
         obj = Attribute()
         obj.ns_map["xs"] = Namespace.XS.uri
+        self.assertEqual(["xs:string"], list(obj.bases))
+
+        obj.annotations.append(Annotation())
         self.assertEqual(["xs:string"], list(obj.bases))
 
         obj.simple_type = SimpleType()

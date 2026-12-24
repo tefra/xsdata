@@ -5,8 +5,10 @@ from xsdata.codegen.exceptions import CodegenError
 from xsdata.models.enums import Namespace
 from xsdata.models.xsd import (
     Alternative,
+    Annotation,
     ComplexType,
     Element,
+    Key,
     Length,
     Restriction,
     SimpleType,
@@ -43,6 +45,10 @@ class ElementTests(TestCase):
         obj.ns_map["xs"] = Namespace.XS.uri
         self.assertEqual(["xs:anyType"], list(obj.bases))
 
+        obj.annotations.append(Annotation())
+        obj.keys.append(Key())
+        self.assertEqual(["xs:anyType"], list(obj.bases))
+
         obj.substitution_group = "a b"
         self.assertEqual(["a"], list(obj.bases))
 
@@ -50,6 +56,10 @@ class ElementTests(TestCase):
         self.assertEqual(["foo"], list(obj.bases))
 
         obj.type = None
+        obj.alternatives.append(Alternative())
+        self.assertEqual([], list(obj.bases))
+
+        obj.alternatives.clear()
         obj.complex_type = ComplexType()
         self.assertEqual([], list(obj.bases))
 

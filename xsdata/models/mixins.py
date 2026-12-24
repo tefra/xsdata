@@ -59,11 +59,6 @@ class ElementBase:
         yield from ()
 
     @property
-    def has_children(self) -> bool:
-        """Return whether this element has any children."""
-        return next(self.children(), None) is not None
-
-    @property
     def has_form(self) -> bool:
         """Return whether this element has the form attribute."""
         return hasattr(self, "form")

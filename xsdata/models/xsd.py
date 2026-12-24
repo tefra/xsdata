@@ -294,7 +294,7 @@ class Attribute(AnnotationBase):
         """Return an iterator of all the base types."""
         if self.type:
             yield self.type
-        elif not self.has_children:
+        elif not self.simple_type:
             yield DataType.STRING.prefixed(self.xs_prefix)
 
     @property
@@ -894,9 +894,11 @@ class Element(AnnotationBase):
         """Return an iterator of all the base types."""
         if self.type:
             yield self.type
-        elif self.substitutions and not self.has_children:
+        elif self.simple_type or self.complex_type or self.alternatives:
+            return
+        elif self.substitutions:
             yield self.substitutions[0]
-        elif not self.has_children:
+        else:
             yield DataType.ANY_TYPE.prefixed(self.xs_prefix)
 
     @property

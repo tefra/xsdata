@@ -58,7 +58,13 @@ class XmlEventHandler(XmlHandler):
         """
         ns_maps: list[dict[str | None, str]] = [{}]
         element_ns_map: dict[str | None, str] = {}
+        ended = None
         for event, element in context:
+            # The tail is complete only after the next event
+            if ended is not None:
+                self.end(ended)
+                ended = None
+
             if event == EventType.START:
                 if len(self.queue) >= 256:
                     raise ParserError("Maximum element depth of 256 exceeded")
@@ -78,14 +84,7 @@ class XmlEventHandler(XmlHandler):
                     ns_maps[-1],
                 )
             elif event == EventType.END:
-                self.parser.end(
-                    self.queue,
-                    self.objects,
-                    element.tag,
-                    element.text,
-                    element.tail,
-                )
-                element.clear()
+                ended = element
                 ns_maps.pop()
             elif event == EventType.START_NS:
                 prefix, uri = element
@@ -95,6 +94,9 @@ class XmlEventHandler(XmlHandler):
 
             else:
                 raise XmlHandlerError(f"Unhandled event: `{event}`.")
+
+        if ended is not None:
+            self.end(ended)
 
         return self.objects[-1][1] if self.objects else None
 

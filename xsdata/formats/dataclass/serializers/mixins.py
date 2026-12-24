@@ -716,7 +716,7 @@ class EventGenerator:
             An iterator of sax events.
         """
         if value or var.nillable:
-            if value and collections.is_array(value[0]):
+            if value and (value[0] is None or collections.is_array(value[0])):
                 for val in value:
                     yield from self.convert_element(val, var, namespace)
             else:
@@ -1010,7 +1010,9 @@ class EventGenerator:
 
             if var.sequence is None:
                 value = getattr(obj, var.name)
-                if value is not None or var.nillable:
+                # No tokens lists at all, not to be confused with an empty one
+                is_empty = var.tokens and var.list_element and value in ([], ())
+                if not is_empty and (value is not None or var.nillable):
                     yield var, value
                 index += 1
                 continue

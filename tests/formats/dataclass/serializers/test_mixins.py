@@ -620,6 +620,18 @@ class EventGeneratorTests(TestCase):
         result = self.generator.convert_value([[1, 2, 3], [4, 5, 6]], var, "xsdata")
         self.assertEqual(expected, list(result))
 
+        expected = [
+            ("start", "a"),
+            ("attr", QNames.XSI_NIL, "true"),
+            ("data", None),
+            ("end", "a"),
+            ("start", "a"),
+            ("data", ["1"]),
+            ("end", "a"),
+        ]
+        result = self.generator.convert_value([None, [1]], var, "xsdata")
+        self.assertEqual(expected, list(result))
+
         var = XmlVarFactory.create(
             xml_type=XmlType.ELEMENT, name="a", tokens=True, nillable=True
         )
@@ -1095,6 +1107,28 @@ class EventGeneratorTests(TestCase):
 
         self.assertIsInstance(actual, Generator)
         self.assertEqual(expected, list(actual))
+
+    def test_next_value_with_nillable_tokens_lists(self) -> None:
+        cls = make_dataclass(
+            "NillableTokens",
+            [
+                (
+                    "x",
+                    list[list[int] | None],
+                    field(
+                        default_factory=list,
+                        metadata={"type": "Element", "tokens": True, "nillable": True},
+                    ),
+                )
+            ],
+        )
+        meta = self.generator.context.build(cls)
+        var = next(meta.find_children("x"))
+
+        self.assertEqual([], list(self.generator.next_value(cls([]), meta)))
+        self.assertEqual(
+            [(var, [[]])], list(self.generator.next_value(cls([[]]), meta))
+        )
 
     def test_encode_any_attribute(self) -> None:
         actual = self.generator.encode_any_attribute("{urn:x}a")

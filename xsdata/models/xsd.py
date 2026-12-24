@@ -419,7 +419,7 @@ class All(AnnotationBase):
     def get_restrictions(self) -> dict[str, Anything]:
         """Return the restrictions dictionary of this element."""
         return {
-            "path": [("a", id(self), self.min_occurs, self.max_occurs)],
+            "path": [("a", self.uid, self.min_occurs, self.max_occurs)],
         }
 
 
@@ -442,7 +442,7 @@ class Sequence(AnnotationBase):
     def get_restrictions(self) -> dict[str, Anything]:
         """Return the restrictions dictionary of this element."""
         return {
-            "path": [("s", id(self), self.min_occurs, self.max_occurs)],
+            "path": [("s", self.uid, self.min_occurs, self.max_occurs)],
         }
 
 
@@ -465,7 +465,7 @@ class Choice(AnnotationBase):
     def get_restrictions(self) -> dict[str, Anything]:
         """Return the restrictions dictionary of this element."""
         return {
-            "path": [("c", id(self), self.min_occurs, self.max_occurs)],
+            "path": [("c", self.uid, self.min_occurs, self.max_occurs)],
         }
 
 
@@ -499,7 +499,7 @@ class Group(AnnotationBase):
     def get_restrictions(self) -> dict[str, Anything]:
         """Return the restrictions dictionary of this element."""
         return {
-            "path": [("g", id(self), self.min_occurs, self.max_occurs)],
+            "path": [("g", self.uid, self.min_occurs, self.max_occurs)],
         }
 
 
@@ -856,7 +856,7 @@ class Alternative(AnnotationBase):
     def get_restrictions(self) -> dict[str, Anything]:
         """Return the restrictions dictionary of this element."""
         return {
-            "path": [("alt", id(self), 0, 1)],
+            "path": [("alt", self.uid, 0, 1)],
         }
 
 

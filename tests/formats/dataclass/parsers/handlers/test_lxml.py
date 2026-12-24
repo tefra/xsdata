@@ -11,6 +11,7 @@ from tests.fixtures.models import Paragraph
 from xsdata.exceptions import ParserError, XmlHandlerError
 from xsdata.formats.dataclass.parsers import XmlParser
 from xsdata.formats.dataclass.parsers.bases import RecordParser
+from xsdata.formats.dataclass.parsers.config import ParserConfig
 from xsdata.formats.dataclass.parsers.handlers import LxmlEventHandler
 
 
@@ -102,3 +103,22 @@ class LxmlEventHandlerTests(TestCase):
         obj = XmlParser(handler=LxmlEventHandler).from_string(xml, Paragraph)
 
         self.assertEqual("the whole tail", obj.content[1].tail)
+
+    def test_parse_with_comments_and_processing_instructions(self) -> None:
+        xml = "<p>a<!-- b -->c<?d e?>f<br/>g<?h?>i<!-- j -->k</p>"
+        parser = XmlParser(handler=LxmlEventHandler)
+        xinclude = XmlParser(
+            handler=LxmlEventHandler, config=ParserConfig(process_xinclude=True)
+        )
+        results = {
+            "string": parser.from_string(xml, Paragraph),
+            "tree": parser.parse(etree.ElementTree(etree.fromstring(xml)), Paragraph),
+            "element": parser.parse(etree.fromstring(xml), Paragraph),
+            "xinclude": xinclude.from_string(xml, Paragraph),
+        }
+
+        for source, result in results.items():
+            with self.subTest(source=source):
+                text, br = result.content
+                self.assertEqual("acf", text)
+                self.assertEqual("gik", br.tail)

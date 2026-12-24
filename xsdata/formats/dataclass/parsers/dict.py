@@ -256,11 +256,19 @@ class DictDecoder:
         winner = None
         keys = set(data.keys())
         max_score = (-1.0, 0)
+        bound: set[tuple[type, ...]] = set()
         for clazz in classes:
             if not self.context.class_type.is_model(clazz):
                 continue
 
             if self.context.local_names_match(keys, clazz):
+                # The first class wins a tie, more classes with
+                # the same fields can't beat it
+                meta = self.context.build(clazz)
+                owners = meta.get_field_owners()
+                if owners in bound:
+                    continue
+
                 candidate: Any = None
                 with suppress(Exception):
                     candidate = self.bind_dataclass(data, clazz)
@@ -268,8 +276,9 @@ class DictDecoder:
                 if candidate is None:
                     continue
 
+                bound.add(owners)
+
                 # A default value says nothing about how well the data fits
-                meta = self.context.build(clazz)
                 names = {var.name for key in keys for var in meta.find_vars(key)}
                 score = (
                     self.context.class_type.score_object(candidate, names),
@@ -392,8 +401,8 @@ class DictDecoder:
         assert var.clazz is not None
 
         # field annotation might be an abstract/base type
-        subclasses = self.sorted_subclasses((var.clazz,))
-        if subclasses:
+        if var.clazz.__subclasses__():
+            subclasses = self.sorted_subclasses((var.clazz,))
             return self.bind_best_dataclass(data, (var.clazz, *subclasses))
 
         return self.bind_dataclass(data, var.clazz)

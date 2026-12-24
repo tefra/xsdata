@@ -288,6 +288,9 @@ class EventHandler(abc.ABC):
         except IndexError:
             parent_ns_map = EMPTY_MAP
 
+        if self.ns_map == parent_ns_map:
+            return
+
         for prefix, uri in self.ns_map.items():
             if parent_ns_map.get(prefix) != uri:
                 prefixes.append(prefix)
@@ -1033,7 +1036,7 @@ class EventGenerator:
                 value = getattr(obj, var.name)
                 if (
                     value is None
-                    or (collections.is_array(value) and not value)
+                    or (not value and collections.is_array(value))
                     or (ignore_optionals and var.is_optional(value))
                 ):
                     continue

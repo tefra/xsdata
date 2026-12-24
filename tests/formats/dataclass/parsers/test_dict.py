@@ -26,7 +26,7 @@ from xsdata.formats.dataclass.context import XmlContext
 from xsdata.formats.dataclass.models.generics import AnyElement, DerivedElement
 from xsdata.formats.dataclass.parsers import DictDecoder
 from xsdata.models.datatype import XmlDate
-from xsdata.utils.testing import FactoryTestCase
+from xsdata.utils.testing import FactoryTestCase, XmlVarFactory
 
 # Default values for BookForm required fields
 BOOK_DEFAULTS = {
@@ -825,3 +825,9 @@ class DictDecoderTests(FactoryTestCase):
         self.assertEqual(
             xml_vars[0], self.decoder.find_var(xml_vars, "alphas", {"alpha": "foo"})
         )
+
+        var = XmlVarFactory.create("x", tokens_factory=list, nillable=True)
+        self.assertEqual(var, self.decoder.find_var([var], "x", None))
+
+        var.list_element = True
+        self.assertIsNone(self.decoder.find_var([var], "x", None))

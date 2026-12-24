@@ -100,6 +100,10 @@ class ParserUtilsTests(FactoryTestCase):
         value = ParserUtils.parse_any_attribute("http://www.com", ns_map)
         self.assertEqual("http://www.com", value)
 
+        for value in ("xsd:a/xsd:b", "xsd:f(x) + 1", "xsd:a xsd:b", "xsd:10"):
+            actual = ParserUtils.parse_any_attribute(value, ns_map)
+            self.assertEqual(value, actual)
+
     def test_accepts_empty_text(self) -> None:
         var = XmlVarFactory.create("value", types=(str,), required=True)
         self.assertTrue(ParserUtils.accepts_empty_text(var))

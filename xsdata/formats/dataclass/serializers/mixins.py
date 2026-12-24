@@ -22,7 +22,13 @@ from xsdata.formats.dataclass.serializers.config import SerializerConfig
 from xsdata.models.enums import DataType, Namespace, QNames
 from xsdata.utils import collections, namespaces
 from xsdata.utils.constants import EMPTY_MAP
-from xsdata.utils.namespaces import generate_prefix, prefix_exists, split_qname
+from xsdata.utils.namespaces import (
+    generate_prefix,
+    is_ncname,
+    is_uri,
+    prefix_exists,
+    split_qname,
+)
 
 XSI_NIL = (Namespace.XSI.uri, "nil")
 
@@ -34,6 +40,14 @@ _NCNAME_START = (
 )
 _NCNAME_CHARS = _NCNAME_START + r"\-.0-9\u00B7\u0300-\u036F\u203F-\u2040"
 NCNAME = re.compile(rf"[{_NCNAME_START}][{_NCNAME_CHARS}]*")
+
+
+class PrefixedName(QName):
+    """A qualified name that can't depend on the default namespace.
+
+    The value of a wildcard attribute has no type, without a prefix
+    it's plain text and the namespace is lost.
+    """
 
 
 class XmlWriterEvent:
@@ -176,7 +190,9 @@ class EventHandler(abc.ABC):
         if not self.pending_tag and not root:
             raise XmlWriterError("Empty pending tag.")
 
-        if self.is_xsi_type(qname, value):
+        if isinstance(value, PrefixedName):
+            value = self.encode_prefixed_name(value)
+        elif self.is_xsi_type(qname, value):
             value = QName(value)
 
         name_tuple = split_qname(qname)
@@ -316,6 +332,22 @@ class EventHandler(abc.ABC):
             return qname == QNames.XSI_TYPE or DataType.from_qname(value) is not None
 
         return False
+
+    def encode_prefixed_name(self, value: PrefixedName) -> str:
+        """Encode the name with a prefix, even if its namespace is the default.
+
+        Args:
+            value: The prefixed name instance
+
+        Returns:
+            The prefixed name, e.g. xs:string
+        """
+        uri, name = split_qname(value.text)
+        for prefix, ns in self.ns_map.items():
+            if prefix and ns == uri:
+                return f"{prefix}:{name}"
+
+        return f"{generate_prefix(uri, self.ns_map)}:{name}"
 
     def encode_data(self, data: Any) -> str | None:
         """Encode data for xml rendering.
@@ -800,7 +832,7 @@ class EventGenerator:
             yield XmlWriterEvent.START, value.qname
 
         for key, val in value.attributes.items():
-            yield XmlWriterEvent.ATTR, key, val
+            yield XmlWriterEvent.ATTR, key, self.encode_any_attribute(val)
 
         text = value.text
         children = value.children
@@ -1043,13 +1075,35 @@ class EventGenerator:
 
                 yield var.qname, cls.encode_primitive(value, var)
             else:
-                yield from getattr(obj, var.name, EMPTY_MAP).items()
+                for key, val in getattr(obj, var.name, EMPTY_MAP).items():
+                    yield key, cls.encode_any_attribute(val)
 
         if xsi_type:
             yield QNames.XSI_TYPE, QName(xsi_type)
 
         if nillable:
             yield QNames.XSI_NIL, "true"
+
+    @classmethod
+    def encode_any_attribute(cls, value: Any) -> Any:
+        """Convert the expanded name of a wildcard attribute to a prefixed name.
+
+        The parser expands the prefixed names and the writer assigns the prefixes
+        again. The namespace has to be an absolute uri, otherwise it could be any
+        text with curly braces, e.g. {foo}bar
+
+        Args:
+            value: The attribute value
+
+        Returns:
+            A prefixed name instance or the original value.
+        """
+        if isinstance(value, str) and value.startswith("{"):
+            uri, name = split_qname(value)
+            if uri and ":" in uri and is_uri(uri) and is_ncname(name):
+                return PrefixedName(value)
+
+        return value
 
     @classmethod
     def encode_primitive(cls, value: Any, var: XmlVar) -> Any:

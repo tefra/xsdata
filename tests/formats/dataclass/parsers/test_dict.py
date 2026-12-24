@@ -415,6 +415,40 @@ class DictDecoderTests(FactoryTestCase):
         actual = self.decoder.bind_dataclass(data, Drawing)
         self.assertEqual(Drawing(shape=Polygon("a")), actual)
 
+    def test_bind_dataclass_subclasses_with_the_same_fields(self) -> None:
+        @dataclass
+        class Shape:
+            size: int = field(metadata={"type": "Element"})
+
+        @dataclass
+        class Circle(Shape): ...
+
+        @dataclass
+        class Label(Shape):
+            size: str = field(metadata={"type": "Element"})
+
+        @dataclass
+        class Title(Label): ...
+
+        @dataclass
+        class Drawing:
+            shape: Shape = field(metadata={"type": "Element"})
+
+        classes = []
+
+        class RecordingDecoder(DictDecoder):
+            def bind_dataclass(self, data: dict, clazz: type) -> object:
+                classes.append(clazz)
+                return super().bind_dataclass(data, clazz)
+
+        decoder = RecordingDecoder()
+        actual = decoder.decode({"shape": {"size": 1}}, Drawing)
+        self.assertIs(Shape, type(actual.shape))
+        self.assertEqual([Drawing, Shape, Label], classes)
+
+        actual = decoder.decode({"shape": {"size": "a"}}, Drawing)
+        self.assertIs(Label, type(actual.shape))
+
     def test_bind_dataclass_subclasses_remembers_the_nested_classes(self) -> None:
         @dataclass
         class Node:

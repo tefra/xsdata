@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import inspect
 import itertools
 import operator
 import sys
@@ -464,6 +465,7 @@ class XmlMeta(MetaMixin):
         "_children",
         "_element_vars",
         "_field_names",
+        "_field_owners",
         "_vars_by_name",
         "any_attributes",
         "attributes",
@@ -486,6 +488,7 @@ class XmlMeta(MetaMixin):
     _children: dict[str, tuple[XmlVar, ...]]
     _element_vars: tuple[XmlVar, ...]
     _field_names: frozenset[str]
+    _field_owners: tuple[type, ...]
     _vars_by_name: dict[str, tuple[XmlVar, ...]]
 
     def __init__(
@@ -569,6 +572,19 @@ class XmlMeta(MetaMixin):
                 var.wrapper or var.local_name for var in self.get_all_vars()
             )
             return self._field_names
+
+    def get_field_owners(self) -> tuple[type, ...]:
+        """Return the classes of the mro that declare fields.
+
+        Classes with the same owners have the same fields.
+        """
+        try:
+            return self._field_owners
+        except AttributeError:
+            self._field_owners = tuple(
+                filter(inspect.get_annotations, self.clazz.__mro__)
+            )
+            return self._field_owners
 
     def find_vars(self, name: str) -> tuple[XmlVar, ...]:
         """Find all class vars with the given local or wrapper name.

@@ -116,6 +116,12 @@ class NamespacesTests(TestCase):
         self.assertTrue(is_uri("a"))
         self.assertTrue(is_uri("urn:books"))
         self.assertTrue(is_uri(Namespace.XS.uri))
+        self.assertTrue(is_uri(Namespace.XSI.uri))
+        self.assertTrue(is_uri("urn:hl7-org:v3"))
+        self.assertTrue(is_uri("view-source:a"))
+        self.assertTrue(is_uri("http://www.w3.org/2000/09/xmldsig#"))
+        self.assertTrue(is_uri("http://a.b/c#d-e"))
+        self.assertFalse(is_uri("http://a.b/c^d"))
 
     def test_is_default(self) -> None:
         self.assertFalse(is_default("foo", {}))

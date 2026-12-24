@@ -386,6 +386,7 @@ class QNameConverterTests(unittest.TestCase):
                 convert(inv)
 
         self.assertEqual(QName("{a}b"), convert("{a}b"))
+        self.assertEqual(QName("{urn:a-b}c"), convert("{urn:a-b}c"))
         self.assertEqual(QName("a"), convert("a", ns_map={}))
         self.assertEqual(QName("aa", "b"), convert("a:b", ns_map={"a": "aa"}))
 

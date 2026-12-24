@@ -1097,8 +1097,9 @@ class EventGeneratorTests(TestCase):
         self.assertEqual(expected, list(actual))
 
     def test_encode_any_attribute(self) -> None:
-        actual = self.generator.encode_any_attribute("{urn:x}a")
-        self.assertIsInstance(actual, PrefixedName)
+        for value in ("{urn:x}a", "{urn:x-y}a", "{http://x.y/z#}a"):
+            actual = self.generator.encode_any_attribute(value)
+            self.assertIsInstance(actual, PrefixedName)
 
         for value in ("a", "{", "{a}b", "{urn:x}a/b", "{urn:x y}a", "{urn:x}", 1):
             self.assertIs(value, self.generator.encode_any_attribute(value))

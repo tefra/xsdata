@@ -529,10 +529,14 @@ def _timeline(value: DurationType) -> int:
 
 
 def _cmp(a: DurationType, b: DurationType, op: Callable) -> bool:
-    if isinstance(b, a.__class__):
-        return op(_timeline(a), _timeline(b))
+    if not isinstance(b, a.__class__):
+        return NotImplemented
 
-    return NotImplemented
+    if (a.offset is None) != (b.offset is None) and op in (operator.eq, operator.ne):
+        # Values with and without an offset are ordered, but never equal
+        return op is operator.ne
+
+    return op(_timeline(a), _timeline(b))
 
 
 class TimeInterval(NamedTuple):

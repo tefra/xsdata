@@ -166,19 +166,22 @@ class ParserUtils:
         return converter.deserialize(value, types, ns_map=ns_map, format=format)
 
     @classmethod
-    def normalize_content(cls, value: str | None) -> str | None:
+    def normalize_content(cls, value: str | None, mixed: bool = False) -> str | None:
         """Normalize element text or tail content.
 
         If content is just whitespace return None, otherwise preserve
-        the original content.
+        the original content. In mixed content the whitespace is part of
+        the text, unless it includes a newline, which is most likely
+        the indentation of the document.
 
         Args:
             value: The element content
+            mixed: Specifies whether the content is mixed
 
         Returns:
             The normalized content
         """
-        if value and value.strip():
+        if value and (value.strip() or (mixed and "\n" not in value)):
             return value
 
         return None

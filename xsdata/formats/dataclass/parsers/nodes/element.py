@@ -122,7 +122,7 @@ class ElementNode(XmlNode):
         objects.append((qname, obj))
 
         if self.mixed and not self.tail_processed:
-            tail = ParserUtils.normalize_content(tail)
+            tail = ParserUtils.normalize_content(tail, mixed=True)
             if tail:
                 objects.append((None, tail))
 
@@ -459,7 +459,7 @@ class ElementNode(XmlNode):
             Whether the text content can fit in one of class
             parameters or not.
         """
-        text = ParserUtils.normalize_content(text)
+        text = ParserUtils.normalize_content(text, mixed=var.mixed)
         tail = ParserUtils.normalize_content(tail)
         if text is tail is None:
             return False

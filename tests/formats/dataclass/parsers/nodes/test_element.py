@@ -123,7 +123,7 @@ class ElementNodeTests(FactoryTestCase):
         self.node.mixed = True
 
         objects = [("x", 1), ("y", "a")]
-        self.assertTrue(self.node.bind("foo", "text", "   ", objects))
+        self.assertTrue(self.node.bind("foo", "text", "\n  ", objects))
         self.assertEqual(1, len(objects))
         self.assertEqual(TypeB(x=1, y="a"), objects[-1][1])
 

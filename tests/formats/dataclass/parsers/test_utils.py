@@ -35,8 +35,11 @@ class ParserUtilsTests(FactoryTestCase):
         attrs = {QNames.XSI_NIL: "true"}
         self.assertTrue(ParserUtils.xsi_nil(attrs))
 
-        attrs = {QNames.XSI_NIL: "false"}
-        self.assertFalse(ParserUtils.xsi_nil(attrs))
+        attrs = {QNames.XSI_NIL: " 1 "}
+        self.assertTrue(ParserUtils.xsi_nil(attrs))
+
+        for value in ("false", "0", "t"):
+            self.assertIs(False, ParserUtils.xsi_nil({QNames.XSI_NIL: value}))
 
     @mock.patch.object(ConverterFactory, "deserialize", return_value=2)
     def test_parse_value(self, mock_deserialize) -> None:

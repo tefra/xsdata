@@ -114,11 +114,14 @@ class ElementNode(XmlNode):
             params: dict = {}
             self.bind_attrs(params)
             self.bind_content(params, text, tail, objects)
+            if self.xsi_nil:
+                self.bind_nil_elements(params)
             obj = self.config.class_factory(self.meta.clazz, params)
-        elif self.has_nil_attributes():
+        elif self.accepts_nil_content():
             params = {}
             self.bind_attrs(params)
             self.bind_text(params, None)
+            self.bind_nil_elements(params)
             obj = self.config.class_factory(self.meta.clazz, params)
 
         if self.derived_factory:
@@ -133,17 +136,24 @@ class ElementNode(XmlNode):
 
         return True
 
-    def has_nil_attributes(self) -> bool:
-        """Return whether a nil element needs an object to keep its attributes.
+    def accepts_nil_content(self) -> bool:
+        """Return whether an object without content can represent a nil element.
 
-        Types with required content can't be initialized without it.
+        Types with required content can't be initialized without it and types
+        without any content can't be told apart from the ones that aren't nil.
         """
         content = self.meta.get_element_vars()
-        return (
-            bool(content)
-            and not any(var.required for var in content)
-            and any(target_uri(qname) != Namespace.XSI.uri for qname in self.attrs)
-        )
+        return bool(content) and not any(var.required for var in content)
+
+    def bind_nil_elements(self, params: dict) -> None:
+        """Bind the missing elements without a default value as None.
+
+        Args:
+            params: The class parameters
+        """
+        for var in self.meta.get_element_vars():
+            if var.init and var.default is None and not var.list_element:
+                params.setdefault(var.name, None)
 
     def bind_content(
         self,

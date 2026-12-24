@@ -285,7 +285,8 @@ class Filters:
                 kwargs[self.DEFAULT_KEY] = None
 
         if default_value is not False and not attr.is_prohibited:
-            key = self.FACTORY_KEY if attr.is_factory else self.DEFAULT_KEY
+            is_factory = attr.is_factory and default_value is not None
+            key = self.FACTORY_KEY if is_factory else self.DEFAULT_KEY
             kwargs[key] = default_value
 
         if metadata:
@@ -801,6 +802,16 @@ class Filters:
 
     def field_default_value(self, attr: Attr, ns_map: dict | None = None) -> Any:
         """Generate the field default value/factory for the given attribute."""
+        if (
+            attr.is_tokens
+            and attr.is_nillable
+            and attr.is_optional
+            and not attr.is_list
+            and not attr.default
+        ):
+            # An empty list is written as a nil element, not as an absent one
+            return None
+
         if attr.is_list or (attr.is_tokens and not attr.default):
             return "tuple" if self.format.frozen else "list"
         if attr.is_dict:

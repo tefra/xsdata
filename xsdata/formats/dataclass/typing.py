@@ -230,9 +230,9 @@ def evaluate_element(annotation: Any, tokens: bool = False) -> Result:
         args = analyze_token_args(origin, args)
 
         tokens_factory = origin
-        origin = get_origin(args[0])
-        types = args
-        args = get_args(args[0])
+        origin, args, types = analyze_optional_origin(
+            get_origin(args[0]), get_args(args[0]), args
+        )
 
     if origin in ITERABLE_TYPES:
         args = tuple(arg for arg in args if arg is not Ellipsis)

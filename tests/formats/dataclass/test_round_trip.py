@@ -142,3 +142,20 @@ def test_slots_model_is_not_the_replaced_class() -> None:
 
     assert Polygon in subclasses
     assert list(XmlContext.get_subclasses(Shape)) == [Polygon]
+
+
+def test_absent_nillable_tokens() -> None:
+    @dataclass
+    class Item:
+        ints: list[int] | None = field(
+            default=None,
+            metadata={"type": "Element", "tokens": True, "nillable": True},
+        )
+
+    absent = Item()
+    xml = XmlSerializer().render(absent)
+    assert "nil" not in xml
+    assert XmlParser().from_string(xml, Item) == absent
+
+    for obj in (absent, Item(ints=[1, 2])):
+        assert JsonParser().from_string(JsonSerializer().render(obj), Item) == obj

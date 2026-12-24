@@ -20,6 +20,8 @@ tokens = [
     (list[list[str]], ((str,), list, list, False)),
     (list[tuple[str, ...]], ((str,), list, tuple, False)),
     (tuple[list[str], ...], ((str,), tuple, list, False)),
+    (list[list[str] | None], ((str,), list, list, False)),
+    (tuple[tuple[str | int, ...] | None, ...], ((str, int), tuple, tuple, False)),
 ]
 
 not_tokens = [

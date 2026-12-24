@@ -354,6 +354,25 @@ class FiltersTests(FactoryTestCase):
         )
         self.assertEqual(expected, result)
 
+    def test_field_definition_with_optional_nillable_tokens(self) -> None:
+        attr = AttrFactory.native(DataType.INT)
+        attr.restrictions = Restrictions(
+            min_occurs=0, max_occurs=1, tokens=True, nillable=True
+        )
+
+        # An empty list would be written as a nil element
+        result = self.filters.field_definition(self.obj, attr, None)
+        self.assertIn("default=None", result)
+
+        attr.restrictions.min_occurs = 1
+        result = self.filters.field_definition(self.obj, attr, None)
+        self.assertIn("default_factory=list", result)
+
+        attr.restrictions.min_occurs = 0
+        attr.restrictions.max_occurs = 2
+        result = self.filters.field_definition(self.obj, attr, None)
+        self.assertIn("default_factory=list", result)
+
     def test_field_definition_with_prohibited_attr(self) -> None:
         attr = AttrFactory.native(DataType.INT)
         attr.restrictions.max_occurs = 0

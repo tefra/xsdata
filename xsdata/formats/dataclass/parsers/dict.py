@@ -546,6 +546,10 @@ class DictDecoder:
         Returns:
             The boolean result.
         """
+        if value is None and var.nillable and not var.list_element:
+            # Nillable tokens fields are also optional
+            return True
+
         is_array = collections.is_array(value)
         if is_array == (var.list_element or var.tokens):
             return True

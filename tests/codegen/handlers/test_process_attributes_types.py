@@ -325,6 +325,15 @@ class ProcessAttributeTypesTests(FactoryTestCase):
         self.processor.copy_attribute_properties(source, target, attr, attr.types[0])
         self.assertTrue(attr.restrictions.nillable)
 
+    def test_copy_attribute_properties_to_nillable_attr(self) -> None:
+        source = ClassFactory.elements(1)
+        target = ClassFactory.elements(1)
+        attr = target.attrs[0]
+        attr.restrictions.nillable = True
+
+        self.processor.copy_attribute_properties(source, target, attr, attr.types[0])
+        self.assertTrue(attr.restrictions.nillable)
+
     def test_copy_attribute_properties_set_default_value_if_none(self) -> None:
         target = ClassFactory.create(attrs=AttrFactory.list(1, tag=Tag.ATTRIBUTE))
         attr = target.attrs[0]

@@ -191,7 +191,10 @@ class EventHandler(abc.ABC):
             raise XmlWriterError("Empty pending tag.")
 
         if isinstance(value, PrefixedName):
-            value = self.encode_prefixed_name(value)
+            if qname == QNames.XSI_TYPE:
+                value = QName(value.text)
+            else:
+                value = self.encode_prefixed_name(value)
         elif self.is_xsi_type(qname, value):
             value = QName(value)
 
@@ -715,7 +718,7 @@ class EventGenerator:
         Yields:
             An iterator of sax events.
         """
-        if value or var.nillable:
+        if value or var.nillable or (var.required and value is not None):
             if value and (value[0] is None or collections.is_array(value[0])):
                 for val in value:
                     yield from self.convert_element(val, var, namespace)
@@ -1012,7 +1015,9 @@ class EventGenerator:
                 value = getattr(obj, var.name)
                 # No tokens lists at all, not to be confused with an empty one
                 is_empty = var.tokens and var.list_element and value in ([], ())
-                if not is_empty and (value is not None or var.nillable):
+                if not is_empty and (
+                    value is not None or (var.nillable and var.required)
+                ):
                     yield var, value
                 index += 1
                 continue
@@ -1038,7 +1043,7 @@ class EventGenerator:
                                 yield var, value
                     elif j == 0:
                         rolling = True
-                        if values is not None or var.nillable:
+                        if values is not None or (var.nillable and var.required):
                             yield var, values
 
                 j += 1

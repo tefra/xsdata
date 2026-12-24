@@ -35,8 +35,11 @@ class ParserUtilsTests(FactoryTestCase):
         attrs = {QNames.XSI_NIL: "true"}
         self.assertTrue(ParserUtils.xsi_nil(attrs))
 
-        attrs = {QNames.XSI_NIL: "false"}
-        self.assertFalse(ParserUtils.xsi_nil(attrs))
+        attrs = {QNames.XSI_NIL: " 1 "}
+        self.assertTrue(ParserUtils.xsi_nil(attrs))
+
+        for value in ("false", "0", "t"):
+            self.assertIs(False, ParserUtils.xsi_nil({QNames.XSI_NIL: value}))
 
     @mock.patch.object(ConverterFactory, "deserialize", return_value=2)
     def test_parse_value(self, mock_deserialize) -> None:
@@ -93,19 +96,35 @@ class ParserUtilsTests(FactoryTestCase):
 
     def test_parse_any_attribute(self) -> None:
         ns_map = {"xsi": Namespace.XSI.uri, "xsd": Namespace.XS.uri}
-        value = ParserUtils.parse_any_attribute("xsd:string", ns_map)
+        value = ParserUtils.parse_any_attribute("a", "xsd:string", ns_map)
         self.assertEqual("{http://www.w3.org/2001/XMLSchema}string", value)
 
         ns_map["http"] = "happens"
-        value = ParserUtils.parse_any_attribute("http://www.com", ns_map)
+        value = ParserUtils.parse_any_attribute("a", "http://www.com", ns_map)
         self.assertEqual("http://www.com", value)
 
         for value in ("xsd:a/xsd:b", "xsd:f(x) + 1", "xsd:a xsd:b", "xsd:10"):
-            actual = ParserUtils.parse_any_attribute(value, ns_map)
+            actual = ParserUtils.parse_any_attribute("a", value, ns_map)
             self.assertEqual(value, actual)
+
+        ns_map[None] = "xsdata"
+        value = ParserUtils.parse_any_attribute("a", "foo", ns_map)
+        self.assertEqual("foo", value)
+
+        value = ParserUtils.parse_any_attribute(QNames.XSI_TYPE, "foo", ns_map)
+        self.assertEqual("{xsdata}foo", value)
+
+    def test_normalize_content(self) -> None:
+        self.assertIsNone(ParserUtils.normalize_content(" "))
+        self.assertEqual(" ", ParserUtils.normalize_content(" ", mixed=True))
+        self.assertIsNone(ParserUtils.normalize_content("\n  ", mixed=True))
+        self.assertEqual("\n a", ParserUtils.normalize_content("\n a"))
 
     def test_accepts_empty_text(self) -> None:
         var = XmlVarFactory.create("value", types=(str,), required=True)
+        self.assertTrue(ParserUtils.accepts_empty_text(var))
+
+        var = XmlVarFactory.create("value", types=(str,), nillable=True)
         self.assertTrue(ParserUtils.accepts_empty_text(var))
 
         var = XmlVarFactory.create("value", types=(int, bytes), required=True)

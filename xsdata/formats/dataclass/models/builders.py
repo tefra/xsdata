@@ -2,6 +2,7 @@ import inspect
 import sys
 from collections import defaultdict
 from collections.abc import Callable, Iterator, Mapping, Sequence
+from dataclasses import MISSING
 from enum import Enum
 from typing import (
     Any,
@@ -207,7 +208,7 @@ class XmlMetaBuilder:
                 field.metadata,
                 field.init,
                 parent_namespace,
-                self.class_type.default_value(field),
+                self.class_type.default_value(field, default=MISSING),
                 globalns,
             )
             if var is not None:
@@ -373,7 +374,8 @@ class XmlVarBuilder:
             metadata: The field metadata mapping
             init: Specify whether this field can be initialized
             parent_namespace: The class namespace
-            default_value: The field default value or factory
+            default_value: The field default value or factory,
+                or MISSING if it has none
             globalns: Python's global namespace
             parent_factory: The value factory
 
@@ -413,10 +415,17 @@ class XmlVarBuilder:
         factory = result.factory or parent_factory
         tokens_factory = result.tokens_factory
         required = not result.optional
-        if xml_type == XmlType.ATTRIBUTE and default_value is not None:
-            required = metadata.get("required", False)
-        elif tokens or factory:
+        if factory:
             required = False
+        elif nillable and xml_type == XmlType.ELEMENT:
+            required = default_value is not None or metadata.get("required", False)
+        elif tokens or (
+            xml_type == XmlType.ATTRIBUTE and default_value not in (None, MISSING)
+        ):
+            required = metadata.get("required", False)
+
+        if default_value is MISSING:
+            default_value = None
 
         local_name = local_name or self.build_local_name(xml_type, name)
         any_type = self.is_any_type(types, xml_type)

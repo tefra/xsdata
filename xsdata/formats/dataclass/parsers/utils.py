@@ -78,7 +78,7 @@ class ParserUtils:
             The bool value or None if it doesn't exist.
         """
         xsi_nil = attrs.get(QNames.XSI_NIL)
-        return xsi_nil == constants.XML_TRUE if xsi_nil else None
+        return xsi_nil.strip() in (constants.XML_TRUE, "1") if xsi_nil else None
 
     @classmethod
     def parse_var(
@@ -166,19 +166,22 @@ class ParserUtils:
         return converter.deserialize(value, types, ns_map=ns_map, format=format)
 
     @classmethod
-    def normalize_content(cls, value: str | None) -> str | None:
+    def normalize_content(cls, value: str | None, mixed: bool = False) -> str | None:
         """Normalize element text or tail content.
 
         If content is just whitespace return None, otherwise preserve
-        the original content.
+        the original content. In mixed content the whitespace is part of
+        the text, unless it includes a newline, which is most likely
+        the indentation of the document.
 
         Args:
             value: The element content
+            mixed: Specifies whether the content is mixed
 
         Returns:
             The normalized content
         """
-        if value and value.strip():
+        if value and (value.strip() or (mixed and "\n" not in value)):
             return value
 
         return None
@@ -201,14 +204,19 @@ class ParserUtils:
             The parsed attributes with expanded namespace prefixes
         """
         return {
-            key: cls.parse_any_attribute(value, ns_map) for key, value in attrs.items()
+            key: cls.parse_any_attribute(key, value, ns_map)
+            for key, value in attrs.items()
         }
 
     @classmethod
-    def parse_any_attribute(cls, value: str, ns_map: dict) -> str:
+    def parse_any_attribute(cls, qname: str, value: str, ns_map: dict) -> str:
         """Expand the value with the full namespace if it's a prefixed name.
 
+        The xsi:type value is always a qualified name, without a prefix
+        it belongs to the default namespace.
+
         Args:
+            qname: The attr qualified name
             value: The attr value
             ns_map: The element namespace prefix-URI map
 
@@ -216,7 +224,8 @@ class ParserUtils:
             The expanded value.
         """
         prefix, suffix = text.split(value)
-        if prefix and prefix in ns_map and is_ncname(suffix):
+        is_qname = prefix or qname == QNames.XSI_TYPE
+        if is_qname and prefix in ns_map and is_ncname(suffix):
             value = build_qname(ns_map[prefix], suffix)
 
         return value
@@ -225,7 +234,7 @@ class ParserUtils:
     def accepts_empty_text(cls, var: XmlVar) -> bool:
         """Return whether missing text content should bind as empty.
 
-        Only required fields without a default qualify, if their types
+        Only required or nillable fields without a default qualify, if their types
         accept an empty value, e.g. str, bytes or an enum with an empty
         member, every other field keeps its default or stays unset.
 
@@ -235,7 +244,7 @@ class ParserUtils:
         Returns:
             The boolean result.
         """
-        if not var.required or var.default is not None:
+        if not (var.required or var.nillable) or var.default is not None:
             return False
 
         return bytes in var.types or converter.test("", var.types)

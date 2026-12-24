@@ -72,6 +72,47 @@ class ElementNodeTests(FactoryTestCase):
         self.assertTrue(self.node.bind("foo", None, None, objects))
         self.assertEqual(("foo", None), objects[-1])
 
+    def test_bind_nil_value_with_attributes(self) -> None:
+        element = {"type": "Element"}
+        fixture = make_dataclass(
+            "Fixture",
+            [
+                ("reason", str, field(metadata={"type": "Attribute"})),
+                ("value", int | None, field(default=None, metadata=element)),
+            ],
+        )
+        self.node.meta = self.context.build(fixture)
+        self.node.attrs = {QNames.XSI_NIL: "true", "reason": "r"}
+        self.node.xsi_nil = True
+
+        objects = []
+        self.assertTrue(self.node.bind("foo", None, None, objects))
+        self.assertEqual(("foo", fixture(reason="r")), objects[-1])
+
+        text = {"type": "Text", "nillable": True}
+        fixture = make_dataclass(
+            "Fixture",
+            [
+                ("value", str | None, field(metadata=text)),
+                ("reason", str, field(default="", metadata={"type": "Attribute"})),
+            ],
+        )
+        self.node.meta = self.context.build(fixture)
+        self.assertTrue(self.node.bind("foo", None, None, objects))
+        self.assertEqual(("foo", fixture(value=None, reason="r")), objects[-1])
+
+        nillable = {**element, "nillable": True}
+        fixture = make_dataclass(
+            "Fixture",
+            [
+                ("value", int | None, field(metadata=nillable)),
+                ("reason", str, field(default="", metadata={"type": "Attribute"})),
+            ],
+        )
+        self.node.meta = self.context.build(fixture)
+        self.assertTrue(self.node.bind("foo", None, None, objects))
+        self.assertEqual(("foo", None), objects[-1])
+
     def test_bind_nillable_type(self) -> None:
         self.node.meta = self.context.build(NillableType)
         self.node.xsi_nil = True
@@ -123,7 +164,7 @@ class ElementNodeTests(FactoryTestCase):
         self.node.mixed = True
 
         objects = [("x", 1), ("y", "a")]
-        self.assertTrue(self.node.bind("foo", "text", "   ", objects))
+        self.assertTrue(self.node.bind("foo", "text", "\n  ", objects))
         self.assertEqual(1, len(objects))
         self.assertEqual(TypeB(x=1, y="a"), objects[-1][1])
 
@@ -559,7 +600,7 @@ class ElementNodeTests(FactoryTestCase):
         self.assertIsNone(self.node.build_node(var.qname, var, attrs, ns_map, 10))
 
         attrs = {QNames.XSI_NIL: "false"}
-        self.assertIsNone(self.node.build_node(var.qname, var, attrs, ns_map, 10))
+        self.assertIsNotNone(self.node.build_node(var.qname, var, attrs, ns_map, 10))
 
     def test_build_node_with_any_type_var_with_matching_xsi_type(self) -> None:
         var = XmlVarFactory.create(

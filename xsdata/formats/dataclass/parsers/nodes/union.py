@@ -194,7 +194,7 @@ class UnionNode(XmlNode):
         objects.append((self.var.qname, obj))
 
         if self.meta.mixed_content:
-            tail = ParserUtils.normalize_content(tail)
+            tail = ParserUtils.normalize_content(tail, mixed=True)
             if tail:
                 objects.append((None, tail))
 

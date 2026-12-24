@@ -58,6 +58,37 @@ class ValidateAttributesOverridesTests(FactoryTestCase):
         self.assertIsNone(child.attrs[1].default)
         self.assertTrue(child.attrs[1].is_prohibited)
 
+    def test_process_merges_mixed_choices(self) -> None:
+        inner = ClassFactory.create(qname="inner")
+        shared = AttrFactory.element(name="a")
+        nested = AttrFactory.reference("inner", name="b", forward=True)
+        parent = ClassFactory.create(
+            status=Status.FLATTENED,
+            attrs=[AttrFactory.any(name="content", mixed=True)],
+            inner=[inner],
+        )
+        parent.attrs[0].choices = [shared, nested]
+        inner.parent = parent
+
+        child = ClassFactory.create(
+            status=Status.FLATTENED,
+            attrs=[AttrFactory.any(name="content", mixed=True)],
+            extensions=[ExtensionFactory.reference(parent.qname, tag=Tag.EXTENSION)],
+        )
+        child.attrs[0].choices = [shared.clone(), AttrFactory.element(name="c")]
+        same = child.clone()
+        same.qname = "same"
+        same.attrs[0].choices.pop()
+        self.container.extend((parent, child, same))
+
+        self.processor.process(child)
+        names = [choice.name for choice in child.attrs[0].choices]
+        self.assertEqual(["b", "a", "c"], names)
+        self.assertEqual(["inner"], [x.qname for x in child.inner])
+
+        self.processor.process(same)
+        self.assertEqual([], same.attrs)
+
     @mock.patch.object(ValidateAttributesOverrides, "resolve_conflict")
     @mock.patch.object(ValidateAttributesOverrides, "validate_override")
     def test_validate_attrs(

@@ -27,9 +27,48 @@ class ValidateAttributesOverrides(RelativeHandlerInterface):
         explicit_attrs = {
             attr.slug for attr in target.attrs if attr.can_be_restricted()
         }
+        self.merge_mixed_choices(target, base_attrs_map)
         self.validate_attrs(target, base_attrs_map)
         if target.is_restricted:
             self.prohibit_parent_attrs(target, explicit_attrs, base_attrs_map)
+
+    def merge_mixed_choices(
+        self, target: Class, base_attrs_map: dict[str, list[Attr]]
+    ) -> None:
+        """Prepend the parent choices to the mixed attrs with additional choices.
+
+        Args:
+            target: The target class instance
+            base_attrs_map: A mapping of qualified names to lists of parent attrs
+        """
+        for attr in target.attrs:
+            base_attrs = base_attrs_map.get(attr.slug)
+            if not attr.mixed or not base_attrs:
+                continue
+
+            base_attr = base_attrs[0]
+            if not base_attr.mixed or not self.adds_choices(attr, base_attr):
+                continue
+
+            assert base_attr.parent is not None
+            source = self.container.find(base_attr.parent)
+            assert source is not None
+
+            keys = {choice.key for choice in attr.choices}
+            choices = []
+            for choice in base_attr.choices:
+                if choice.key not in keys:
+                    clone = choice.clone()
+                    ClassUtils.copy_inner_classes(source, target, clone)
+                    choices.append(clone)
+
+            attr.choices = choices + attr.choices
+
+    @classmethod
+    def adds_choices(cls, child_attr: Attr, parent_attr: Attr) -> bool:
+        """Return whether the child attr has choices the parent attr doesn't."""
+        parent_keys = {choice.key for choice in parent_attr.choices}
+        return any(choice.key not in parent_keys for choice in child_attr.choices)
 
     @classmethod
     def prohibit_parent_attrs(
@@ -167,6 +206,7 @@ class ValidateAttributesOverrides(RelativeHandlerInterface):
             and _bool_eq(child_attr.is_nillable, parent_attr.is_nillable)
             and _bool_eq(child_attr.is_prohibited, parent_attr.is_prohibited)
             and _bool_eq(child_attr.is_optional, parent_attr.is_optional)
+            and not (child_attr.mixed and cls.adds_choices(child_attr, parent_attr))
         ):
             cls.remove_attribute(target, child_attr)
 

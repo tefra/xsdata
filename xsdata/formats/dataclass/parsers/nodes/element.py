@@ -115,6 +115,11 @@ class ElementNode(XmlNode):
             self.bind_attrs(params)
             self.bind_content(params, text, tail, objects)
             obj = self.config.class_factory(self.meta.clazz, params)
+        elif self.has_nil_attributes():
+            params = {}
+            self.bind_attrs(params)
+            self.bind_text(params, None)
+            obj = self.config.class_factory(self.meta.clazz, params)
 
         if self.derived_factory:
             obj = self.derived_factory(qname=qname, value=obj, type=self.xsi_type)
@@ -122,11 +127,23 @@ class ElementNode(XmlNode):
         objects.append((qname, obj))
 
         if self.mixed and not self.tail_processed:
-            tail = ParserUtils.normalize_content(tail)
+            tail = ParserUtils.normalize_content(tail, mixed=True)
             if tail:
                 objects.append((None, tail))
 
         return True
+
+    def has_nil_attributes(self) -> bool:
+        """Return whether a nil element needs an object to keep its attributes.
+
+        Types with required content can't be initialized without it.
+        """
+        content = self.meta.get_element_vars()
+        return (
+            bool(content)
+            and not any(var.required for var in content)
+            and any(target_uri(qname) != Namespace.XSI.uri for qname in self.attrs)
+        )
 
     def bind_content(
         self,
@@ -227,7 +244,9 @@ class ElementNode(XmlNode):
         if var.name not in params:
             params[var.name] = {}
 
-        params[var.name][qname] = ParserUtils.parse_any_attribute(value, self.ns_map)
+        params[var.name][qname] = ParserUtils.parse_any_attribute(
+            qname, value, self.ns_map
+        )
 
     def bind_objects(self, params: dict, objects: list) -> None:
         """Bind children objects.
@@ -459,7 +478,7 @@ class ElementNode(XmlNode):
             Whether the text content can fit in one of class
             parameters or not.
         """
-        text = ParserUtils.normalize_content(text)
+        text = ParserUtils.normalize_content(text, mixed=var.mixed)
         tail = ParserUtils.normalize_content(tail)
         if text is tail is None:
             return False
@@ -682,7 +701,7 @@ class ElementNode(XmlNode):
         meta = self.context.fetch(clazz, self.meta.namespace, xsi_type)
         nillable = nillable or meta.nillable
 
-        if not meta or (xsi_nil is not None and nillable != xsi_nil):
+        if not meta or (xsi_nil and not nillable):
             return None
 
         if xsi_type and not derived and not issubclass(meta.clazz, clazz):

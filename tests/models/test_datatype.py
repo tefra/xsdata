@@ -118,7 +118,24 @@ class XmlDateTests(TestCase):
         self.assertGreaterEqual(b, a)
         self.assertGreaterEqual(a.replace(), a)
         self.assertEqual(a, a.replace())
+        self.assertNotEqual(a, b)
+
         self.assertNotEqual(a, a.replace(offset=0))
+        self.assertFalse(a == a.replace(offset=0))
+        self.assertEqual([a.replace(offset=0), b], sorted([b, a.replace(offset=0)]))
+
+        # Both start on 1999-12-31 at 11:00 in UTC
+        c = XmlDate.from_string("2000-01-01+13:00")
+        d = XmlDate.from_string("1999-12-31-11:00")
+        self.assertEqual(c, d)
+        self.assertFalse(c != d)
+        self.assertEqual(hash(c), hash(d))
+
+        # In UTC they start on 2021-01-01 at 10:00 and at 14:00
+        a = XmlDate.from_string("2021-01-02+14:00")
+        b = XmlDate.from_string("2021-01-01-14:00")
+        self.assertLess(a, b)
+        self.assertGreater(b, a)
 
 
 class XmlDateTimeTests(TestCase):
@@ -254,6 +271,10 @@ class XmlDateTimeTests(TestCase):
         self.assertEqual(a, a.replace())
         self.assertNotEqual(a, c)
         self.assertEqual(a, b)
+
+        self.assertNotEqual(a, a.replace(offset=None))
+        self.assertFalse(a == a.replace(offset=None))
+        self.assertLess(a.replace(offset=None), c)
 
         epoch = datetime(1, 1, 1, tzinfo=UTC)
         self.assertEqual((a.to_datetime() - epoch).total_seconds(), a.duration)
@@ -439,6 +460,8 @@ class XmlTimeTests(TestCase):
         self.assertEqual(a, b)
         self.assertEqual(hash(a), hash(b))
         self.assertNotEqual(a, True)
+        self.assertNotEqual(a, a.replace(offset=None))
+        self.assertFalse(a == a.replace(offset=None))
 
         a = XmlTime.from_string("00:00:00.1Z")
         b = XmlTime.from_string("01:00:00.1+01:00")

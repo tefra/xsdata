@@ -9,8 +9,11 @@ from xsdata.models.xsd import (
     ComplexType,
     Element,
     Group,
+    List,
+    Restriction,
     Schema,
     SimpleType,
+    Union,
 )
 from xsdata.utils import collections, text
 from xsdata.utils.namespaces import build_qname, is_default, prefix_exists
@@ -386,6 +389,7 @@ class SchemaMapper:
         obj: ElementBase,
         location: str,
         namespace: str | None,
+        name: str | None = None,
     ) -> Iterator[Class]:
         """Find and convert anonymous types to a class instances.
 
@@ -393,6 +397,8 @@ class SchemaMapper:
             obj: The element base instance
             location: The schema location
             namespace: The parent element namespace
+            name: The name of the outer element, if the element base
+                instance is an anonymous simple type or a part of it
 
         Yields:
             An iterator of class instances.
@@ -404,7 +410,12 @@ class SchemaMapper:
                 if isinstance(child, ComplexType) or (
                     isinstance(child, SimpleType) and child.is_enumeration
                 ):
-                    child.name = obj.real_name
+                    child.name = name or obj.real_name
                     yield cls.build_class(child, obj.class_name, location, namespace)
+                elif isinstance(child, (SimpleType, Restriction, List, Union)):
+                    outer = name or obj.real_name
+                    yield from cls.build_inner_classes(
+                        child, location, namespace, outer
+                    )
                 else:
                     yield from cls.build_inner_classes(child, location, namespace)

@@ -104,6 +104,7 @@ pass through each step before next one starts. The order of the steps is very im
 
 ### Step: Ungroup
 
+- [MergeUnionEnumerations][xsdata.codegen.handlers.MergeUnionEnumerations]
 - [FlattenAttributeGroups][xsdata.codegen.handlers.FlattenAttributeGroups]
 
 ### Step: Flatten

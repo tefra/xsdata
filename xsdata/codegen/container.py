@@ -14,6 +14,7 @@ from xsdata.codegen.handlers import (
     FlattenClassExtensions,
     MergeAttributes,
     MergeDuplicateClasses,
+    MergeUnionEnumerations,
     ProcessAttributeTypes,
     ProcessMixedContentClass,
     RenameDuplicateAttributes,
@@ -76,6 +77,7 @@ class ClassContainer(ContainerInterface):
         self.step: int = 0
         self.processors: dict[int, list] = {
             Steps.UNGROUP: [
+                MergeUnionEnumerations(),
                 FlattenAttributeGroups(self),
             ],
             Steps.FLATTEN: [

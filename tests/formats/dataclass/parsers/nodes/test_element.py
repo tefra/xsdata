@@ -267,7 +267,7 @@ class ElementNodeTests(FactoryTestCase):
     def test_bind_objects(self, mock_warning) -> None:
         self.node.meta = self.context.build(TypeC)
 
-        objects = [("x", 1), ("x", 2), ("z", 3.0), ("fixed", "bar")]
+        objects = [("x", 1), ("x", 2), ("z", 3.0), ("fixed", "ignored")]
 
         params = {}
         self.node.bind_objects(params, objects)
@@ -307,6 +307,27 @@ class ElementNodeTests(FactoryTestCase):
             ]
         }
         self.assertEqual(expected, params)
+
+    def test_bind_object_with_fixed_value(self) -> None:
+        metadata = {"type": "Element"}
+        fixture = make_dataclass(
+            "Fixture",
+            [
+                ("a", str, field(init=False, default="x", metadata=metadata)),
+                ("b", list[str], field(init=False, metadata=metadata)),
+            ],
+        )
+        self.node.meta = self.context.build(fixture)
+
+        params = {}
+        self.assertTrue(self.node.bind_object(params, "a", "x"))
+        self.assertTrue(self.node.bind_object(params, "b", "x"))
+        self.assertEqual({}, params)
+
+        with self.assertRaises(ParserError) as cm:
+            self.node.bind_object(params, "a", "y")
+
+        self.assertEqual("Fixed value mismatch Fixture:a, `x != y`", str(cm.exception))
 
     def test_prepare_generic_value(self) -> None:
         actual = self.node.prepare_generic_value(None, 1)

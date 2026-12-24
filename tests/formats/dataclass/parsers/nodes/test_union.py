@@ -103,6 +103,24 @@ class UnionNodeTests(TestCase):
         self.assertTrue(node.bind("item", "a", None, objects))
         self.assertEqual("a", objects[-1][1])
 
+    def test_bind_with_fixed_elements(self) -> None:
+        metadata = {"type": "Element"}
+        first, second = (
+            make_dataclass(
+                name, [("x", int, field(init=False, default=x, metadata=metadata))]
+            )
+            for name, x in (("First", 1), ("Second", 2))
+        )
+
+        for text, expected in (("1", first()), ("2", second())):
+            node = self.create_node(first | second)
+            node.child("x", {}, {}, 0)
+            node.bind("x", text, None, [])
+
+            objects = []
+            self.assertTrue(node.bind("item", None, None, objects))
+            self.assertEqual([("item", expected)], objects)
+
     def test_bind_falsy_values(self) -> None:
         item = make_dataclass("Item", [("value", str)])
 

@@ -263,7 +263,7 @@ class XmlVar(MetaMixin):
         Cases:
             - value is none: look for a nillable choice
             - value is an empty tokens list: look for a nillable tokens choice,
-              or any other tokens choice
+              or the only tokens choice, the list doesn't tell which one it is
             - value is a dataclass: look for exact type or a subclass
             - value is primitive: look for exact type, test value against
               the converter, or look for a base type
@@ -281,7 +281,8 @@ class XmlVar(MetaMixin):
             if choice or not is_tokens:
                 return choice
 
-            return collections.first(x for x in self.elements.values() if x.tokens)
+            tokens = [x for x in self.elements.values() if x.tokens]
+            return tokens[0] if len(tokens) == 1 else None
 
         if is_class:
             return self.find_clazz_choice(type(value))

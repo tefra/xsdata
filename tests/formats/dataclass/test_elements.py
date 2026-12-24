@@ -115,6 +115,9 @@ class XmlValTests(TestCase):
         var.elements["first"] = first
         self.assertEqual(first, var.find_value_choice([], False))
 
+        var.elements["other"] = XmlVarFactory.create(name="o", tokens_factory=list)
+        self.assertIsNone(var.find_value_choice([], False))
+
         var.elements["second"] = second
         self.assertEqual(second, var.find_value_choice([], False))
 

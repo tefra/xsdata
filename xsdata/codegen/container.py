@@ -2,7 +2,7 @@ from collections.abc import Callable, Iterator
 
 from xsdata.codegen.handlers import (
     AddAttributeSubstitutions,
-    AddNillableTextOverrides,
+    AddNillableContentOverrides,
     CalculateAttributePaths,
     CreateCompoundFields,
     CreateWrapperFields,
@@ -96,7 +96,7 @@ class ClassContainer(ContainerInterface):
                 RenameDuplicateAttributes(),
             ],
             Steps.RESOLVE: [
-                AddNillableTextOverrides(self),
+                AddNillableContentOverrides(self),
                 ValidateAttributesOverrides(self),
             ],
             Steps.CLEANUP: [

@@ -288,6 +288,7 @@ class Attr(CodegenModel):
         restrictions: The attr restrictions instance
         parent: The parent class qualified name of the attr
         substitution: The substitution group this attr belongs to
+        accepts_none: Specifies if none is a valid value, but not the default
     """
 
     tag: str
@@ -306,6 +307,7 @@ class Attr(CodegenModel):
     restrictions: Restrictions = field(default_factory=Restrictions, compare=False)
     parent: str | None = field(default=None, compare=False)
     substitution: str | None = field(default=None, compare=False)
+    accepts_none: bool = field(default=False, compare=False)
 
     def __post_init__(self):
         """Post init processing."""

@@ -899,7 +899,11 @@ class Filters:
 
             return "dict[str, str]"
 
-        if attr.is_nillable or (attr.default is None and attr.is_optional):
+        if (
+            attr.is_nillable
+            or attr.accepts_none
+            or (attr.default is None and attr.is_optional)
+        ):
             return f"{result} | None"
 
         return result

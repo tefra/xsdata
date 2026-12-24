@@ -433,6 +433,10 @@ class FiltersTests(FactoryTestCase):
         attr = AttrFactory.create(types=[type_str])
         self.assertEqual(False, self.filters.field_default_value(attr))
 
+        attr.accepts_none = True
+        self.assertEqual(False, self.filters.field_default_value(attr))
+        self.assertEqual("str | None", self.filters.field_type(self.obj, attr))
+
         attr.restrictions.min_occurs = 0
         self.assertEqual(None, self.filters.field_default_value(attr))
 

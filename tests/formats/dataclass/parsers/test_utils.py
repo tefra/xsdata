@@ -96,16 +96,23 @@ class ParserUtilsTests(FactoryTestCase):
 
     def test_parse_any_attribute(self) -> None:
         ns_map = {"xsi": Namespace.XSI.uri, "xsd": Namespace.XS.uri}
-        value = ParserUtils.parse_any_attribute("xsd:string", ns_map)
+        value = ParserUtils.parse_any_attribute("a", "xsd:string", ns_map)
         self.assertEqual("{http://www.w3.org/2001/XMLSchema}string", value)
 
         ns_map["http"] = "happens"
-        value = ParserUtils.parse_any_attribute("http://www.com", ns_map)
+        value = ParserUtils.parse_any_attribute("a", "http://www.com", ns_map)
         self.assertEqual("http://www.com", value)
 
         for value in ("xsd:a/xsd:b", "xsd:f(x) + 1", "xsd:a xsd:b", "xsd:10"):
-            actual = ParserUtils.parse_any_attribute(value, ns_map)
+            actual = ParserUtils.parse_any_attribute("a", value, ns_map)
             self.assertEqual(value, actual)
+
+        ns_map[None] = "xsdata"
+        value = ParserUtils.parse_any_attribute("a", "foo", ns_map)
+        self.assertEqual("foo", value)
+
+        value = ParserUtils.parse_any_attribute(QNames.XSI_TYPE, "foo", ns_map)
+        self.assertEqual("{xsdata}foo", value)
 
     def test_normalize_content(self) -> None:
         self.assertIsNone(ParserUtils.normalize_content(" "))

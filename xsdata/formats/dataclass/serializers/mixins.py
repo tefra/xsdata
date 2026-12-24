@@ -191,7 +191,10 @@ class EventHandler(abc.ABC):
             raise XmlWriterError("Empty pending tag.")
 
         if isinstance(value, PrefixedName):
-            value = self.encode_prefixed_name(value)
+            if qname == QNames.XSI_TYPE:
+                value = QName(value.text)
+            else:
+                value = self.encode_prefixed_name(value)
         elif self.is_xsi_type(qname, value):
             value = QName(value)
 

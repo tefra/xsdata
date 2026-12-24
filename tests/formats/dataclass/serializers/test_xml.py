@@ -112,7 +112,7 @@ class XmlSerializerTests(TestCase):
             '<Book xmlns="urn:books" xmlns:ns1="urn:books"'
             ' code="{urn:books}Code" a="ns1:Code" b="ns1:Code">\n'
             '  <child xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"'
-            ' a="ns1:Code" xsi:type="ns1:Code"/>\n'
+            ' a="ns1:Code" xsi:type="Code"/>\n'
             "</Book>\n"
         )
         self.assertEqual(expected, xml)

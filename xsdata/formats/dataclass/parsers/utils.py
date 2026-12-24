@@ -204,14 +204,19 @@ class ParserUtils:
             The parsed attributes with expanded namespace prefixes
         """
         return {
-            key: cls.parse_any_attribute(value, ns_map) for key, value in attrs.items()
+            key: cls.parse_any_attribute(key, value, ns_map)
+            for key, value in attrs.items()
         }
 
     @classmethod
-    def parse_any_attribute(cls, value: str, ns_map: dict) -> str:
+    def parse_any_attribute(cls, qname: str, value: str, ns_map: dict) -> str:
         """Expand the value with the full namespace if it's a prefixed name.
 
+        The xsi:type value is always a qualified name, without a prefix
+        it belongs to the default namespace.
+
         Args:
+            qname: The attr qualified name
             value: The attr value
             ns_map: The element namespace prefix-URI map
 
@@ -219,7 +224,8 @@ class ParserUtils:
             The expanded value.
         """
         prefix, suffix = text.split(value)
-        if prefix and prefix in ns_map and is_ncname(suffix):
+        is_qname = prefix or qname == QNames.XSI_TYPE
+        if is_qname and prefix in ns_map and is_ncname(suffix):
             value = build_qname(ns_map[prefix], suffix)
 
         return value

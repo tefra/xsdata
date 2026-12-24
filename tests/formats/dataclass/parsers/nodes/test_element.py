@@ -72,6 +72,23 @@ class ElementNodeTests(FactoryTestCase):
         self.assertTrue(self.node.bind("foo", None, None, objects))
         self.assertEqual(("foo", None), objects[-1])
 
+    def test_bind_nil_value_with_attributes(self) -> None:
+        element = {"type": "Element"}
+        fixture = make_dataclass(
+            "Fixture",
+            [
+                ("reason", str, field(metadata={"type": "Attribute"})),
+                ("value", int | None, field(default=None, metadata=element)),
+            ],
+        )
+        self.node.meta = self.context.build(fixture)
+        self.node.attrs = {QNames.XSI_NIL: "true", "reason": "r"}
+        self.node.xsi_nil = True
+
+        objects = []
+        self.assertTrue(self.node.bind("foo", None, None, objects))
+        self.assertEqual(("foo", fixture(reason="r")), objects[-1])
+
     def test_bind_nillable_type(self) -> None:
         self.node.meta = self.context.build(NillableType)
         self.node.xsi_nil = True

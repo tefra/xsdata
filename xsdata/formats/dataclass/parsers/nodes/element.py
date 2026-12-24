@@ -115,6 +115,10 @@ class ElementNode(XmlNode):
             self.bind_attrs(params)
             self.bind_content(params, text, tail, objects)
             obj = self.config.class_factory(self.meta.clazz, params)
+        elif self.has_nil_attributes():
+            params = {}
+            self.bind_attrs(params)
+            obj = self.config.class_factory(self.meta.clazz, params)
 
         if self.derived_factory:
             obj = self.derived_factory(qname=qname, value=obj, type=self.xsi_type)
@@ -127,6 +131,18 @@ class ElementNode(XmlNode):
                 objects.append((None, tail))
 
         return True
+
+    def has_nil_attributes(self) -> bool:
+        """Return whether a nil element needs an object to keep its attributes.
+
+        Types with required content can't be initialized without it.
+        """
+        content = self.meta.get_element_vars()
+        return (
+            bool(content)
+            and not any(var.required for var in content)
+            and any(target_uri(qname) != Namespace.XSI.uri for qname in self.attrs)
+        )
 
     def bind_content(
         self,

@@ -537,7 +537,8 @@ class DictDecoder:
     def accepts_value(cls, var: XmlVar, value: Any) -> bool:
         """Return whether the var and the value are both arrays or neither is.
 
-        An enum member with a list of values is also an array in the data.
+        The tokens of a compound field and an enum member with a list of values
+        are also arrays in the data.
 
         Args:
             var: The xml var instance
@@ -552,6 +553,9 @@ class DictDecoder:
 
         is_array = collections.is_array(value)
         if is_array == (var.list_element or var.tokens):
+            return True
+
+        if is_array and any(choice.tokens for choice in var.elements.values()):
             return True
 
         return is_array and any(

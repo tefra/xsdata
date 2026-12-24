@@ -992,6 +992,7 @@ class EventGeneratorTests(TestCase):
         var = XmlVarFactory.create(
             xml_type=XmlType.ELEMENTS,
             name="compound",
+            factory=list,
             elements={
                 "a": XmlVarFactory.create(
                     xml_type=XmlType.ELEMENT, name="a", types=(int,)
@@ -1019,6 +1020,11 @@ class EventGeneratorTests(TestCase):
 
         expected = [("start", "b"), ("data", []), ("end", "b")]
         result = self.generator.convert_value([[]], var, "xsdata")
+        self.assertEqual(expected, list(result))
+
+        var.list_element = False
+        expected = [("start", "b"), ("data", ["1", "2"]), ("end", "b")]
+        result = self.generator.convert_value([1, 2], var, "xsdata")
         self.assertEqual(expected, list(result))
 
     def test_convert_choice_when_no_matching_choice_exists_but_value_is_model(

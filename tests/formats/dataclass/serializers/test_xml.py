@@ -60,12 +60,7 @@ class XmlSerializerTests(TestCase):
         absent = serializer.render(Address())
 
         self.assertEqual('<Address><country code="DE"/></Address>', present)
-        self.assertEqual(
-            "<Address>"
-            '<country xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>'
-            "</Address>",
-            absent,
-        )
+        self.assertEqual("<Address/>", absent)
         parser = XmlParser()
         self.assertEqual(
             Country(code="DE"), parser.from_string(present, Address).country

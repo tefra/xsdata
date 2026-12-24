@@ -166,6 +166,9 @@ class SequentialType:
         default=None, metadata={"type": "Element", "sequence": 2}
     )
     x5: Optional[str] = field(default=None, metadata={"type": "Element", "nillable": True})
+    x6: Optional[str] = field(
+        default=None, metadata={"type": "Element", "nillable": True, "required": True}
+    )
 
 
 @dataclass

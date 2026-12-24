@@ -23,6 +23,7 @@ from tests.fixtures.models import (
 from tests.fixtures.wrapper import Charlie, Wrapper
 from xsdata.exceptions import ParserError
 from xsdata.formats.dataclass.context import XmlContext
+from xsdata.formats.dataclass.models.elements import XmlType
 from xsdata.formats.dataclass.models.generics import AnyElement, DerivedElement
 from xsdata.formats.dataclass.parsers import DictDecoder
 from xsdata.models.datatype import XmlDate
@@ -831,3 +832,9 @@ class DictDecoderTests(FactoryTestCase):
 
         var.list_element = True
         self.assertIsNone(self.decoder.find_var([var], "x", None))
+
+        tokens = XmlVarFactory.create("b", tokens_factory=list)
+        var = XmlVarFactory.create(
+            "x", xml_type=XmlType.ELEMENTS, elements={"b": tokens}
+        )
+        self.assertEqual(var, self.decoder.find_var([var], "x", ["1", "2"]))

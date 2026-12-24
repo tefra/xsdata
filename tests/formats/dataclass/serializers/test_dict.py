@@ -68,6 +68,7 @@ class DictEncoderTests(TestCase):
     def test_encode(self) -> None:
         actual = self.encoder.encode(self.books)
         self.assertEqual(self.expected, actual)
+        self.assertIsNone(self.encoder.encode(None))
 
     def test_encode_list_of_objects(self) -> None:
         actual = self.encoder.encode(self.books.book)

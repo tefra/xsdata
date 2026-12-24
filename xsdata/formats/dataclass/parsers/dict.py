@@ -366,6 +366,11 @@ class DictDecoder:
             # field can support any object return the value as it is
             return value
 
+        if value is None:
+            return ParserUtils.parse_value(
+                None, var.types, var.default, tokens_factory=var.tokens_factory
+            )
+
         value = converter.serialize(value)
 
         # Convert value according to the field types

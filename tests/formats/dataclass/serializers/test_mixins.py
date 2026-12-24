@@ -637,6 +637,14 @@ class EventGeneratorTests(TestCase):
         self.assertEqual(expected, list(result))
 
         var = XmlVarFactory.create(
+            xml_type=XmlType.ELEMENT, name="a", factory=list, tokens_factory=list
+        )
+        expected = [("start", "a"), ("data", []), ("end", "a")]
+        result = self.generator.convert_value([], var, "xsdata")
+        self.assertEqual(expected, list(result))
+        self.assertEqual([], list(self.generator.convert_value(None, var, "xsdata")))
+
+        var = XmlVarFactory.create(
             xml_type=XmlType.ELEMENT, name="a", tokens=True, nillable=True
         )
         expected = [
@@ -1007,6 +1015,10 @@ class EventGeneratorTests(TestCase):
 
         result = self.generator.convert_value([1, [1, 2]], var, "xsdata")
         self.assertIsInstance(result, Generator)
+        self.assertEqual(expected, list(result))
+
+        expected = [("start", "b"), ("data", []), ("end", "b")]
+        result = self.generator.convert_value([[]], var, "xsdata")
         self.assertEqual(expected, list(result))
 
     def test_convert_choice_when_no_matching_choice_exists_but_value_is_model(

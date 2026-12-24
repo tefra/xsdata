@@ -718,7 +718,9 @@ class EventGenerator:
         Yields:
             An iterator of sax events.
         """
-        if value or var.nillable or (var.required and value is not None):
+        # An empty item of a list is still an element of the document
+        is_element = var.required or var.list_element
+        if value or var.nillable or (is_element and value is not None):
             if value and (value[0] is None or collections.is_array(value[0])):
                 for val in value:
                     yield from self.convert_element(val, var, namespace)
@@ -934,6 +936,9 @@ class EventGenerator:
             check_subclass = self.context.class_type.is_model(value)
             choice = var.find_value_choice(value, check_subclass)
             func = self.convert_value
+
+            if choice and choice.tokens and not value:
+                func = self.convert_element
 
             if not choice and check_subclass:
                 func = self.convert_xsi_type

@@ -261,7 +261,9 @@ class XmlVar(MetaMixin):
         """Match and return a choice field that matches the given value.
 
         Cases:
-            - value is none or empty tokens list: look for a nillable choice
+            - value is none: look for a nillable choice
+            - value is an empty tokens list: look for a nillable tokens choice,
+              or any other tokens choice
             - value is a dataclass: look for exact type or a subclass
             - value is primitive: look for exact type, test value against
               the converter, or look for a base type
@@ -275,7 +277,11 @@ class XmlVar(MetaMixin):
         """
         is_tokens = collections.is_array(value)
         if value is None or (not value and is_tokens):
-            return self.find_nillable_choice(is_tokens)
+            choice = self.find_nillable_choice(is_tokens)
+            if choice or not is_tokens:
+                return choice
+
+            return collections.first(x for x in self.elements.values() if x.tokens)
 
         if is_class:
             return self.find_clazz_choice(type(value))

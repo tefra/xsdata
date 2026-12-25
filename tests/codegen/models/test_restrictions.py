@@ -23,9 +23,8 @@ class RestrictionsTests(TestCase):
             explicit_timezone="+1",
             nillable=True,
             path=[("s", 0, 1, 1)],
-            branches=[Restrictions(path=[("c", 1, 1, 1)])],
+            places=[(("c", 1, 1, 1), ("e", 0, 1, 1))],
             process_contents="skip",
-            own_min_occurs=1,
         )
 
     def test_property_is_list(self) -> None:
@@ -75,15 +74,15 @@ class RestrictionsTests(TestCase):
 
         b.min_occurs = 0
         b.max_occurs = 1
-        b.own_min_occurs = 1
+        b.places = [(("e", 0, 0, 1),)]
         a.merge(b)
         self.assertEqual(0, a.min_occurs)
         self.assertEqual(1, a.max_occurs)
-        self.assertEqual(1, a.own_min_occurs)
+        self.assertEqual([(("e", 0, 0, 1),)], a.places)
 
-        b.own_min_occurs = 0
+        b.places = [(("e", 1, 1, 1),)]
         a.merge(b)
-        self.assertEqual(1, a.own_min_occurs)
+        self.assertEqual([(("e", 0, 0, 1),)], a.places)
 
     def test_asdict(self) -> None:
         expected = {

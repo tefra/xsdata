@@ -1,9 +1,13 @@
 import itertools
 from collections import defaultdict
 
-from xsdata.codegen.handlers.calculate_attribute_paths import CHOICE, SEQUENCE
 from xsdata.codegen.mixins import HandlerInterface
-from xsdata.codegen.models import Attr, Class, get_restriction_choice
+from xsdata.codegen.models import Attr, Class
+from xsdata.codegen.paths import (
+    is_exclusive,
+    steps_below,
+    steps_until,
+)
 from xsdata.utils import collections
 
 
@@ -27,90 +31,81 @@ class UpdateAttributesEffectiveChoice(HandlerInterface):
         if target.is_enumeration:
             return
 
-        groups = self.group_repeating_attrs(target)
+        groups = list(
+            collections.connected_components(self.group_repeating_attrs(target))
+        )
         if groups:
-            groups = list(collections.connected_components(groups))
+            for number, indices in enumerate(groups, start=1):
+                self.update_choice([target.attrs[i] for i in indices], -number)
+
             target.attrs = self.merge_attrs(target, groups)
 
-            self.reset_symmetrical_choices(target)
-
     @classmethod
-    def reset_symmetrical_choices(cls, target: Class):
-        """Mark symmetrical choices as sequences.
+    def update_choice(cls, attrs: list[Attr], choice: int) -> None:
+        """Group attrs that repeat in a new choice, unless they are symmetrical.
 
         Args:
-            target: The target class instance
+            attrs: The attrs from the first to the last repeated one
+            choice: The id of the new choice
         """
-        groups = collections.group_by(target.attrs, get_restriction_choice)
-        for choice, attrs in groups.items():
-            if choice is None or choice > 0:
-                continue
+        choices = {attr.restrictions.choice for attr in attrs}
+        if len(choices) == 1 and None not in choices:
+            # Attrs of a single choice stay next to the rest of its options
+            return
 
-            min_occurs = set()
-            max_occurs = set()
-            sequences = set()
+        if cls.is_symmetrical(attrs):
+            cls.repeat_sequence(attrs)
+        else:
             for attr in attrs:
-                min_occurs.add(attr.restrictions.min_occurs)
-                max_occurs.add(attr.restrictions.max_occurs)
-
-                if attr.restrictions.sequence:
-                    sequences.add(attr.restrictions.sequence)
-
-            if len(min_occurs) == len(max_occurs) == len(sequences) == 1:
-                for attr in attrs:
-                    assert attr.restrictions.max_occurs is not None
-                    assert attr.restrictions.sequence is not None
-
-                    if not cls.is_choice_below_sequence(attr):
-                        attr.restrictions.choice = None
-
-                    cls.reset_effective_choice(
-                        attr.restrictions.path,
-                        attr.restrictions.sequence,
-                        attr.restrictions.max_occurs,
-                    )
+                attr.restrictions.choice = choice
 
     @classmethod
-    def is_choice_below_sequence(cls, attr: Attr) -> bool:
-        """Return whether the attr is one of the options of its sequence.
-
-        The repeated content isn't symmetrical, if every repetition
-        is a choice e.g. (a|b),(a|b)
+    def is_symmetrical(cls, attrs: list[Attr]) -> bool:
+        """Return whether the attrs repeat in the same order and as many times.
 
         Args:
-            attr: The attr instance
+            attrs: The attrs from the first to the last repeated one
 
         Returns:
             The bool result.
         """
-        result = False
-        for name, index, _, _ in attr.restrictions.path:
-            if name == CHOICE:
-                result = True
-            elif name == SEQUENCE and index == attr.restrictions.sequence:
-                result = False
-
-        return result
+        keys = [attr.key for attr in attrs]
+        size = len(set(keys))
+        sequence = attrs[0].restrictions.sequence
+        places = [place for attr in attrs for place in attr.restrictions.places]
+        inner = {
+            tuple((name, mi, ma) for name, _, mi, ma in steps_below(place, sequence))
+            for place in places
+        }
+        return (
+            size > 1
+            and sequence is not None
+            and all(attr.restrictions.sequence == sequence for attr in attrs)
+            and all(attr.restrictions.choice is None for attr in attrs)
+            and keys == keys[:size] * (len(keys) // size)
+            and len(places) == len(attrs)
+            and len(inner) == 1
+        )
 
     @classmethod
-    def reset_effective_choice(
-        cls,
-        paths: list[tuple[str, int, int, int]],
-        index: int,
-        max_occur: int,
-    ):
-        """Update an attr path to resemble a repeatable sequence.
+    def repeat_sequence(cls, attrs: list[Attr]) -> None:
+        """Convert symmetrical attrs to a sequence that repeats.
+
+        e.g. (a,b,a,b) is the same as (a,b){2,2}
 
         Args:
-            paths: The paths of an attr
-            index: The sequence index
-            max_occur: The new max occurrences
+            attrs: The symmetrical attrs
         """
-        for i, path in enumerate(paths):
-            if path[0] == "s" and path[1] == index and path[3] == 1:
-                new_path = (*path[:-1], max_occur)
-                paths[i] = new_path
-                break
+        size = len({attr.key for attr in attrs})
+        copies = len(attrs) // size
+        for index, attr in enumerate(attrs):
+            place, sequence = attr.restrictions.places[0], attr.restrictions.sequence
+            *outer, (name, uid, mi, ma) = steps_until(place, sequence)
+            repeated = (name, uid, mi * copies, ma * copies)
+            inner = steps_below(place, sequence)
+            attr.restrictions.places = (
+                [(*outer, repeated, *inner)] if index < size else []
+            )
 
     @classmethod
     def merge_attrs(cls, target: Class, groups: list[list[int]]) -> list[Attr]:
@@ -123,32 +118,23 @@ class UpdateAttributesEffectiveChoice(HandlerInterface):
         Returns:
             The final list of target class attrs
         """
-        attrs = []
-        choices = [
-            {target.attrs[i].restrictions.choice for i in indices} for indices in groups
-        ]
-
+        attrs: list[Attr] = []
         for index, attr in enumerate(target.attrs):
-            group = collections.find_connected_component(groups, index)
+            pos = -1
+            if collections.find_connected_component(groups, index) > -1:
+                pos = collections.find(attrs, attr)
 
-            if group == -1:
+            if pos == -1:
                 attrs.append(attr)
                 continue
 
-            pos = collections.find(attrs, attr)
-            if pos == -1:
-                # Attrs of a single choice stay next to the rest of its options
-                if None in choices[group] or len(choices[group]) > 1:
-                    attr.restrictions.choice = (group * -1) - 1
+            existing = attrs[pos].restrictions
+            assert existing.min_occurs is not None
+            assert existing.max_occurs is not None
 
-                attrs.append(attr)
-            else:
-                existing = attrs[pos]
-                assert existing.restrictions.min_occurs is not None
-                assert existing.restrictions.max_occurs is not None
-
-                existing.restrictions.min_occurs += attr.restrictions.min_occurs or 0
-                existing.restrictions.max_occurs += attr.restrictions.max_occurs or 0
+            existing.min_occurs += attr.restrictions.min_occurs or 0
+            existing.max_occurs += attr.restrictions.max_occurs or 0
+            existing.places = existing.places + attr.restrictions.places
 
         return attrs
 
@@ -177,10 +163,11 @@ class UpdateAttributesEffectiveChoice(HandlerInterface):
         result = []
         for indices in counters.values():
             if len(indices) > 1:
-                choice_ids = {target.attrs[i].restrictions.choice for i in indices}
+                restrictions = [target.attrs[i].restrictions for i in indices]
+                choice_ids = {x.choice for x in restrictions}
+                places = [place for x in restrictions for place in x.places]
                 if None in choice_ids or not any(
-                    cls.is_exclusive(target.attrs[a], target.attrs[b])
-                    for a, b in itertools.combinations(indices, 2)
+                    is_exclusive(a, b) for a, b in itertools.combinations(places, 2)
                 ):
                     # Either one of them is outside a choice or they can all
                     # occur together, this is a repeating pattern, group them
@@ -188,31 +175,3 @@ class UpdateAttributesEffectiveChoice(HandlerInterface):
                 # else: different branches of the same choice, don't group
 
         return result
-
-    @staticmethod
-    def is_exclusive(first: Attr, second: Attr) -> bool:
-        """Return whether the attrs are in different branches of a choice.
-
-        The attr paths split right below their last common container.
-        The attrs exclude each other when that container is a choice.
-        Paths that split below a sequence or a group reference can
-        occur together.
-
-        Args:
-            first: The first attr instance
-            second: The second attr instance
-
-        Returns:
-            The bool result.
-        """
-        first_path = first.restrictions.path
-        second_path = second.restrictions.path
-        if first_path == second_path:
-            return False
-
-        common = 0
-        size = min(len(first_path), len(second_path))
-        while common < size and first_path[common] == second_path[common]:
-            common += 1
-
-        return common > 0 and first_path[common - 1][0] == CHOICE

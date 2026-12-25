@@ -1,5 +1,4 @@
 from collections import Counter
-from itertools import takewhile
 
 from xsdata.codegen.mixins import ContainerInterface, RelativeHandlerInterface
 from xsdata.codegen.models import (
@@ -9,16 +8,12 @@ from xsdata.codegen.models import (
     get_restriction_choice,
     get_restriction_sequence,
 )
+from xsdata.codegen.paths import occurrences, repetitions, steps_below, steps_until
 from xsdata.codegen.utils import ClassUtils
 from xsdata.formats.dataclass.models.elements import XmlType
 from xsdata.models.enums import Tag
 from xsdata.utils import collections
 from xsdata.utils.collections import group_by
-
-ALL = "a"
-GROUP = "g"
-SEQUENCE = "s"
-CHOICE = "c"
 
 
 class CreateCompoundFields(RelativeHandlerInterface):
@@ -42,22 +37,46 @@ class CreateCompoundFields(RelativeHandlerInterface):
         """Process the attrs of class that belong in the same choice.
 
         If the compound fields configuration is enabled replace the
-        attrs with a compound attr, otherwise recalculate the min
-        occurs restriction for each of them.
+        attrs with a compound attr.
 
         Args:
             target: The target class instance
         """
-        if self.config.enabled:
-            self.group_sequences(target)
+        if not self.config.enabled:
+            return
 
+        self.group_sequences(target)
         groups = group_by(target.attrs, get_restriction_choice)
         for choice, attrs in groups.items():
             if choice and len(attrs) > 1:
-                if self.config.enabled:
-                    self.group_fields(target, attrs)
-                else:
-                    self.calculate_choice_min_occurs(attrs)
+                self.group_fields(target, attrs)
+
+        if target.is_restricted:
+            self.prohibit_replaced_fields(target)
+
+    def prohibit_replaced_fields(self, target: Class) -> None:
+        """Prohibit the required parent compound fields without any options left.
+
+        The restricted class has its own attr for every option, the parent
+        field can't have a value anymore.
+
+        Args:
+            target: The target class instance
+        """
+        names = {attr.name for attr in target.attrs}
+        options = {x.key for attr in target.attrs for x in (attr, *attr.choices)}
+        for attr in self.base_attrs(target):
+            if (
+                attr.tag == Tag.CHOICE
+                and attr.name not in names
+                and not attr.is_optional
+                and not attr.is_list
+                and all(choice.key in options for choice in attr.choices)
+            ):
+                clone = attr.clone()
+                clone.restrictions.max_occurs = 0
+                clone.choices.clear()
+                target.attrs.insert(0, clone)
 
     def group_sequences(self, target: Class) -> None:
         """Group the attrs of the repeating sequences with complex repetitions.
@@ -68,53 +87,54 @@ class CreateCompoundFields(RelativeHandlerInterface):
         choices = group_by(target.attrs, get_restriction_choice)
         sequences = group_by(target.attrs, get_restriction_sequence)
         for sequence, attrs in sequences.items():
-            if sequence and len(attrs) > 1 and self.is_complex_sequence(attrs, choices):
+            if (
+                sequence
+                and len(attrs) > 1
+                and self.is_complex_sequence(target, attrs, choices)
+            ):
                 for attr in attrs:
                     attr.restrictions.choice = -sequence
 
                 self.group_fields(target, attrs)
 
-    def is_complex_sequence(self, attrs: list[Attr], choices: dict) -> bool:
+    def is_complex_sequence(
+        self, target: Class, attrs: list[Attr], choices: dict
+    ) -> bool:
         """Return whether a repetition can have more than one value per field.
 
         The fields are rendered in parallel, one value per repetition,
         e.g. (a{2},b){1,3} or (a,(b|(c,b))){1,3} would lose their order.
-        So would (a?,b?){1,3}, any repetition can skip any of the fields.
+        So would (a,b?){1,3}, any repetition can skip some of the fields.
 
         Args:
+            target: The target class instance
             attrs: The attrs that belong in the same repeating sequence
             choices: All the class attrs grouped by their choice
 
         Returns:
             The bool result.
         """
-        repetitions = 1
-        for _name, index, _mi, ma in attrs[0].restrictions.path:
-            repetitions *= ma
-            if index == attrs[0].restrictions.sequence:
-                break
-
-        result = repetitions > 1 and self.is_optional_sequence(attrs)
+        first = attrs[0].restrictions
+        repeats = repetitions(steps_until(first.places[0], first.sequence))
+        result = repeats > 1 and self.has_optional_parts(attrs)
         for choice, group in group_by(attrs, get_restriction_choice).items():
             if choice and len(group) < len(choices[choice]):
                 # The choice includes more than the sequence
                 return False
 
-            if choice and len(group) > 1:
-                _, max_occurs = self.calculate_occurs(group)
-            else:
-                max_occurs = max(x.restrictions.max_occurs or 1 for x in group)
-
-            result = result or max_occurs > repetitions
+            parts = [group] if choice else [[attr] for attr in group]
+            result = result or any(
+                self.calculate_occurs(target, part)[1] > repeats for part in parts
+            )
 
         return result
 
     @classmethod
-    def is_optional_sequence(cls, attrs: list[Attr]) -> bool:
-        """Return whether a repetition consists of many parts, all optional.
+    def has_optional_parts(cls, attrs: list[Attr]) -> bool:
+        """Return whether a repetition can skip some of its parts.
 
         The attrs that can only be skipped together are a single part,
-        e.g. ((a,b)?){1,3} doesn't lose its order.
+        e.g. ((a,b)?){1,3} doesn't lose its order, but (a,b?){1,3} does.
 
         Args:
             attrs: The attrs that belong in the same repeating sequence
@@ -122,15 +142,12 @@ class CreateCompoundFields(RelativeHandlerInterface):
         Returns:
             The bool result.
         """
-        parts = set()
-        for attr in attrs:
-            part = cls.find_optional_part(attr)
-            if part is None:
-                return False
-
-            parts.add(attr.restrictions.choice or part)
-
-        return len(parts) > 1
+        optional_parts = [cls.find_optional_part(attr) for attr in attrs]
+        parts = {
+            attr.restrictions.choice or part
+            for attr, part in zip(attrs, optional_parts, strict=True)
+        }
+        return len(parts) > 1 and any(optional_parts)
 
     @classmethod
     def find_optional_part(cls, attr: Attr) -> int | None:
@@ -145,71 +162,12 @@ class CreateCompoundFields(RelativeHandlerInterface):
         Returns:
             The id of the attr or the container, None if it's required.
         """
-        if attr.restrictions.own_min_occurs == 0:
+        *_, own = attr.restrictions.places[0]
+        if own[2] == 0:
             return id(attr)
 
-        sequence = attr.restrictions.sequence
-        inner = takewhile(lambda x: x[1] != sequence, reversed(attr.restrictions.path))
-        return next((index for _name, index, mi, _ma in inner if mi == 0), None)
-
-    @classmethod
-    def calculate_choice_min_occurs(cls, attrs: list[Attr]):
-        """Calculate the min occurs restriction of the attrs.
-
-        If that attr has a path that includes a xs:choice
-        with min occurs less than 1, update the attr min
-        occurs restriction to zero, effectively marking
-        it as optional.
-
-        Args:
-            attrs: A list of attrs that belong in the same xs:choice.
-        """
-        for attr in attrs:
-            for path in attr.restrictions.path:
-                name, _index, mi, _ma = path
-                if name == CHOICE and mi <= 1:
-                    attr.restrictions.min_occurs = 0
-
-    @classmethod
-    def update_counters(cls, attr: Attr, counters: dict):
-        """Update the counters dictionary with the attr min/max restrictions.
-
-        This method builds a nested counters mapping per path.
-
-        Example:
-            {
-                "min": [0, 1, 2]
-                "max": [3, 4, 5],
-                ("c", 1, 0, 1): {
-                    "min": [6, 7, 8],
-                    "max": [9, 10, 11],
-                    ("g", 2, 0, 1): { ... }
-                }
-            }
-
-        Args:
-            attr: The source attr instance
-            counters: The nested counters instance to update
-        """
-        choice = attr.restrictions.choice
-        for branch in attr.restrictions.branches or [attr.restrictions]:
-            started = False
-            current = counters
-            for path in branch.path:
-                name, index, mi, _ma = path
-                if not started and name != CHOICE and index != choice:
-                    continue
-
-                started = True
-                if path not in current:
-                    current[path] = {"min": [], "max": []}
-                current = current[path]
-
-                if mi <= 1:
-                    branch.min_occurs = 0
-
-            current["min"].append(branch.min_occurs)
-            current["max"].append(branch.max_occurs)
+        inner = steps_below(attr.restrictions.places[0], attr.restrictions.sequence)
+        return next((index for _, index, mi, _ in reversed(inner) if mi == 0), None)
 
     def group_fields(self, target: Class, attrs: list[Attr]) -> None:
         """Group attributes into a new compound field.
@@ -234,7 +192,7 @@ class CreateCompoundFields(RelativeHandlerInterface):
 
             choices.append(self.build_attr_choice(attr))
 
-        min_occurs, max_occurs = self.calculate_occurs(attrs)
+        min_occurs, max_occurs = self.calculate_occurs(target, attrs)
         name = self.choose_name(target, names, list(filter(None, substitutions)))
 
         sequence = self.find_shared_sequence(target, attrs) if choice > 0 else None
@@ -250,6 +208,7 @@ class CreateCompoundFields(RelativeHandlerInterface):
                 sequence=sequence,
             ),
             choices=choices,
+            accepts_none=target.accepts_nil and min_occurs == max_occurs == 1,
         )
         target.attrs.insert(pos, compound_attr)
 
@@ -270,45 +229,26 @@ class CreateCompoundFields(RelativeHandlerInterface):
         shared = sequences & siblings
         return shared.pop() if len(sequences) == len(shared) == 1 else None
 
-    def calculate_occurs(self, attrs: list[Attr]) -> tuple[int, int]:
+    @classmethod
+    def calculate_occurs(cls, target: Class, attrs: list[Attr]) -> tuple[int, int]:
         """Calculate the min/max occurrences for the compound attr.
 
         Args:
+            target: The target class instance
             attrs: A list of attrs that belong to the same choice
 
         Returns:
             The min and max occurrences.
         """
-        counters: dict = {"min": [], "max": []}
-        for attr in attrs:
-            self.update_counters(attr, counters)
+        places = [place for attr in attrs for place in attr.restrictions.places]
+        if places:
+            return occurrences(target.content, places)
 
-        choice = attrs[0].restrictions.choice
-        assert choice is not None
-
-        min_occurs, max_occurs = self.sum_counters(counters)
-        return sum(min_occurs), max(max_occurs) if choice > 0 else sum(max_occurs)
-
-    def sum_counters(self, counters: dict) -> tuple[list[int], list[int]]:
-        """Sum the min/max occurrences for the compound attr.
-
-        Args:
-            counters: The counters map of all the choice attrs
-        """
-        min_occurs = counters.pop("min", [])
-        max_occurs = counters.pop("max", [])
-
-        for path, counter in counters.items():
-            mi, ma = self.sum_counters(counter)
-
-            if path[0] == "c":
-                min_occurs.append(min(mi))
-                max_occurs.append(max(ma))
-            else:
-                min_occurs.append(sum(mi))
-                max_occurs.append(sum(ma))
-
-        return min_occurs, max_occurs
+        # The mapper didn't provide any places
+        return (
+            sum(attr.restrictions.min_occurs or 0 for attr in attrs),
+            max(attr.restrictions.max_occurs or 0 for attr in attrs),
+        )
 
     def choose_name(
         self,

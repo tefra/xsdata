@@ -120,11 +120,13 @@ class Root:
             "type": "Element",
         }
     )
-    member: Member | None = field(
-        default=None,
+    member: int = field(
         metadata={
+            "wrapper": "member",
+            "name": "x",
             "type": "Element",
-        },
+            "namespace": "",
+        }
     )
     color: Color1 = field(
         default=Color1.BLUE,

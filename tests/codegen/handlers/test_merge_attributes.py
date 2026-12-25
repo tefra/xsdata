@@ -125,22 +125,21 @@ class MergeAttributesTests(FactoryTestCase):
         attrs = [
             AttrFactory.element(
                 name="b",
-                index=index,
+                index=place[-1][1],
                 restrictions=Restrictions(
-                    min_occurs=min_occurs,
-                    max_occurs=max_occurs,
-                    choice=path[0][1],
-                    path=path,
+                    min_occurs=place[-1][2],
+                    max_occurs=place[-1][3],
+                    choice=place[0][1],
+                    places=[place],
                 ),
             )
-            for index, (min_occurs, max_occurs, path) in enumerate(
-                [
-                    (0, 2, [choice]),
-                    (1, 1, [choice, sequence]),
-                    (1, 1, [("c", 3, 1, 1)]),
-                ]
+            for place in (
+                (choice, ("e", 0, 0, 2)),
+                (choice, sequence, ("e", 2, 1, 1)),
+                (("c", 3, 1, 1), ("e", 3, 1, 1)),
             )
         ]
+        places = [place for attr in attrs for place in attr.restrictions.places]
 
         target = ClassFactory.create(attrs=attrs[:2])
         self.processor.process(target)
@@ -148,14 +147,11 @@ class MergeAttributesTests(FactoryTestCase):
         self.assertEqual(1, len(target.attrs))
         restrictions = target.attrs[0].restrictions
         self.assertEqual((0, 2), (restrictions.min_occurs, restrictions.max_occurs))
-        self.assertEqual(
-            [(0, 2, [choice]), (1, 1, [choice, sequence])],
-            [(x.min_occurs, x.max_occurs, x.path) for x in restrictions.branches],
-        )
+        self.assertEqual(places[:2], restrictions.places)
 
         target.attrs.append(attrs[2])
         self.processor.process(target)
 
         self.assertEqual(1, len(target.attrs))
         self.assertEqual(3, restrictions.max_occurs)
-        self.assertEqual([3, 2], [x.max_occurs for x in restrictions.branches])
+        self.assertEqual(places, restrictions.places)

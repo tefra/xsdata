@@ -3,6 +3,7 @@ from collections.abc import Callable, Iterator
 from xsdata.codegen.handlers import (
     AddAttributeSubstitutions,
     AddNillableContentOverrides,
+    CalculateAttributeOccurrences,
     CalculateAttributePaths,
     CreateCompoundFields,
     CreateWrapperFields,
@@ -89,6 +90,7 @@ class ClassContainer(ContainerInterface):
                 AddAttributeSubstitutions(self),
                 ProcessAttributeTypes(self),
                 MergeAttributes(),
+                CalculateAttributeOccurrences(),
                 ProcessMixedContentClass(),
             ],
             Steps.SANITIZE: [

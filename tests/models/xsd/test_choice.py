@@ -18,8 +18,9 @@ class ChoiceTests(TestCase):
         obj = Choice(min_occurs=1, max_occurs=2)
         self.assertEqual({"path": [("c", obj.uid, 1, 2)]}, obj.get_restrictions())
 
-        obj.elements.append(Element())
-        self.assertEqual({"path": [("sc", obj.uid, 1, 2)]}, obj.get_restrictions())
-
+        # The option without any content can always be selected
         obj.sequences.append(Sequence())
+        self.assertEqual({"path": [("c", obj.uid, 0, 2)]}, obj.get_restrictions())
+
+        obj.sequences[0].elements.append(Element())
         self.assertEqual({"path": [("c", obj.uid, 1, 2)]}, obj.get_restrictions())

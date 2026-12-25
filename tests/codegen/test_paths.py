@@ -1,0 +1,68 @@
+from unittest import TestCase
+
+from xsdata.codegen import paths
+
+
+class PathsTests(TestCase):
+    def test_repetitions(self) -> None:
+        self.assertEqual(1, paths.repetitions(()))
+        self.assertEqual(6, paths.repetitions((("s", 1, 1, 2), ("g", 2, 1, 3))))
+
+    def test_steps_until(self) -> None:
+        place = (("s", 1, 1, 1), ("c", 3, 1, 1), ("e", 4, 1, 1))
+
+        self.assertEqual(place[:1], paths.steps_until(place, 1))
+        self.assertEqual(place[:2], paths.steps_until(place, 3))
+        self.assertEqual((), paths.steps_until(place, 4))
+        self.assertEqual((), paths.steps_until(place, None))
+
+    def test_steps_below(self) -> None:
+        place = (("s", 1, 1, 1), ("c", 3, 1, 1), ("e", 1, 1, 1))
+
+        self.assertEqual(place[1:], paths.steps_below(place, 1))
+        self.assertEqual(place[2:], paths.steps_below(place, 3))
+        self.assertEqual(place, paths.steps_below(place, 4))
+
+    def test_is_exclusive(self) -> None:
+        seq = ("s", 1, 1, 1)
+        choice = ("c", 2, 1, 1)
+        first = ("s", 3, 1, 1)
+        second = ("s", 4, 1, 1)
+        own = ("e", 0, 1, 1)
+
+        self.assertFalse(paths.is_exclusive((own,), (own,)))
+        self.assertFalse(paths.is_exclusive((choice, first, own), (choice, first, own)))
+        self.assertTrue(paths.is_exclusive((choice, first, own), (choice, second, own)))
+        self.assertTrue(paths.is_exclusive((choice, first, own), (choice, own)))
+        self.assertFalse(
+            paths.is_exclusive((seq, first, choice, own), (seq, choice, own))
+        )
+        self.assertFalse(paths.is_exclusive((first, own), (second, own)))
+
+    def test_occurrences(self) -> None:
+        """Test the content (a{2},(b|(c,b?)){1,3})."""
+        sequence, choice, branch = ("s", 1, 1, 1), ("c", 2, 1, 3), ("s", 3, 1, 1)
+        a = (sequence, ("e", 0, 2, 2))
+        b1 = (sequence, choice, ("e", 1, 1, 1))
+        c = (sequence, choice, branch, ("e", 2, 1, 1))
+        b2 = (sequence, choice, branch, ("e", 3, 0, 1))
+        content = [a, b1, c, b2]
+
+        self.assertEqual((2, 2), paths.occurrences(content, [a]))
+        self.assertEqual((0, 3), paths.occurrences(content, [c]))
+        self.assertEqual((0, 3), paths.occurrences(content, [b1, b2]))
+        self.assertEqual((1, 6), paths.occurrences(content, [b1, c, b2]))
+        self.assertEqual((3, 8), paths.occurrences(content, content))
+
+    def test_occurrences_ignores_prohibited_options(self) -> None:
+        choice = ("c", 1, 1, 1)
+        a, b, c = (
+            (choice, ("e", 0, 0, 0)),
+            (choice, ("e", 1, 1, 1)),
+            (choice, ("e", 2, 1, 1)),
+        )
+
+        self.assertEqual((1, 1), paths.occurrences([b], [b]))
+        self.assertEqual((1, 1), paths.occurrences([a, b], [b]))
+        self.assertEqual((1, 1), paths.occurrences([a, b, c], [b, c]))
+        self.assertEqual((0, 0), paths.occurrences([a], [a, a]))

@@ -46,6 +46,7 @@ class ClassContainerTests(FactoryTestCase):
                 "AddAttributeSubstitutions",
                 "ProcessAttributeTypes",
                 "MergeAttributes",
+                "CalculateAttributeOccurrences",
                 "ProcessMixedContentClass",
             ],
             30: [

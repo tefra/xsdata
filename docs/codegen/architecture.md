@@ -117,6 +117,7 @@ pass through each step before next one starts. The order of the steps is very im
 - [AddAttributeSubstitutions][xsdata.codegen.handlers.AddAttributeSubstitutions]
 - [ProcessAttributeTypes][xsdata.codegen.handlers.ProcessAttributeTypes]
 - [MergeAttributes][xsdata.codegen.handlers.MergeAttributes]
+- [CalculateAttributeOccurrences][xsdata.codegen.handlers.CalculateAttributeOccurrences]
 - [ProcessMixedContentClass][xsdata.codegen.handlers.ProcessMixedContentClass]
 
 ### Step: Filter

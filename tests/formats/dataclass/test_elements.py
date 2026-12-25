@@ -120,6 +120,14 @@ class XmlValTests(TestCase):
         self.assertIsNone(var.find_type_choice([]))
         self.assertIsNone(var.find_type_choice(1.5))
 
+        var.elements["any"] = XmlVarFactory.create(
+            name="any", types=(object,), any_type=True
+        )
+        self.assertEqual(var.elements["any"], var.find_type_choice(1.5))
+        self.assertEqual(count, var.find_type_choice(1))
+        self.assertIsNone(var.find_type_choice(None))
+        self.assertIsNone(var.find_type_choice([1]))
+
     def test_find_value_choice_with_empty_tokens(self) -> None:
         name = XmlVarFactory.create(name="name", types=(str,), nillable=True)
         first = XmlVarFactory.create(name="first", tokens_factory=list)

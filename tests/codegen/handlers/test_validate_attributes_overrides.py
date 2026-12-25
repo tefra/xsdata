@@ -126,6 +126,44 @@ class ValidateAttributesOverridesTests(FactoryTestCase):
             class_a.attrs[1], class_c.attrs[1]
         )
 
+    def test_breaks_order(self) -> None:
+        parent = ClassFactory.elements(3, status=Status.FLATTENED)
+        parent.attrs[0].restrictions.choice = 1
+        parent.attrs[1].restrictions.choice = 1
+        child = ClassFactory.create(status=Status.FLATTENED)
+        child.attrs = [parent.attrs[0].clone(), parent.attrs[2].clone()]
+        child.attrs[0].restrictions.min_occurs = 0
+        child.extensions.append(
+            ExtensionFactory.reference(parent.qname, tag=Tag.RESTRICTION)
+        )
+        self.container.extend((parent, child))
+        base_attrs_map = self.processor.base_attrs_map(child)
+        first, last = child.attrs
+
+        def breaks_order() -> bool:
+            return self.processor.breaks_order(child, first, base_attrs_map)
+
+        self.assertFalse(breaks_order())
+
+        self.container.config.output.compound_fields.enabled = True
+        self.assertTrue(breaks_order())
+        self.assertFalse(self.processor.breaks_order(child, last, base_attrs_map))
+
+        child.attrs = [last, first]
+        self.assertFalse(breaks_order())
+
+        child.attrs = [first, last]
+        parent.attrs[1].restrictions.choice = None
+        self.assertFalse(breaks_order())
+
+        parent.attrs[1].restrictions.choice = 1
+        child.extensions[0].tag = Tag.EXTENSION
+        self.assertFalse(breaks_order())
+
+        child.extensions[0].tag = Tag.RESTRICTION
+        self.processor.process(child)
+        self.assertTrue(all(attr.is_prohibited for attr in child.attrs))
+
     def test_validate_attrs_remove_non_overriding_prohibited_attrs(self) -> None:
         target = ClassFactory.elements(1)
         target.attrs[0].restrictions.max_occurs = 0

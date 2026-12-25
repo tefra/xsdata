@@ -98,8 +98,9 @@ class ValidateAttributesOverrides(RelativeHandlerInterface):
                 attr_restricted.types.clear()
                 target.attrs.insert(0, attr_restricted)
 
-    @classmethod
-    def validate_attrs(cls, target: Class, base_attrs_map: dict[str, list[Attr]]):
+    def validate_attrs(
+        self, target: Class, base_attrs_map: dict[str, list[Attr]]
+    ) -> None:
         """Validate overriding attrs.
 
         Cases:
@@ -117,12 +118,56 @@ class ValidateAttributesOverrides(RelativeHandlerInterface):
 
             if base_attrs:
                 base_attr = base_attrs[0]
-                if cls.overrides(attr, base_attr):
-                    cls.validate_override(target, attr, base_attr)
+                if self.overrides(attr, base_attr):
+                    if self.breaks_order(target, attr, base_attrs_map):
+                        attr.restrictions.min_occurs = base_attr.restrictions.min_occurs
+
+                    self.validate_override(target, attr, base_attr)
                 else:
-                    cls.resolve_conflict(attr, base_attr)
+                    self.resolve_conflict(attr, base_attr)
             elif attr.is_prohibited:
-                cls.remove_attribute(target, attr)
+                self.remove_attribute(target, attr)
+
+    def breaks_order(
+        self,
+        target: Class,
+        attr: Attr,
+        base_attrs_map: dict[str, list[Attr]],
+    ) -> bool:
+        """Return whether overriding a choice of a compound field breaks the order.
+
+        The fields of the parent come first, the override would move after
+        the elements that follow the compound field.
+
+        Args:
+            target: The target class instance
+            attr: The attr that overrides one of the parent choices
+            base_attrs_map: A mapping of qualified names to lists of parent attrs
+
+        Returns:
+            The bool result.
+        """
+        choice = base_attrs_map[attr.slug][0].restrictions.choice
+        if (
+            choice is None
+            or not target.is_restricted
+            or not self.container.config.output.compound_fields.enabled
+        ):
+            return False
+
+        choices = {
+            slug: attrs[0].restrictions.choice
+            for slug, attrs in base_attrs_map.items()
+            if not attrs[0].is_attribute
+        }
+        if list(choices.values()).count(choice) == 1:
+            return False
+
+        pos = target.attrs.index(attr)
+        return any(
+            choices.get(sibling.slug, choice) != choice
+            for sibling in target.attrs[pos + 1 :]
+        )
 
     @classmethod
     def overrides(cls, a: Attr, b: Attr) -> bool:

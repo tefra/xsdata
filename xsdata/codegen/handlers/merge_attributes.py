@@ -65,17 +65,12 @@ class MergeAttributes(HandlerInterface):
 
                 e_res.min_occurs = min(min_occurs, attr_min_occurs)
 
-                # Determine if attrs are mutually exclusive (max) or additive (sum)
+                # Different branches of the same choice exclude each other,
+                # different choices don't, they can all occur
                 is_mutually_exclusive = (
                     e_res.choice is not None
-                    and a_res.choice is not None
+                    and e_res.choice == a_res.choice
                     and existing.index != attr.index
-                    and (
-                        # Same choice, different branches
-                        e_res.choice == a_res.choice
-                        # Different sibling choices at same depth
-                        or len(e_res.path) == len(a_res.path)
-                    )
                 )
 
                 if is_mutually_exclusive:

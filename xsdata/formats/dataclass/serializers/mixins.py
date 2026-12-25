@@ -1044,7 +1044,10 @@ class EventGenerator:
                         if j < len(values):
                             rolling = True
                             value = values[j]
-                            if value is not None or var.nillable:
+                            if var.is_elements:
+                                # A choice value can also be nil or a list of tokens
+                                yield var, values[j : j + 1]
+                            elif value is not None or var.nillable:
                                 yield var, value
                     elif j == 0:
                         rolling = True

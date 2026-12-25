@@ -358,12 +358,7 @@ class FlattenClassExtensionsTests(FactoryTestCase):
         self.assertTrue(callback(source, source, extension))
         self.assertFalse(callback(source, target, extension))
 
-        # Source is parent class
-        source.inner.append(target)
-        self.assertTrue(callback(target, target, extension))
-
         # MRO Violation
-        source.inner.clear()
         target.extensions.append(ExtensionFactory.reference("foo"))
         target.extensions.append(ExtensionFactory.reference("bar"))
         self.assertFalse(callback(source, target, extension))

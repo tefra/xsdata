@@ -223,6 +223,10 @@ inner classes.
 Anonymous enumerations are always generated as top level classes, named after the class
 or the group that defines them. The classes that use a group share its enumerations.
 
+Anonymous types that extend one of the types they are nested in are also always
+generated as top level classes, because python can't inherit from an unfinished outer
+class.
+
 **Default Value:** `False`
 
 **CLI Option:** `--unnest-classes / --no-unnest-classes`

@@ -46,7 +46,7 @@ class ParserUtilsTests(FactoryTestCase):
         self.assertEqual(1, ParserUtils.parse_value(None, [int], 1))
         self.assertIsNone(ParserUtils.parse_value(None, [int], lambda: 1))
 
-        self.assertTrue(2, ParserUtils.parse_value("1", [int], None))
+        self.assertEqual(2, ParserUtils.parse_value("1", [int], None))
         mock_deserialize.assert_called_once_with("1", [int], ns_map=None, format=None)
 
     def test_parse_value_with_tokens_true(self) -> None:

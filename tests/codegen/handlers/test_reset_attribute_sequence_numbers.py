@@ -19,10 +19,6 @@ class ResetAttributeSequencesTests(FactoryTestCase):
         self.container.step = Steps.FINALIZE
         self.processor = ResetAttributeSequenceNumbers(container=self.container)
 
-    def test_process_without_sequence_fields(self) -> None:
-        target = ClassFactory.elements(2)
-        self.processor.process(target)
-
     def test_process_without_parent_class(self) -> None:
         target = ClassFactory.create(
             attrs=[

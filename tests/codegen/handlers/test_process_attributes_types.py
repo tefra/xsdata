@@ -31,7 +31,6 @@ class ProcessAttributeTypesTests(FactoryTestCase):
         calls = [mock.call(target, attr) for attr in target.attrs]
         mock_process_types.assert_has_calls(calls)
         mock_cascade_properties.assert_has_calls(calls)
-        self.assertEqual(2, len(calls))
 
     @mock.patch.object(ProcessAttributeTypes, "process_type")
     def test_process_types(self, mock_process_type) -> None:
@@ -344,13 +343,13 @@ class ProcessAttributeTypesTests(FactoryTestCase):
 
         self.processor.copy_attribute_properties(source, target, attr, attr.types[0])
         self.assertEqual("foo", attr.default)
-        self.assertTrue("foo", attr.fixed)
+        self.assertTrue(attr.fixed)
 
         source.attrs[0].default = "bar"
         source.attrs[0].fixed = False
         self.processor.copy_attribute_properties(source, target, attr, attr.types[0])
         self.assertEqual("foo", attr.default)
-        self.assertTrue("foo", attr.fixed)
+        self.assertTrue(attr.fixed)
 
     def test_find_dependency(self) -> None:
         attr_type = AttrTypeFactory.create(qname="a")

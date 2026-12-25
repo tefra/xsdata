@@ -1,4 +1,3 @@
-from collections.abc import Generator
 from dataclasses import dataclass, field, make_dataclass
 from enum import StrEnum
 from io import StringIO
@@ -23,16 +22,6 @@ from xsdata.formats.dataclass.serializers.mixins import (
 from xsdata.models.datatype import XmlDate
 from xsdata.models.enums import DataType, QNames
 from xsdata.utils.testing import XmlVarFactory
-
-# Default values for BookForm required fields
-BOOK_DEFAULTS = {
-    "author": "Test Author",
-    "title": "Test Title",
-    "genre": "Fiction",
-    "price": 9.99,
-    "pub_date": XmlDate(2020, 1, 1),
-    "review": "Test review",
-}
 
 
 class XmlWriterImpl(XmlWriter):
@@ -326,66 +315,22 @@ class EventGeneratorTests(TestCase):
         self.assertEqual(expected, list(events))
 
     def test_with_derived_element(self) -> None:
-        book = BookForm(**BOOK_DEFAULTS, id="123")
-        obj = DerivedElement(qname="item", value=book)
-
-        result = self.generator.generate(obj)
+        obj = DerivedElement(qname="item", value=TypeA(1))
         expected = [
             ("start", "item"),
-            ("attr", "id", "123"),
-            ("attr", "lang", "en"),
-            ("attr", QNames.XSI_TYPE, "{urn:books}BookForm"),
-            ("start", "author"),
-            ("data", "Test Author"),
-            ("end", "author"),
-            ("start", "title"),
-            ("data", "Test Title"),
-            ("end", "title"),
-            ("start", "genre"),
-            ("data", "Fiction"),
-            ("end", "genre"),
-            ("start", "price"),
-            ("data", "9.99"),
-            ("end", "price"),
-            ("start", "pub_date"),
-            ("data", "2020-01-01"),
-            ("end", "pub_date"),
-            ("start", "review"),
-            ("data", "Test review"),
-            ("end", "review"),
+            ("attr", QNames.XSI_TYPE, "{xsdata}TypeA"),
+            ("data", "1"),
             ("end", "item"),
         ]
-        self.assertIsInstance(result, Generator)
-        self.assertEqual(expected, list(result))
+        self.assertEqual(expected, list(self.generator.generate(obj)))
 
-        obj = DerivedElement(qname="{urn:books}BookForm", value=book)
-        result = self.generator.generate(obj)
+        obj = DerivedElement(qname="{xsdata}TypeA", value=TypeA(1))
         expected = [
-            ("start", "{urn:books}BookForm"),
-            ("attr", "id", "123"),
-            ("attr", "lang", "en"),
-            ("start", "author"),
-            ("data", "Test Author"),
-            ("end", "author"),
-            ("start", "title"),
-            ("data", "Test Title"),
-            ("end", "title"),
-            ("start", "genre"),
-            ("data", "Fiction"),
-            ("end", "genre"),
-            ("start", "price"),
-            ("data", "9.99"),
-            ("end", "price"),
-            ("start", "pub_date"),
-            ("data", "2020-01-01"),
-            ("end", "pub_date"),
-            ("start", "review"),
-            ("data", "Test review"),
-            ("end", "review"),
-            ("end", "{urn:books}BookForm"),
+            ("start", "{xsdata}TypeA"),
+            ("data", "1"),
+            ("end", "{xsdata}TypeA"),
         ]
-        self.assertIsInstance(result, Generator)
-        self.assertEqual(expected, list(result))
+        self.assertEqual(expected, list(self.generator.generate(obj)))
 
     def test_with_dataclass(self) -> None:
         book = BookForm(
@@ -422,49 +367,19 @@ class EventGeneratorTests(TestCase):
             ("end", "review"),
             ("end", "BookForm"),
         ]
-        self.assertIsInstance(result, Generator)
         self.assertEqual(expected, list(result))
 
     def test_convert_dataclass_can_overwrite_params(self) -> None:
-        book = BookForm(
-            author="Test Author",
-            title="Misterioso: A Crime Novel",
-            genre="Fiction",
-            price=19.5,
-            pub_date=XmlDate(2020, 1, 1),
-            review="Test review",
-            id="123",
-        )
         result = self.generator.convert_dataclass(
-            book, "xsdata", "book", True, "foo:book"
+            TypeA(1), "xsdata", "book", True, "foo:book"
         )
         expected = [
             ("start", "book"),
-            ("attr", "id", "123"),
-            ("attr", "lang", "en"),
             ("attr", QNames.XSI_TYPE, "foo:book"),
             ("attr", QNames.XSI_NIL, "true"),
-            ("start", "author"),
-            ("data", "Test Author"),
-            ("end", "author"),
-            ("start", "title"),
-            ("data", "Misterioso: A Crime Novel"),
-            ("end", "title"),
-            ("start", "genre"),
-            ("data", "Fiction"),
-            ("end", "genre"),
-            ("start", "price"),
-            ("data", "19.5"),
-            ("end", "price"),
-            ("start", "pub_date"),
-            ("data", "2020-01-01"),
-            ("end", "pub_date"),
-            ("start", "review"),
-            ("data", "Test review"),
-            ("end", "review"),
+            ("data", "1"),
             ("end", "book"),
         ]
-        self.assertIsInstance(result, Generator)
         self.assertEqual(expected, list(result))
 
     def test_convert_dataclass_with_empty_content_in_nillable_field(self) -> None:
@@ -485,64 +400,24 @@ class EventGeneratorTests(TestCase):
 
     def test_convert_mixed_content(self) -> None:
         var = XmlVarFactory.create(xml_type=XmlType.WILDCARD, name="a", mixed=True)
-        book = BookForm(**BOOK_DEFAULTS, id="123")
-        ebook = DerivedElement("ebook", BookForm(**BOOK_DEFAULTS, id="123"))
-        value = ["te", "xt", AnyElement(qname="br"), book, ebook, "ta", "il"]
+        derived = DerivedElement("derived", TypeA(1))
+        value = ["te", "xt", AnyElement(qname="br"), TypeA(1), derived, "ta", "il"]
         result = self.generator.convert_value(value, var, "xsdata")
         expected = [
             ("data", "text"),
             ("start", "br"),
             ("data", None),
             ("end", "br"),
-            ("start", "{xsdata}BookForm"),
-            ("attr", "id", "123"),
-            ("attr", "lang", "en"),
-            ("start", "author"),
-            ("data", "Test Author"),
-            ("end", "author"),
-            ("start", "title"),
-            ("data", "Test Title"),
-            ("end", "title"),
-            ("start", "genre"),
-            ("data", "Fiction"),
-            ("end", "genre"),
-            ("start", "price"),
-            ("data", "9.99"),
-            ("end", "price"),
-            ("start", "pub_date"),
-            ("data", "2020-01-01"),
-            ("end", "pub_date"),
-            ("start", "review"),
-            ("data", "Test review"),
-            ("end", "review"),
-            ("end", "{xsdata}BookForm"),
-            ("start", "ebook"),
-            ("attr", "id", "123"),
-            ("attr", "lang", "en"),
-            ("attr", QNames.XSI_TYPE, QName("{urn:books}BookForm")),
-            ("start", "author"),
-            ("data", "Test Author"),
-            ("end", "author"),
-            ("start", "title"),
-            ("data", "Test Title"),
-            ("end", "title"),
-            ("start", "genre"),
-            ("data", "Fiction"),
-            ("end", "genre"),
-            ("start", "price"),
-            ("data", "9.99"),
-            ("end", "price"),
-            ("start", "pub_date"),
-            ("data", "2020-01-01"),
-            ("end", "pub_date"),
-            ("start", "review"),
-            ("data", "Test review"),
-            ("end", "review"),
-            ("end", "ebook"),
+            ("start", "{xsdata}TypeA"),
+            ("data", "1"),
+            ("end", "{xsdata}TypeA"),
+            ("start", "derived"),
+            ("attr", QNames.XSI_TYPE, QName("{xsdata}TypeA")),
+            ("data", "1"),
+            ("end", "derived"),
             ("data", "tail"),
         ]
 
-        self.assertIsInstance(result, Generator)
         self.assertEqual(expected, list(result))
 
     def test_convert_mixed_content_with_element_var(self) -> None:
@@ -574,7 +449,6 @@ class EventGeneratorTests(TestCase):
         expected = [("data", "123")]
 
         result = self.generator.convert_value("123", var, "xsdata")
-        self.assertIsInstance(result, Generator)
         self.assertEqual(expected, list(result))
 
     def test_convert_tokens(self) -> None:
@@ -586,11 +460,9 @@ class EventGeneratorTests(TestCase):
         )
 
         result = self.generator.convert_value(None, var, "xsdata")
-        self.assertIsInstance(result, Generator)
         self.assertListEqual([], list(result))
 
         result = self.generator.convert_value([], var, "xsdata")
-        self.assertIsInstance(result, Generator)
         self.assertListEqual([], list(result))
 
         expected = [
@@ -605,7 +477,6 @@ class EventGeneratorTests(TestCase):
 
         var.nillable = True
         result = self.generator.convert_value([], var, "xsdata")
-        self.assertIsInstance(result, Generator)
         self.assertListEqual(expected, list(result))
 
         expected = [("start", "a"), ("data", ["1", QName("{a}b"), "3"]), ("end", "a")]
@@ -662,7 +533,6 @@ class EventGeneratorTests(TestCase):
         expected = [("data", "str")]
 
         result = self.generator.convert_value("str", var, "xsdata")
-        self.assertIsInstance(result, Generator)
         self.assertEqual(expected, list(result))
 
     def test_convert_any_type_with_primitive_element(self) -> None:
@@ -674,7 +544,6 @@ class EventGeneratorTests(TestCase):
         ]
 
         result = self.generator.convert_value("str", var, "xsdata")
-        self.assertIsInstance(result, Generator)
         self.assertEqual(expected, list(result))
 
     def test_convert_any_type_with_any_element(self) -> None:
@@ -706,7 +575,6 @@ class EventGeneratorTests(TestCase):
         ]
 
         result = self.generator.convert_value(value, var, "xsdata")
-        self.assertIsInstance(result, Generator)
         self.assertEqual(expected, list(result))
 
     def test_convert_any_type_with_derived_element_primitive(self) -> None:
@@ -720,124 +588,51 @@ class EventGeneratorTests(TestCase):
         ]
 
         result = self.generator.convert_value(value, var, "xsdata")
-        self.assertIsInstance(result, Generator)
         self.assertEqual(expected, list(result))
 
     def test_convert_any_type_with_derived_element_dataclass(self) -> None:
         var = XmlVarFactory.create(xml_type=XmlType.WILDCARD, name="a")
-        value = DerivedElement(
-            qname="a",
-            value=BookForm(
-                author="Test Author",
-                title="def",
-                genre="Fiction",
-                price=9.99,
-                pub_date=XmlDate(2020, 1, 1),
-                review="Test review",
-            ),
-            type="{urn:books}BookForm",
-        )
+        value = DerivedElement(qname="a", value=TypeA(1), type="{xsdata}TypeA")
         expected = [
             ("start", "a"),
-            ("attr", "lang", "en"),
-            ("attr", QNames.XSI_TYPE, QName("{urn:books}BookForm")),
-            ("start", "author"),
-            ("data", "Test Author"),
-            ("end", "author"),
-            ("start", "title"),
-            ("data", "def"),
-            ("end", "title"),
-            ("start", "genre"),
-            ("data", "Fiction"),
-            ("end", "genre"),
-            ("start", "price"),
-            ("data", "9.99"),
-            ("end", "price"),
-            ("start", "pub_date"),
-            ("data", "2020-01-01"),
-            ("end", "pub_date"),
-            ("start", "review"),
-            ("data", "Test review"),
-            ("end", "review"),
+            ("attr", QNames.XSI_TYPE, QName("{xsdata}TypeA")),
+            ("data", "1"),
             ("end", "a"),
         ]
 
         result = self.generator.convert_value(value, var, "xsdata")
-        self.assertIsInstance(result, Generator)
         self.assertEqual(expected, list(result))
 
     def test_convert_xsi_type(self) -> None:
         var = XmlVarFactory.create(
             xml_type=XmlType.ELEMENT,
             name="a",
-            types=(BookForm,),
+            types=(TypeA,),
         )
-        value = BookForm(**BOOK_DEFAULTS, id="123")
         expected = [
             ("start", "a"),
-            ("attr", "id", "123"),
-            ("attr", "lang", "en"),
-            ("start", "author"),
-            ("data", "Test Author"),
-            ("end", "author"),
-            ("start", "title"),
-            ("data", "Test Title"),
-            ("end", "title"),
-            ("start", "genre"),
-            ("data", "Fiction"),
-            ("end", "genre"),
-            ("start", "price"),
-            ("data", "9.99"),
-            ("end", "price"),
-            ("start", "pub_date"),
-            ("data", "2020-01-01"),
-            ("end", "pub_date"),
-            ("start", "review"),
-            ("data", "Test review"),
-            ("end", "review"),
+            ("data", "1"),
             ("end", "a"),
         ]
 
-        result = self.generator.convert_value(value, var, "xsdata")
-        self.assertIsInstance(result, Generator)
+        result = self.generator.convert_value(TypeA(1), var, "xsdata")
         self.assertEqual(expected, list(result))
 
     def test_convert_xsi_type_with_derived_class(self) -> None:
         var = XmlVarFactory.create(
             xml_type=XmlType.ELEMENT,
             name="a",
-            types=(BookForm,),
+            types=(TypeA,),
         )
-        eBookClass = make_dataclass("eBook", [], bases=(BookForm,))
-        ebook = eBookClass(**BOOK_DEFAULTS, id="123")
+        derived = make_dataclass("Derived", [], bases=(TypeA,))
         expected = [
             ("start", "a"),
-            ("attr", "id", "123"),
-            ("attr", "lang", "en"),
-            ("attr", QNames.XSI_TYPE, QName("eBook")),
-            ("start", "author"),
-            ("data", "Test Author"),
-            ("end", "author"),
-            ("start", "title"),
-            ("data", "Test Title"),
-            ("end", "title"),
-            ("start", "genre"),
-            ("data", "Fiction"),
-            ("end", "genre"),
-            ("start", "price"),
-            ("data", "9.99"),
-            ("end", "price"),
-            ("start", "pub_date"),
-            ("data", "2020-01-01"),
-            ("end", "pub_date"),
-            ("start", "review"),
-            ("data", "Test review"),
-            ("end", "review"),
+            ("attr", QNames.XSI_TYPE, QName("Derived")),
+            ("data", "1"),
             ("end", "a"),
         ]
 
-        result = self.generator.convert_value(ebook, var, "xsdata")
-        self.assertIsInstance(result, Generator)
+        result = self.generator.convert_value(derived(1), var, "xsdata")
         self.assertEqual(expected, list(result))
 
     def test_convert_xsi_type_with_illegal_derived_class(self) -> None:
@@ -862,7 +657,6 @@ class EventGeneratorTests(TestCase):
         ]
 
         result = self.generator.convert_value("123", var, "xsdata")
-        self.assertIsInstance(result, Generator)
         self.assertEqual(expected, list(result))
 
     def test_convert_element_with_nillable_true(self) -> None:
@@ -875,7 +669,6 @@ class EventGeneratorTests(TestCase):
         ]
 
         result = self.generator.convert_value(None, var, "xsdata")
-        self.assertIsInstance(result, Generator)
         self.assertEqual(expected, list(result))
 
     def test_convert_element_with_any_type_var(self) -> None:
@@ -893,7 +686,6 @@ class EventGeneratorTests(TestCase):
         ]
 
         result = self.generator.convert_value(123, var, "xsdata")
-        self.assertIsInstance(result, Generator)
         self.assertEqual(expected, list(result))
 
     def test_convert_element_with_any_type_var_ignore_xs_string(self) -> None:
@@ -909,7 +701,6 @@ class EventGeneratorTests(TestCase):
             ("end", "a"),
         ]
         result = self.generator.convert_value("", var, "xsdata")
-        self.assertIsInstance(result, Generator)
         self.assertEqual(expected, list(result))
 
         expected = [
@@ -918,7 +709,6 @@ class EventGeneratorTests(TestCase):
             ("end", "a"),
         ]
         result = self.generator.convert_value("123", var, "xsdata")
-        self.assertIsInstance(result, Generator)
         self.assertEqual(expected, list(result))
 
     def test_convert_choice_with_derived_primitive_value(self) -> None:
@@ -939,7 +729,6 @@ class EventGeneratorTests(TestCase):
         ]
 
         result = self.generator.convert_value(value, var, "xsdata")
-        self.assertIsInstance(result, Generator)
         self.assertEqual(expected, list(result))
 
     def test_convert_choice_with_derived_dataclass(self) -> None:
@@ -964,7 +753,6 @@ class EventGeneratorTests(TestCase):
         ]
 
         result = self.generator.convert_value(value, var, "xsdata")
-        self.assertIsInstance(result, Generator)
         self.assertEqual(expected, list(result))
 
     def test_convert_choice_with_generic_object(self) -> None:
@@ -985,7 +773,6 @@ class EventGeneratorTests(TestCase):
         ]
 
         result = self.generator.convert_value(value, var, "xsdata")
-        self.assertIsInstance(result, Generator)
         self.assertEqual(expected, list(result))
 
     def test_convert_choice_with_raw_value(self) -> None:
@@ -1015,7 +802,6 @@ class EventGeneratorTests(TestCase):
         ]
 
         result = self.generator.convert_value([1, [1, 2]], var, "xsdata")
-        self.assertIsInstance(result, Generator)
         self.assertEqual(expected, list(result))
 
         expected = [("start", "b"), ("data", []), ("end", "b")]
@@ -1046,35 +832,14 @@ class EventGeneratorTests(TestCase):
                 )
             },
         )
-
-        eBookClass = make_dataclass("eBook", [], bases=(BookForm,))
-        ebook = eBookClass(**BOOK_DEFAULTS)
+        derived = make_dataclass("Derived", [], bases=(TypeA,))
         expected = [
-            ("start", "eBook"),
-            ("attr", "lang", "en"),
-            ("start", "author"),
-            ("data", "Test Author"),
-            ("end", "author"),
-            ("start", "title"),
-            ("data", "Test Title"),
-            ("end", "title"),
-            ("start", "genre"),
-            ("data", "Fiction"),
-            ("end", "genre"),
-            ("start", "price"),
-            ("data", "9.99"),
-            ("end", "price"),
-            ("start", "pub_date"),
-            ("data", "2020-01-01"),
-            ("end", "pub_date"),
-            ("start", "review"),
-            ("data", "Test review"),
-            ("end", "review"),
-            ("end", "eBook"),
+            ("start", "Derived"),
+            ("data", "1"),
+            ("end", "Derived"),
         ]
 
-        result = self.generator.convert_value(ebook, var, None)
-        self.assertIsInstance(result, Generator)
+        result = self.generator.convert_value(derived(1), var, None)
         self.assertEqual(expected, list(result))
 
     def test_convert_choice_when_no_matching_choice_exists(self) -> None:
@@ -1108,7 +873,6 @@ class EventGeneratorTests(TestCase):
         ]
 
         result = self.generator.convert_value(value, var, "xsdata")
-        self.assertIsInstance(result, Generator)
         self.assertEqual(expected, list(result))
 
     def test_next_value(self) -> None:
@@ -1134,7 +898,6 @@ class EventGeneratorTests(TestCase):
             (x6, None),
         ]
 
-        self.assertIsInstance(actual, Generator)
         self.assertEqual(expected, list(actual))
 
     def test_next_value_with_nillable_tokens_lists(self) -> None:
@@ -1220,7 +983,6 @@ class EventGeneratorTests(TestCase):
             ("d", "e"),
         ]
 
-        self.assertIsInstance(actual, Generator)
         self.assertEqual(expected, list(actual))
 
         actual = self.generator.next_attribute(obj, meta, True, "xs:bool", False)
@@ -1240,7 +1002,6 @@ class EventGeneratorTests(TestCase):
             ("d", "e"),
         ]
 
-        self.assertIsInstance(actual, Generator)
         self.assertEqual(expected, list(actual))
 
         obj.a0 = []

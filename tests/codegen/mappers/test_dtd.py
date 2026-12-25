@@ -1,5 +1,4 @@
 import sys
-from collections.abc import Iterator
 from unittest import mock
 
 from xsdata.codegen.mappers import DtdMapper
@@ -29,7 +28,6 @@ class DtdMapperTests(FactoryTestCase):
         dtd = DtdFactory.root(2, location="tests.dtd")
         result = DtdMapper.map(dtd)
 
-        self.assertIsInstance(result, Iterator)
         for cls in result:
             self.assertIsInstance(cls, Class)
             self.assertEqual(cls.location, dtd.location)

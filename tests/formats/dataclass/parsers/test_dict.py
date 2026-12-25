@@ -29,16 +29,6 @@ from xsdata.formats.dataclass.parsers import DictDecoder
 from xsdata.models.datatype import XmlDate
 from xsdata.utils.testing import FactoryTestCase, XmlVarFactory
 
-# Default values for BookForm required fields
-BOOK_DEFAULTS = {
-    "author": "Test Author",
-    "title": "Test Title",
-    "genre": "Fiction",
-    "price": 9.99,
-    "pub_date": XmlDate(2020, 1, 1),
-    "review": "Test review",
-}
-
 
 class DictDecoderTests(FactoryTestCase):
     def setUp(self) -> None:
@@ -681,7 +671,7 @@ class DictDecoderTests(FactoryTestCase):
     def test_bind_simple_type_with_optional_elements_var(self) -> None:
         data = {"a_or_b": None}
         actual = self.decoder.bind_dataclass(data, OptionalChoiceType)
-        self.assertIsNone(None, actual.a_or_b)
+        self.assertIsNone(actual.a_or_b)
 
     def test_bind_any_element(self) -> None:
         data = {

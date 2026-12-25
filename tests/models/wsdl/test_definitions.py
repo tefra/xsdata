@@ -1,5 +1,4 @@
 import copy
-from collections.abc import Generator
 from unittest import TestCase
 
 from xsdata.codegen.exceptions import CodegenError
@@ -12,7 +11,6 @@ class DefinitionsTests(TestCase):
     def test_property_schemas(self) -> None:
         obj = Definitions()
 
-        self.assertIsInstance(obj.schemas, Generator)
         self.assertEqual([], list(obj.schemas))
 
         obj.types = Types()

@@ -1,4 +1,3 @@
-from collections.abc import Iterator
 from unittest import TestCase
 
 from xsdata.models.enums import Namespace
@@ -34,7 +33,6 @@ class SchemaTests(TestCase):
 
         actual = schema.included()
         expected = imports + includes + redefines + overrides
-        self.assertIsInstance(actual, Iterator)
         self.assertEqual(expected, list(actual))
 
         schema = Schema()

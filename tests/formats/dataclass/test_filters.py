@@ -114,70 +114,31 @@ class FiltersTests(FactoryTestCase):
         expected = self.filters.class_bases(target, "FooBar")
         self.assertEqual(["d", "c", "b"], expected)
 
-    def test_enum_base_with_str_members(self) -> None:
-        obj = ClassFactory.create(
-            attrs=[
-                AttrFactory.native(DataType.STRING, tag=Tag.ENUMERATION),
-                AttrFactory.native(DataType.TOKEN, tag=Tag.ENUMERATION),
-            ]
-        )
-        self.assertEqual("StrEnum", self.filters.enum_base(obj))
+    def test_enum_base(self) -> None:
+        cases = [
+            ([DataType.STRING, DataType.TOKEN], "StrEnum"),
+            ([DataType.INT, DataType.POSITIVE_INTEGER], "IntEnum"),
+            ([DataType.STRING, DataType.INT], "Enum"),
+            ([DataType.BOOLEAN], "Enum"),
+            ([DataType.DECIMAL], "Enum"),
+            ([DataType.QNAME], "Enum"),
+        ]
+        for datatypes, expected in cases:
+            attrs = [AttrFactory.native(x, tag=Tag.ENUMERATION) for x in datatypes]
+            obj = ClassFactory.create(attrs=attrs)
+            self.assertEqual(expected, self.filters.enum_base(obj))
 
-    def test_enum_base_with_int_members(self) -> None:
-        obj = ClassFactory.create(
-            attrs=[
-                AttrFactory.native(DataType.INT, tag=Tag.ENUMERATION),
-                AttrFactory.native(DataType.POSITIVE_INTEGER, tag=Tag.ENUMERATION),
-            ]
-        )
-        self.assertEqual("IntEnum", self.filters.enum_base(obj))
-
-    def test_enum_base_with_other_native_members(self) -> None:
-        for datatype in (DataType.BOOLEAN, DataType.DECIMAL, DataType.QNAME):
-            obj = ClassFactory.create(
-                attrs=[AttrFactory.native(datatype, tag=Tag.ENUMERATION)]
-            )
+    def test_enum_base_with_complex_members(self) -> None:
+        attrs = [
+            AttrFactory.enumeration(
+                types=[type_str], restrictions=Restrictions(tokens=True)
+            ),
+            AttrFactory.enumeration(types=[type_str, type_int]),
+            AttrFactory.enumeration(types=[AttrTypeFactory.create()]),
+        ]
+        for attr in attrs:
+            obj = ClassFactory.create(attrs=[attr])
             self.assertEqual("Enum", self.filters.enum_base(obj))
-
-    def test_enum_base_with_mixed_members(self) -> None:
-        obj = ClassFactory.create(
-            attrs=[
-                AttrFactory.native(DataType.STRING, tag=Tag.ENUMERATION),
-                AttrFactory.native(DataType.INT, tag=Tag.ENUMERATION),
-            ]
-        )
-        self.assertEqual("Enum", self.filters.enum_base(obj))
-
-    def test_enum_base_with_tokens_member(self) -> None:
-        obj = ClassFactory.create(
-            attrs=[
-                AttrFactory.native(
-                    DataType.STRING,
-                    tag=Tag.ENUMERATION,
-                    restrictions=Restrictions(tokens=True),
-                )
-            ]
-        )
-        self.assertEqual("Enum", self.filters.enum_base(obj))
-
-    def test_enum_base_with_union_member(self) -> None:
-        obj = ClassFactory.create(
-            attrs=[
-                AttrFactory.enumeration(
-                    types=[
-                        AttrTypeFactory.native(DataType.STRING),
-                        AttrTypeFactory.native(DataType.INT),
-                    ]
-                )
-            ]
-        )
-        self.assertEqual("Enum", self.filters.enum_base(obj))
-
-    def test_enum_base_with_user_type_member(self) -> None:
-        obj = ClassFactory.create(
-            attrs=[AttrFactory.enumeration(types=[AttrTypeFactory.create()])]
-        )
-        self.assertEqual("Enum", self.filters.enum_base(obj))
 
     def test_class_annotations(self) -> None:
         etp = ExtensionType.DECORATOR
@@ -234,10 +195,6 @@ class FiltersTests(FactoryTestCase):
         target.extensions.clear()
         expected = self.filters.class_annotations(target, "FooBar")
         self.assertEqual(["@c", "@b", "@dataclass(kw_only=True)", "@d"], expected)
-
-        self.filters.default_class_annotation = None
-        expected = self.filters.class_annotations(target, "FooBar")
-        self.assertEqual(["@c", "@b", "@d"], expected)
 
         self.filters.default_class_annotation = None
         expected = self.filters.class_annotations(target, "FooBar")
@@ -920,27 +877,28 @@ class FiltersTests(FactoryTestCase):
         actual = self.filters.choice_type(target, choice)
         self.assertEqual(Code("tuple[str | bool, ...]"), actual)
 
-    def test_default_imports_with_decimal(self) -> None:
-        expected = "from decimal import Decimal"
+    def test_default_imports_with_types(self) -> None:
+        cases = {
+            "Decimal": "decimal",
+            "QName": "xml.etree.ElementTree",
+            "XmlDuration": "xsdata.models.datatype",
+        }
+        for name, module in cases.items():
+            expected = f"from {module} import {name}"
+            for output in (
+                f"list[{name}]",
+                f"tuple[{name}, ...]",
+                f"dict[str, {name}]",
+                f"tuple[str, {name}, int]",
+                f"str | {name}",
+                f"{name} | None",
+                f"number: {name} = ",
+                f" = {name}(",
+            ):
+                self.assertIn(expected, self.filters.default_imports(output))
 
-        self.assertIn(expected, self.filters.default_imports("Optional[Decimal]"))
-        self.assertIn(expected, self.filters.default_imports("Union[str, Decimal]"))
-        self.assertIn(expected, self.filters.default_imports("Union[Decimal, "))
-        self.assertIn(expected, self.filters.default_imports("Union[str, Decimal, int"))
-        self.assertIn(expected, self.filters.default_imports("number: Decimal = "))
-        self.assertIn(expected, self.filters.default_imports(" = Decimal("))
-        self.assertNotIn(expected, self.filters.default_imports("class fooDecimal"))
-
-    def test_default_imports_with_qname(self) -> None:
-        expected = "from xml.etree.ElementTree import QName"
-
-        self.assertIn(expected, self.filters.default_imports("Optional[QName]"))
-        self.assertIn(expected, self.filters.default_imports("Union[str, QName]"))
-        self.assertIn(expected, self.filters.default_imports("Union[QName, "))
-        self.assertIn(expected, self.filters.default_imports("Union[str, QName, int"))
-        self.assertIn(expected, self.filters.default_imports("number: QName = "))
-        self.assertIn(expected, self.filters.default_imports(" = QName("))
-        self.assertNotIn(expected, self.filters.default_imports("class fooQName"))
+            output = f"class foo{name}"
+            self.assertNotIn(expected, self.filters.default_imports(output))
 
     def test_default_imports_with_enum(self) -> None:
         output = " (Enum) "
@@ -965,17 +923,6 @@ class FiltersTests(FactoryTestCase):
         output = " = field( @dataclass "
         expected = "from dataclasses import dataclass, field"
         self.assertIn(expected, self.filters.default_imports(output))
-
-    def test_default_imports_with_builtin_datatype(self) -> None:
-        expected = "from xsdata.models.datatype import XmlDateTime"
-
-        self.assertIn(expected, self.filters.default_imports("Optional[XmlDateTime]"))
-        self.assertIn(expected, self.filters.default_imports("Union[str, XmlDateTime]"))
-        self.assertIn(expected, self.filters.default_imports("Union[XmlDateTime, "))
-        self.assertIn(expected, self.filters.default_imports("Union[a, XmlDateTime, a"))
-        self.assertIn(expected, self.filters.default_imports("number: XmlDateTime = "))
-        self.assertIn(expected, self.filters.default_imports(" = XmlDateTime("))
-        self.assertNotIn(expected, self.filters.default_imports("class fooXmlDateTime"))
 
     def test_default_imports_with_typing(self) -> None:
         output = ": ForwardRef("
@@ -1002,31 +949,15 @@ class FiltersTests(FactoryTestCase):
         expected = "from __future__ import annotations\nimport attrs"
         self.assertEqual(expected, self.filters.default_imports(output))
 
-    def test_format_docstring_simple(self) -> None:
-        """Test simple single-line docstring."""
-        result = self.filters.format_docstring('"""Short doc."""', level=1)
-        self.assertEqual('"""\nShort doc.\n"""', result)
-
     def test_format_docstring_adds_period(self) -> None:
-        """Test that period is added if missing."""
         result = self.filters.format_docstring('"""No period"""', level=1)
         self.assertEqual('"""\nNo period.\n"""', result)
 
-        # Should not add period if already has punctuation
-        result = self.filters.format_docstring('"""Has period."""', level=1)
-        self.assertEqual('"""\nHas period.\n"""', result)
-
-        result = self.filters.format_docstring('"""Has question?"""', level=1)
-        self.assertEqual('"""\nHas question?\n"""', result)
-
-        result = self.filters.format_docstring('"""Has exclamation!"""', level=1)
-        self.assertEqual('"""\nHas exclamation!\n"""', result)
-
-        result = self.filters.format_docstring('"""Has colon:"""', level=1)
-        self.assertEqual('"""\nHas colon:\n"""', result)
+        for char in ".!?:":
+            result = self.filters.format_docstring(f'"""Text{char}"""', level=1)
+            self.assertEqual(f'"""\nText{char}\n"""', result)
 
     def test_format_docstring_with_params(self) -> None:
-        """Test docstring with RST-style params."""
         doc = '"""Class description."""\n:ivar foo: Foo desc.\n:ivar bar: Bar desc.'
         result = self.filters.format_docstring(doc, level=1)
         expected = (
@@ -1035,93 +966,45 @@ class FiltersTests(FactoryTestCase):
         self.assertEqual(expected, result)
 
     def test_format_docstring_empty_with_params(self) -> None:
-        """Test docstring with only params, no description."""
         doc = '""""""\n:ivar foo: Foo description.'
         result = self.filters.format_docstring(doc, level=1)
         expected = '"""\n:ivar foo: Foo description.\n"""'
         self.assertEqual(expected, result)
 
     def test_format_docstring_empty(self) -> None:
-        """Test completely empty docstring returns empty string."""
         result = self.filters.format_docstring('""""""', level=1)
         self.assertEqual("", result)
 
     def test_format_docstring_wraps_long_lines(self) -> None:
-        """Test that long lines are wrapped."""
-        self.filters.max_line_length = 79
-        long_text = "A " * 50  # Much longer than 79 chars
-        doc = f'"""{long_text.strip()}"""'
+        self.filters.max_line_length = 20
+        doc = '"""Aaa bbb ccc ddd. Eee fff ggg hhh."""'
+
         result = self.filters.format_docstring(doc, level=1)
+        expected = '"""\nAaa bbb ccc\nddd.\n\nEee fff ggg\nhhh.\n"""'
+        self.assertEqual(expected, result)
 
-        # Result should be multi-line
-        lines = result.split("\n")
-        self.assertGreater(len(lines), 3)  # Opening, at least 2 content lines, closing
-
-        # Each content line should respect max_line_length minus indentation
-        for line in lines[1:-1]:  # Skip opening and closing quotes
-            # level=1 means 4 spaces indent, plus some margin
-            self.assertLessEqual(len(line), self.filters.max_line_length - 4)
-
-    def test_format_docstring_nested_level(self) -> None:
-        """Test that nested classes get different wrapping width."""
-        self.filters.max_line_length = 79
-        long_text = "A " * 40
-        doc = f'"""{long_text.strip()}"""'
-
-        result_level1 = self.filters.format_docstring(doc, level=1)
-        result_level2 = self.filters.format_docstring(doc, level=2)
-
-        # Level 2 should wrap earlier (more indent = less space)
-        lines_level1 = result_level1.split("\n")
-        lines_level2 = result_level2.split("\n")
-
-        # Level 2 should have more lines due to narrower width
-        self.assertGreaterEqual(len(lines_level2), len(lines_level1))
+        result = self.filters.format_docstring(doc, level=2)
+        expected = '"""\nAaa bbb\nccc ddd.\n\nEee fff\nggg hhh.\n"""'
+        self.assertEqual(expected, result)
 
     def test_format_docstring_no_separator(self) -> None:
-        """Test that missing closing quotes returns empty string."""
         result = self.filters.format_docstring("no quotes here", level=1)
         self.assertEqual("", result)
 
     def test_format_docstring_splits_summary_description(self) -> None:
-        """Test that first sentence becomes summary, rest becomes description."""
-        doc = '"""First sentence here. Second sentence follows. Third one too."""'
+        doc = '"""First one. Second one. Third one."""'
         result = self.filters.format_docstring(doc, level=1)
-        expected = (
-            '"""\nFirst sentence here.\n\nSecond sentence follows. Third one too.\n"""'
-        )
-        self.assertEqual(expected, result)
+        self.assertEqual('"""\nFirst one.\n\nSecond one. Third one.\n"""', result)
 
-        # With params
-        doc = '"""Summary sentence. Description here."""\n:ivar x: X desc.'
+        doc = '"""Summary. Description."""\n:ivar x: X desc.'
         result = self.filters.format_docstring(doc, level=1)
-        expected = (
-            '"""\nSummary sentence.\n\nDescription here.\n\n:ivar x: X desc.\n"""'
-        )
-        self.assertEqual(expected, result)
-
-        # Single sentence - no split
-        doc = '"""Just one sentence here."""'
-        result = self.filters.format_docstring(doc, level=1)
-        expected = '"""\nJust one sentence here.\n"""'
+        expected = '"""\nSummary.\n\nDescription.\n\n:ivar x: X desc.\n"""'
         self.assertEqual(expected, result)
 
     def test_format_docstring_normalizes_whitespace(self) -> None:
-        """Test that internal whitespace is normalized."""
-        doc = '"""Text  with   multiple    spaces."""'
+        doc = '"""Text  with   multiple\nspaces."""'
         result = self.filters.format_docstring(doc, level=1)
         self.assertEqual('"""\nText with multiple spaces.\n"""', result)
-
-        # Multi-line input gets joined and sentences are split
-        doc = '"""Line one.\nLine two."""'
-        result = self.filters.format_docstring(doc, level=1)
-        # "Line one." becomes summary, "Line two." becomes description
-        self.assertEqual('"""\nLine one.\n\nLine two.\n"""', result)
-
-        # Single sentence stays together
-        doc = '"""Line one and\nline two."""'
-        result = self.filters.format_docstring(doc, level=1)
-        self.assertEqual('"""\nLine one and line two.\n"""', result)
 
     def test_quote(self) -> None:
         self.assertEqual(

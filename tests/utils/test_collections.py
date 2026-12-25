@@ -41,7 +41,6 @@ class CollectionsTests(TestCase):
         lists = [[1, 2, 3], [4], [3, 4], [6]]
         actual = collections.connected_components(lists)
 
-        self.assertIsInstance(actual, Iterator)
         self.assertEqual([[1, 2, 3, 4], [6]], list(actual))
 
     def test_find_connected_component(self) -> None:

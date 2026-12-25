@@ -84,7 +84,14 @@ class MergeAttributesTests(FactoryTestCase):
         self.assertEqual(["int", "float"], [x.name for x in five.types])
 
     def test_process_elements_in_different_choice_groups(self) -> None:
-        """Test that elements in different choice groups use max, not sum."""
+        """Test that elements in different choice groups use sum, not max.
+
+        Example XSD pattern:
+            <xs:sequence>
+                <xs:choice>configOption | optionA</xs:choice>
+                <xs:choice>configOption | optionB</xs:choice>
+            </xs:sequence>
+        """
         choice1_id = 12345
         choice2_id = 67890
 
@@ -103,11 +110,10 @@ class MergeAttributesTests(FactoryTestCase):
 
         self.processor.process(target)
 
-        # Should merge into one attr with max_occurs=1 (not 2)
         self.assertEqual(1, len(target.attrs))
         self.assertEqual("configOption", target.attrs[0].name)
         self.assertEqual(0, target.attrs[0].restrictions.min_occurs)
-        self.assertEqual(1, target.attrs[0].restrictions.max_occurs)
+        self.assertEqual(2, target.attrs[0].restrictions.max_occurs)
 
     def test_process_elements_in_same_choice_different_branches(self) -> None:
         """Test that elements in the same choice but different branches use max.

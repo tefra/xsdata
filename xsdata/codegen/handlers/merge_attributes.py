@@ -63,8 +63,6 @@ class MergeAttributes(HandlerInterface):
                 attr_min_occurs = a_res.min_occurs or 0
                 attr_max_occurs = a_res.max_occurs or 1
 
-                e_res.min_occurs = min(min_occurs, attr_min_occurs)
-
                 # Different branches of the same choice exclude each other,
                 # different choices don't, they can all occur
                 is_mutually_exclusive = (
@@ -74,9 +72,14 @@ class MergeAttributes(HandlerInterface):
                 )
 
                 if is_mutually_exclusive:
+                    e_res.branches = [*(e_res.branches or [e_res.clone()]), a_res]
                     e_res.max_occurs = max(max_occurs, attr_max_occurs)
                 else:
                     e_res.max_occurs = max_occurs + attr_max_occurs
+                    for branch in e_res.branches:
+                        branch.max_occurs = (branch.max_occurs or 1) + attr_max_occurs
+
+                e_res.min_occurs = min(min_occurs, attr_min_occurs)
 
                 if a_res.sequence is not None:
                     e_res.sequence = a_res.sequence

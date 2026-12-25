@@ -138,6 +138,27 @@ class CreateCompoundFieldsTests(FactoryTestCase):
         self.assertEqual(1, len(target.attrs))
         self.assertEqual(expected_res, target.attrs[0].restrictions)
 
+    def test_group_fields_with_attr_in_different_branches(self) -> None:
+        """Test an attr that is also part of another branch, a{1,2}|(b,a)."""
+        target = ClassFactory.elements(2)
+        choice, sequence = ("c", 1, 1, 1), ("s", 2, 1, 1)
+        for attr, path in zip(
+            target.attrs, ([choice], [choice, sequence]), strict=True
+        ):
+            attr.restrictions = Restrictions(
+                min_occurs=1, max_occurs=1, choice=1, path=path
+            )
+        target.attrs[0].restrictions.max_occurs = 2
+        target.attrs[0].restrictions.branches = [
+            Restrictions(min_occurs=1, max_occurs=2, path=[choice]),
+            Restrictions(min_occurs=1, max_occurs=1, path=[choice, sequence]),
+        ]
+
+        self.processor.process(target)
+
+        self.assertEqual(0, target.attrs[0].restrictions.min_occurs)
+        self.assertEqual(2, target.attrs[0].restrictions.max_occurs)
+
     def test_group_fields_in_repeating_sequence(self) -> None:
         target = ClassFactory.elements(5)
         for attr, choice in zip(target.attrs, (None, 2, 2, 3, 3), strict=True):

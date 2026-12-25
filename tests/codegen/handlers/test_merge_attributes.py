@@ -118,30 +118,44 @@ class MergeAttributesTests(FactoryTestCase):
     def test_process_elements_in_same_choice_different_branches(self) -> None:
         """Test that elements in the same choice but different branches use max.
 
-        This tests the case where an element appears in multiple branches of the
-        same choice. Since only one branch is selected at runtime, they are
-        mutually exclusive and max_occurs should use max(), not sum().
+        Only one branch is selected at runtime, but the occurrences of the next
+        choice add up in every branch, e.g. (b{0,2}|(a,b)),(b|c)
         """
-        choice_id = 12345
+        choice, sequence = ("c", 1, 1, 1), ("s", 2, 1, 1)
+        attrs = [
+            AttrFactory.element(
+                name="b",
+                index=index,
+                restrictions=Restrictions(
+                    min_occurs=min_occurs,
+                    max_occurs=max_occurs,
+                    choice=path[0][1],
+                    path=path,
+                ),
+            )
+            for index, (min_occurs, max_occurs, path) in enumerate(
+                [
+                    (0, 2, [choice]),
+                    (1, 1, [choice, sequence]),
+                    (1, 1, [("c", 3, 1, 1)]),
+                ]
+            )
+        ]
 
-        attr1 = AttrFactory.element(
-            name="b",
-            index=10,
-            restrictions=Restrictions(min_occurs=0, max_occurs=1, choice=choice_id),
-        )
-        attr2 = AttrFactory.element(
-            name="b",
-            index=11,
-            restrictions=Restrictions(min_occurs=1, max_occurs=1, choice=choice_id),
-        )
-
-        target = ClassFactory.create(attrs=[attr1, attr2])
-
+        target = ClassFactory.create(attrs=attrs[:2])
         self.processor.process(target)
 
-        # Should merge into one attr with max_occurs=1 (not 2)
-        # because both are in different branches of the same choice
         self.assertEqual(1, len(target.attrs))
-        self.assertEqual("b", target.attrs[0].name)
-        self.assertEqual(0, target.attrs[0].restrictions.min_occurs)
-        self.assertEqual(1, target.attrs[0].restrictions.max_occurs)
+        restrictions = target.attrs[0].restrictions
+        self.assertEqual((0, 2), (restrictions.min_occurs, restrictions.max_occurs))
+        self.assertEqual(
+            [(0, 2, [choice]), (1, 1, [choice, sequence])],
+            [(x.min_occurs, x.max_occurs, x.path) for x in restrictions.branches],
+        )
+
+        target.attrs.append(attrs[2])
+        self.processor.process(target)
+
+        self.assertEqual(1, len(target.attrs))
+        self.assertEqual(3, restrictions.max_occurs)
+        self.assertEqual([3, 2], [x.max_occurs for x in restrictions.branches])

@@ -23,6 +23,7 @@ class RestrictionsTests(TestCase):
             explicit_timezone="+1",
             nillable=True,
             path=[("s", 0, 1, 1)],
+            branches=[Restrictions(path=[("c", 1, 1, 1)])],
             process_contents="skip",
         )
 

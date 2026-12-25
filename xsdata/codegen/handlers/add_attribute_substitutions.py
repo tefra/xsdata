@@ -1,5 +1,6 @@
 from collections import defaultdict
 
+from xsdata.codegen.handlers.calculate_attribute_paths import CHOICE, SINGLE_CHOICE
 from xsdata.codegen.mixins import ContainerInterface, RelativeHandlerInterface
 from xsdata.codegen.models import Attr, AttrType, Class
 from xsdata.codegen.utils import ClassUtils
@@ -98,11 +99,14 @@ class AddAttributeSubstitutions(RelativeHandlerInterface):
         Effectively place the attr inside a xs:choice container
         with min occurs zero.
         """
+        path = attr.restrictions.path
         attr.restrictions.min_occurs = 0
         if not attr.restrictions.choice:
             choice = id(attr)
             attr.restrictions.choice = choice
-            attr.restrictions.path.append(("c", choice, 1, 1))
+            path.append((CHOICE, choice, 1, 1))
+        elif path and path[-1][0] == SINGLE_CHOICE:
+            path[-1] = (CHOICE, *path[-1][1:])
 
     @classmethod
     def create_substitution(cls, source: Class) -> Attr:

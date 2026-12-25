@@ -241,7 +241,7 @@ class SchemaMapperTests(FactoryTestCase):
 
         _child, restrictions = next(children)
         expected = Restrictions(
-            path=[("s", complex_type.sequence.uid, 0, 3), ("c", choice.uid, 1, 1)]
+            path=[("s", complex_type.sequence.uid, 0, 3), ("sc", choice.uid, 1, 1)]
         )
         self.assertEqual(expected, restrictions)
 

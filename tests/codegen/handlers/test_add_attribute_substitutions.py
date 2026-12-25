@@ -145,3 +145,8 @@ class AddAttributeSubstitutionsTests(FactoryTestCase):
         attr.restrictions.choice = 1
         self.processor.prepare_substituted(attr)
         self.assertEqual(("c", id(attr), 1, 1), attr.restrictions.path[-1])
+
+        # The substitutions are more options for the choice
+        attr.restrictions.path[-1] = ("sc", 1, 1, 2)
+        self.processor.prepare_substituted(attr)
+        self.assertEqual(("c", 1, 1, 2), attr.restrictions.path[-1])

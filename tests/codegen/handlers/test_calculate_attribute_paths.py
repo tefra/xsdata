@@ -97,6 +97,20 @@ class CalculateAttributePathsTests(FactoryTestCase):
                         path=[("s", 1, 1, 1), ("s", 2, 1, 1)],
                     )
                 ),
+                AttrFactory.element(
+                    restrictions=Restrictions(
+                        min_occurs=1,
+                        max_occurs=1,
+                        path=[("s", 1, 1, 1), ("sc", 9, 1, 1)],
+                    )
+                ),
+                AttrFactory.element(
+                    restrictions=Restrictions(
+                        min_occurs=1,
+                        max_occurs=1,
+                        path=[("s", 1, 1, 1), ("sc", 9, 1, 1), ("c", 10, 1, 1)],
+                    )
+                ),
             ]
         )
         self.processor.process(target)
@@ -129,5 +143,8 @@ class CalculateAttributePathsTests(FactoryTestCase):
             (7, 3, 1, 2),  # the first sequence of a repeating group
             (2, None, 1, 4),
             (1, None, 1, 1),  # nothing repeats, the outermost sequence
+            (1, None, 1, 1),  # the only option of a choice stays required
+            (1, None, 0, 1),
         ]
         self.assertEqual(expected, actual)
+        self.assertEqual(9, target.attrs[-2].restrictions.choice)

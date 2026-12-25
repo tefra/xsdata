@@ -5,6 +5,7 @@ ALL = "a"
 GROUP = "g"
 SEQUENCE = "s"
 CHOICE = "c"
+SINGLE_CHOICE = "sc"
 
 
 class CalculateAttributePaths(HandlerInterface):
@@ -48,7 +49,8 @@ class CalculateAttributePaths(HandlerInterface):
             - Set the sequence/choice/group reference ids as you go along
             - Prefer the first sequence that repeats over the outermost one
             - Elements within a choice with minOccurs <= 1 are effectively
-              optional since only one branch of the choice is selected
+              optional since only one branch of the choice is selected,
+              unless it's the only branch
 
         Args:
             attr: The attr of the class to check and process
@@ -65,11 +67,13 @@ class CalculateAttributePaths(HandlerInterface):
                 if starts_repeating or not attr.restrictions.sequence:
                     attr.restrictions.sequence = index
                     repeating = starts_repeating
-            elif name == CHOICE:
+            elif name in (CHOICE, SINGLE_CHOICE):
                 if not attr.restrictions.choice:
                     attr.restrictions.choice = index
                 # Track the minimum minOccurs of any choice in the path
-                if choice_min_occurs is None or mi < choice_min_occurs:
+                if name == CHOICE and (
+                    choice_min_occurs is None or mi < choice_min_occurs
+                ):
                     choice_min_occurs = mi
             elif name == GROUP:
                 attr.restrictions.group = index

@@ -267,6 +267,27 @@ class ElementNodeTests(FactoryTestCase):
         self.assertFalse(self.node.bind_text(params, None))
         self.assertEqual({}, params)
 
+    def test_bind_text_with_empty_value(self) -> None:
+        text = {"type": "Text"}
+        child = make_dataclass("Child", [("value", int, field(metadata=text))])
+        element = {"type": "Element", "empty_value": "5"}
+        parent = make_dataclass("Parent", [("child", child, field(metadata=element))])
+        self.node.meta = self.context.build(parent)
+        var = next(self.node.meta.find_children("child"))
+
+        for text, xsi_nil, expected in (
+            (None, False, 5),
+            ("", False, 5),
+            ("6", False, 6),
+            (None, True, None),
+        ):
+            with self.subTest(text=text, xsi_nil=xsi_nil):
+                node = self.node.build_node("child", var, {}, {}, 0)
+                node.xsi_nil = xsi_nil
+                params = {}
+                self.assertTrue(node.bind_text(params, text))
+                self.assertEqual({"value": expected}, params)
+
     def test_bind_wild_text(self) -> None:
         self.node.meta = self.context.build(ExtendedType)
         var = self.node.meta.wildcards[0]

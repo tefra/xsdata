@@ -30,6 +30,7 @@ class ElementNode(XmlNode):
         derived_factory: Derived element factory
         xsi_type: The xml type substitution
         xsi_nil: Specifies whether element has the xsi:nil attribute
+        empty_value: The text value to bind if the element is empty
 
     Attributes:
         assigned: A set to store the processed sub-nodes
@@ -44,6 +45,7 @@ class ElementNode(XmlNode):
         "config",
         "context",
         "derived_factory",
+        "empty_value",
         "meta",
         "mixed",
         "ns_map",
@@ -66,6 +68,7 @@ class ElementNode(XmlNode):
         derived_factory: type | None = None,
         xsi_type: str | None = None,
         xsi_nil: bool | None = None,
+        empty_value: str | None = None,
     ):
         """Initialize the xml node."""
         self.meta = meta
@@ -78,6 +81,7 @@ class ElementNode(XmlNode):
         self.derived_factory = derived_factory
         self.xsi_type = xsi_type
         self.xsi_nil = xsi_nil
+        self.empty_value = empty_value
         self.assigned: set[int] = set()
         self.tail_processed: bool = False
         # Queue of wrapper qnames per child item qname, recorded in document
@@ -451,6 +455,9 @@ class ElementNode(XmlNode):
         if not var:
             return False
 
+        if not text and not self.xsi_nil and self.empty_value is not None:
+            text = self.empty_value
+
         if text is None and not self.xsi_nil:
             if not ParserUtils.accepts_empty_text(var):
                 return False
@@ -624,6 +631,7 @@ class ElementNode(XmlNode):
                 derived_factory,
                 xsi_type,
                 xsi_nil,
+                var.empty_value,
             )
 
         if not var.any_type and not var.is_wildcard:
@@ -701,6 +709,7 @@ class ElementNode(XmlNode):
         derived_factory: type | None,
         xsi_type: str | None = None,
         xsi_nil: bool | None = None,
+        empty_value: str | None = None,
     ) -> ElementNode | None:
         """Build the next element child node.
 
@@ -714,6 +723,7 @@ class ElementNode(XmlNode):
             derived_factory: The derived factory
             xsi_type: The xml type substitution
             xsi_nil: Specifies whether the node supports nillable content
+            empty_value: The text value to bind if the element is empty
 
         Returns:
             The next child element node instance, or None if the
@@ -739,4 +749,5 @@ class ElementNode(XmlNode):
             xsi_type=xsi_type,
             xsi_nil=xsi_nil,
             mixed=self.meta.mixed_content,
+            empty_value=empty_value,
         )

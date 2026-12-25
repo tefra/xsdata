@@ -70,6 +70,12 @@ class SanitizeAttributesDefaultValue(RelativeHandlerInterface):
         if self.is_valid_native_value(target, attr):
             return
 
+        if attr.is_element and self.has_complex_type(target, attr):
+            attr.empty_value = attr.default
+            attr.default = None
+            attr.fixed = False
+            return
+
         logger.warning(
             "Failed to match %s.%s default value `%s` to one of %s",
             target.name,
@@ -99,6 +105,12 @@ class SanitizeAttributesDefaultValue(RelativeHandlerInterface):
                 return True
 
         return False
+
+    def has_complex_type(self, target: Class, attr: Attr) -> bool:
+        """Return whether any of the attr types is a complex type."""
+        return any(
+            self.find_inner_type(target, tp).is_complex_type for tp in attr.user_types
+        )
 
     def find_inner_type(self, target: Class, attr_type: AttrType) -> Class:
         """Find the inner class for the given attr type.

@@ -934,7 +934,8 @@ class EventGenerator:
             func = self.convert_any_type
         else:
             check_subclass = self.context.class_type.is_model(value)
-            choice = var.find_value_choice(value, check_subclass)
+            choice = None if check_subclass else var.find_type_choice(value)
+            choice = choice or var.find_value_choice(value, check_subclass)
             func = self.convert_value
 
             if choice and choice.tokens and not value:

@@ -1022,6 +1022,13 @@ class EventGeneratorTests(TestCase):
         result = self.generator.convert_value([[]], var, "xsdata")
         self.assertEqual(expected, list(result))
 
+        var.elements["c"] = XmlVarFactory.create(
+            xml_type=XmlType.ELEMENT, name="c", types=(str,)
+        )
+        expected = [("start", "c"), ("data", "1"), ("end", "c")]
+        result = self.generator.convert_value(["1"], var, "xsdata")
+        self.assertEqual(expected, list(result))
+
         var.list_element = False
         expected = [("start", "b"), ("data", ["1", "2"]), ("end", "b")]
         result = self.generator.convert_value([1, 2], var, "xsdata")

@@ -103,6 +103,23 @@ class XmlValTests(TestCase):
         der = make_dataclass("Der", fields=[], bases=(TypeA,))
         self.assertEqual(var.elements["a"], var.find_value_choice(der(1), True))
 
+    def test_find_type_choice(self) -> None:
+        count = XmlVarFactory.create(name="count", types=(int,))
+        name = XmlVarFactory.create(name="name", types=(str,))
+        names = XmlVarFactory.create(name="names", types=(str,), tokens_factory=list)
+        var = XmlVarFactory.create(
+            xml_type=XmlType.ELEMENTS,
+            name="compound",
+            elements={"count": count, "name": name, "names": names},
+        )
+
+        self.assertEqual(name, var.find_type_choice("1"))
+        self.assertEqual(count, var.find_type_choice(1))
+        self.assertEqual(names, var.find_type_choice(["1"]))
+        self.assertIsNone(var.find_type_choice([1]))
+        self.assertIsNone(var.find_type_choice([]))
+        self.assertIsNone(var.find_type_choice(1.5))
+
     def test_find_value_choice_with_empty_tokens(self) -> None:
         name = XmlVarFactory.create(name="name", types=(str,), nillable=True)
         first = XmlVarFactory.create(name="first", tokens_factory=list)

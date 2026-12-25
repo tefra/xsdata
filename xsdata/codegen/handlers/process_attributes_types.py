@@ -33,6 +33,7 @@ class ProcessAttributeTypes(RelativeHandlerInterface):
         Args:
             target: The target class instance
         """
+        self.add_default_text(target)
         for attr in target.attrs.copy():
             self.process_types(target, attr)
             self.cascade_properties(target, attr)
@@ -51,6 +52,22 @@ class ProcessAttributeTypes(RelativeHandlerInterface):
             self.process_type(target, attr, attr_type)
 
         attr.types = ClassUtils.filter_types(attr.types)
+
+    def add_default_text(self, target: Class) -> None:
+        """Override the inherited text attr, if the class has a default value.
+
+        Args:
+            target: The target class instance
+        """
+        if target.default is None or any(x.xml_type is None for x in target.attrs):
+            return
+
+        for attr in self.base_attrs(target):
+            if attr.xml_type is None:
+                clone = attr.clone()
+                clone.default = None
+                target.attrs.insert(0, clone)
+                return
 
     @classmethod
     def cascade_properties(cls, target: Class, attr: Attr):

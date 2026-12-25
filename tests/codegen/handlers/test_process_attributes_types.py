@@ -10,6 +10,7 @@ from xsdata.utils.testing import (
     AttrFactory,
     AttrTypeFactory,
     ClassFactory,
+    ExtensionFactory,
     FactoryTestCase,
 )
 
@@ -60,6 +61,48 @@ class ProcessAttributeTypesTests(FactoryTestCase):
         self.processor.container.config.output.ignore_patterns = True
         self.processor.process_types(target, attr)
         self.assertEqual(DataType.DECIMAL, attr.types[0].datatype)
+
+    def test_process_with_default_and_inherited_text(self) -> None:
+        base = ClassFactory.create(
+            attrs=[
+                AttrFactory.attribute(),
+                AttrFactory.native(DataType.INT, tag=Tag.EXTENSION, default="1"),
+            ]
+        )
+        target = ClassFactory.create(
+            default="2",
+            fixed=True,
+            attrs=[AttrFactory.attribute()],
+            extensions=[ExtensionFactory.reference(base.qname)],
+        )
+        self.processor.container.extend([base, target])
+
+        self.processor.process(target)
+
+        self.assertEqual(2, len(target.attrs))
+        self.assertEqual(base.attrs[1].name, target.attrs[0].name)
+        self.assertEqual("2", target.attrs[0].default)
+        self.assertTrue(target.attrs[0].fixed)
+        self.assertEqual("1", base.attrs[1].default)
+
+    def test_add_default_text_ignores_classes(self) -> None:
+        text = ClassFactory.create(attrs=[AttrFactory.extension()])
+        element = ClassFactory.create(attrs=[AttrFactory.element()])
+        self.processor.container.extend([text, element])
+
+        for reason, base, default, attrs in (
+            ("no default", text, None, []),
+            ("own text", text, "2", [AttrFactory.extension()]),
+            ("no inherited text", element, "2", []),
+        ):
+            with self.subTest(reason=reason):
+                target = ClassFactory.create(
+                    default=default,
+                    attrs=attrs.copy(),
+                    extensions=[ExtensionFactory.reference(base.qname)],
+                )
+                self.processor.add_default_text(target)
+                self.assertEqual(attrs, target.attrs)
 
     def test_cascade_properties(self) -> None:
         target = ClassFactory.create(default="2", fixed=True, nillable=True)

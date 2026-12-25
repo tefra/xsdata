@@ -110,6 +110,19 @@ class SanitizeAttributesDefaultValueTests(FactoryTestCase):
         self.assertIsNone(attr.default)
         self.assertIsNone(attr.empty_value)
 
+    def test_process_attribute_with_complex_type(self) -> None:
+        source = ClassFactory.create(tag=Tag.COMPLEX_TYPE)
+        self.processor.container.add(source)
+        tp = AttrTypeFactory.create(source.qname, reference=source.ref)
+        attr = AttrFactory.element(types=[tp], default="abc", fixed=True)
+
+        self.processor.process_attribute(ClassFactory.create(), attr)
+
+        self.assertIsNone(attr.default)
+        self.assertFalse(attr.fixed)
+        self.assertEqual("abc", attr.empty_value)
+        self.assertEqual(source.qname, attr.types[0].qname)
+
     def test_should_reset_required(self) -> None:
         attr = AttrFactory.create()
         self.assertFalse(self.processor.should_reset_required(attr))

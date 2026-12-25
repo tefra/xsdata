@@ -271,6 +271,7 @@ class CreateCompoundFields(RelativeHandlerInterface):
             name=attr.name,
             local_name=attr.local_name,
             namespace=attr.namespace,
+            default=attr.default,
             types=[x.clone() for x in attr.types],
             tag=attr.tag,
             help=attr.help,

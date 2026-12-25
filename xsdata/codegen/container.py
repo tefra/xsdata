@@ -201,13 +201,16 @@ class ClassContainer(ContainerInterface):
     def process_classes(self, step: int) -> None:
         """Run the given step processors for all classes.
 
+        The processors may add new classes to the container.
+
         Args:
             step: The step reference number
         """
         self.step = step
-        for obj in self:
-            if obj.status < step:
-                self.process_class(obj, step)
+        while pending := [obj for obj in self if obj.status < step]:
+            for obj in pending:
+                if obj.status < step:
+                    self.process_class(obj, step)
 
     def process_class(self, target: Class, step: int) -> None:
         """Run the step processors for the given class.

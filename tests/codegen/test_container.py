@@ -148,6 +148,19 @@ class ClassContainerTests(FactoryTestCase):
         for obj in self.container:
             self.assertEqual(Status.FLATTENED, obj.status)
 
+    def test_process_classes_added_by_processors(self) -> None:
+        added = ClassFactory.create()
+        processor = mock.Mock()
+        processor.process.side_effect = lambda target: (
+            None if target is added else self.container.add(added)
+        )
+        self.container.processors = {Steps.FINALIZE: [processor]}
+        self.container.add(ClassFactory.create())
+        self.container.process_classes(Steps.FINALIZE)
+
+        self.assertEqual(2, processor.process.call_count)
+        self.assertEqual(Status.FINALIZED, added.status)
+
     def test_filter_classes(self) -> None:
         complex_type = ClassFactory.elements(1)
         enum_1 = ClassFactory.enumeration(2)

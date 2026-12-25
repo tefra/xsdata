@@ -258,7 +258,7 @@ class CreateCompoundFieldsTests(FactoryTestCase):
         self.assertEqual(attr.name, actual.name)
         self.assertEqual(attr.local_name, actual.local_name)
         self.assertEqual(attr.namespace, actual.namespace)
-        self.assertIsNone(actual.default)
+        self.assertEqual(attr.default, actual.default)
         self.assertEqual(attr.tag, actual.tag)
         self.assertEqual(attr.types, actual.types)
         self.assertEqual(expected_res, actual.restrictions)

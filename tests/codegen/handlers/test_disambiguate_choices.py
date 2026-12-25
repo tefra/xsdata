@@ -55,7 +55,9 @@ class DisambiguateChoicesTest(FactoryTestCase):
         compound.types.clear()
         target = ClassFactory.create()
         target.attrs.append(compound)
-        compound.choices.append(AttrFactory.native(DataType.STRING, name="a"))
+        compound.choices.append(
+            AttrFactory.native(DataType.STRING, name="a", default="abc")
+        )
         compound.choices.append(
             AttrFactory.native(DataType.STRING, name="b", namespace="xs")
         )
@@ -70,6 +72,11 @@ class DisambiguateChoicesTest(FactoryTestCase):
         self.assertEqual(2, len(target.inner))
         self.assertEqual("a", target.inner[0].qname)
         self.assertEqual("{xs}b", target.inner[1].qname)
+
+        # The default value moves to the intermediate class
+        self.assertIsNone(compound.choices[0].default)
+        self.assertEqual("abc", target.inner[0].attrs[0].default)
+        self.assertIsNone(target.inner[1].attrs[0].default)
 
         self.assertEqual([], [x.qname for x in compound.types])
 

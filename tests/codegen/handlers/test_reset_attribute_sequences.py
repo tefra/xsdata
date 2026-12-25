@@ -41,13 +41,20 @@ class ResetAttributeSequencesTests(FactoryTestCase):
                         sequence=4, path=[("g", 3, 1, 2), ("s", 4, 1, 1)]
                     ),
                 ),
+                # Only one repeatable
+                AttrFactory.element(
+                    restrictions=Restrictions(sequence=5, path=[("s", 5, 1, 1)]),
+                ),
+                AttrFactory.element(
+                    restrictions=Restrictions(sequence=5, path=[("s", 5, 1, 2)]),
+                ),
             ]
         )
 
         self.processor.process(target)
 
         actual = [x.restrictions.sequence for x in target.attrs]
-        expected = [None, None, None, None, None, 3, 3, 4, 4]
+        expected = [None, None, None, None, None, 3, 3, 4, 4, None, None]
         self.assertEqual(expected, actual)
 
     def test_is_repeatable_sequence(self) -> None:

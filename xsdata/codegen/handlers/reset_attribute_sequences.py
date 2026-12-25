@@ -23,12 +23,15 @@ class ResetAttributeSequences(HandlerInterface):
             if not sequence:
                 continue
 
-            if len(attrs) == 1:
-                attrs[0].restrictions.sequence = None
-            else:
-                for attr in attrs:
-                    if not self.is_repeatable_sequence(attr):
-                        attr.restrictions.sequence = None
+            repeatable = []
+            for attr in attrs:
+                if self.is_repeatable_sequence(attr):
+                    repeatable.append(attr)
+                else:
+                    attr.restrictions.sequence = None
+
+            if len(repeatable) == 1:
+                repeatable[0].restrictions.sequence = None
 
     @classmethod
     def is_repeatable_sequence(cls, attr: Attr) -> bool:

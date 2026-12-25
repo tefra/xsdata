@@ -78,9 +78,10 @@ class ClassUtils:
             The bool result.
         """
         for attr in target.attrs:
-            for attr_type in attr.types:
-                if attr_type.forward and attr_type.qname == inner.qname:
-                    return False
+            for source in (attr, *attr.choices):
+                for attr_type in source.types:
+                    if attr_type.forward and attr_type.qname == inner.qname:
+                        return False
 
         return True
 

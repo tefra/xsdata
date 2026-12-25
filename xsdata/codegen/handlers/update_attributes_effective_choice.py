@@ -1,7 +1,7 @@
 import itertools
 from collections import defaultdict
 
-from xsdata.codegen.handlers.calculate_attribute_paths import CHOICE
+from xsdata.codegen.handlers.calculate_attribute_paths import CHOICE, SEQUENCE
 from xsdata.codegen.mixins import HandlerInterface
 from xsdata.codegen.models import Attr, Class, get_restriction_choice
 from xsdata.utils import collections
@@ -61,12 +61,36 @@ class UpdateAttributesEffectiveChoice(HandlerInterface):
                     assert attr.restrictions.max_occurs is not None
                     assert attr.restrictions.sequence is not None
 
-                    attr.restrictions.choice = None
+                    if not cls.is_choice_below_sequence(attr):
+                        attr.restrictions.choice = None
+
                     cls.reset_effective_choice(
                         attr.restrictions.path,
                         attr.restrictions.sequence,
                         attr.restrictions.max_occurs,
                     )
+
+    @classmethod
+    def is_choice_below_sequence(cls, attr: Attr) -> bool:
+        """Return whether the attr is one of the options of its sequence.
+
+        The repeated content isn't symmetrical, if every repetition
+        is a choice e.g. (a|b),(a|b)
+
+        Args:
+            attr: The attr instance
+
+        Returns:
+            The bool result.
+        """
+        result = False
+        for name, index, _, _ in attr.restrictions.path:
+            if name == CHOICE:
+                result = True
+            elif name == SEQUENCE and index == attr.restrictions.sequence:
+                result = False
+
+        return result
 
     @classmethod
     def reset_effective_choice(
@@ -147,24 +171,15 @@ class UpdateAttributesEffectiveChoice(HandlerInterface):
         result = []
         for indices in counters.values():
             if len(indices) > 1:
-                # Check if all occurrences have the same choice ID
-                # If they have different choice IDs (and both are not None),
-                # they're in different choice blocks and shouldn't be merged
                 choice_ids = {target.attrs[i].restrictions.choice for i in indices}
-
-                if None in choice_ids:
-                    # At least one element is outside a choice, so they can co-exist
-                    # (e.g., one in outer sequence, one in inner choice branch)
-                    result.append(list(range(indices[0], indices[-1] + 1)))
-                elif len(choice_ids) == 1 and not any(
+                if None in choice_ids or not any(
                     cls.is_exclusive(target.attrs[a], target.attrs[b])
                     for a, b in itertools.combinations(indices, 2)
                 ):
-                    # All elements can occur together in the same choice
-                    # This is a repeating pattern, group them
+                    # Either one of them is outside a choice or they can all
+                    # occur together, this is a repeating pattern, group them
                     result.append(list(range(indices[0], indices[-1] + 1)))
-                # else: different choices or different branches of the same
-                # choice = mutually exclusive, don't group
+                # else: different branches of the same choice, don't group
 
         return result
 

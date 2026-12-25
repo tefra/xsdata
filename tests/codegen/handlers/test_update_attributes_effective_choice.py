@@ -131,7 +131,10 @@ class UpdateAttributesEffectiveChoiceTests(FactoryTestCase):
         self.assertEqual([("g", 0, 1, 1), ("g", 1, 1, 1)], paths)
 
     def test_process_elements_in_different_choice_blocks(self) -> None:
-        """Test that elements in different choice blocks are not merged."""
+        """Test that elements in different choice blocks are merged.
+
+        Different choice blocks are never alternatives of each other.
+        """
         choice1_id = 12345
         choice2_id = 67890
 
@@ -170,11 +173,12 @@ class UpdateAttributesEffectiveChoiceTests(FactoryTestCase):
 
         self.processor.process(target)
 
-        # Should not merge configOption elements since they're in different choice blocks
-        self.assertEqual(4, len(target.attrs))
         self.assertEqual(
-            ["configOption", "optionA", "configOption", "optionB"],
-            [x.name for x in target.attrs],
+            [("configOption", -1, 2), ("optionA", -1, 1), ("optionB", choice2_id, 1)],
+            [
+                (x.name, x.restrictions.choice, x.restrictions.max_occurs)
+                for x in target.attrs
+            ],
         )
 
     def test_process_elements_in_same_choice_different_branches(self) -> None:
@@ -382,35 +386,34 @@ class UpdateAttributesEffectiveChoiceTests(FactoryTestCase):
                 <xs:group ref="expr"/>
             </xs:sequence>
         Both refs share the group's choice, and an element can occur once
-        through each ref.
+        through each ref, in any order.
         """
         target = ClassFactory.create(
             attrs=[
                 AttrFactory.element(
-                    name="a",
+                    name=name,
                     restrictions=Restrictions(
-                        min_occurs=1,
+                        min_occurs=0,
                         max_occurs=1,
+                        sequence=1,
                         choice=3,
-                        path=[("s", 1, 1, 1), ("g", 2, 1, 1), ("c", 3, 1, 1)],
+                        path=[("s", 1, 1, 1), ("g", ref, 1, 1), ("c", 3, 1, 1)],
                     ),
-                ),
-                AttrFactory.element(
-                    name="a",
-                    restrictions=Restrictions(
-                        min_occurs=1,
-                        max_occurs=1,
-                        choice=3,
-                        path=[("s", 1, 1, 1), ("g", 4, 1, 1), ("c", 3, 1, 1)],
-                    ),
-                ),
+                )
+                for ref in (2, 4)
+                for name in ("a", "b")
             ]
         )
 
         self.processor.process(target)
 
-        self.assertEqual(["a"], [x.name for x in target.attrs])
-        self.assertEqual(2, target.attrs[0].restrictions.max_occurs)
+        self.assertEqual(
+            [("a", -1, 2), ("b", -1, 2)],
+            [
+                (x.name, x.restrictions.choice, x.restrictions.max_occurs)
+                for x in target.attrs
+            ],
+        )
 
     def test_is_exclusive(self) -> None:
         def attr(*path: tuple[str, int, int, int]) -> Attr:
@@ -433,3 +436,14 @@ class UpdateAttributesEffectiveChoiceTests(FactoryTestCase):
             self.processor.is_exclusive(attr(seq, first, choice), attr(seq, choice))
         )
         self.assertFalse(self.processor.is_exclusive(attr(first), attr(second)))
+
+    def test_is_choice_below_sequence(self) -> None:
+        attr = AttrFactory.element(
+            restrictions=Restrictions(
+                sequence=1, path=[("s", 1, 1, 1), ("g", 2, 1, 1), ("c", 3, 1, 1)]
+            )
+        )
+        self.assertTrue(self.processor.is_choice_below_sequence(attr))
+
+        attr.restrictions.path = [("c", 3, 1, 1), ("s", 1, 1, 1)]
+        self.assertFalse(self.processor.is_choice_below_sequence(attr))

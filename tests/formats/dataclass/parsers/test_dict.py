@@ -1,7 +1,7 @@
 import json
 from dataclasses import asdict, dataclass, field, make_dataclass
 from decimal import Decimal
-from enum import Enum
+from enum import Enum, StrEnum
 from xml.etree.ElementTree import QName
 
 from tests import fixtures_dir
@@ -416,10 +416,14 @@ class DictDecoderTests(FactoryTestCase):
 
         @dataclass
         class Label(Shape):
-            size: str = field(metadata={"type": "Element"})
+            size: int | str = field(metadata={"type": "Element"})
 
         @dataclass
         class Title(Label): ...
+
+        @dataclass
+        class Caption(Shape):
+            size: int | str = field(metadata={"type": "Element"})
 
         @dataclass
         class Drawing:
@@ -435,10 +439,44 @@ class DictDecoderTests(FactoryTestCase):
         decoder = RecordingDecoder()
         actual = decoder.decode({"shape": {"size": 1}}, Drawing)
         self.assertIs(Shape, type(actual.shape))
-        self.assertEqual([Drawing, Shape, Label], classes)
+        self.assertEqual([Drawing, Shape], classes)
+
+        classes.clear()
 
         actual = decoder.decode({"shape": {"size": "a"}}, Drawing)
-        self.assertIs(Label, type(actual.shape))
+        self.assertIs(Caption, type(actual.shape))
+        self.assertEqual([Drawing, Shape, Caption, Label, Circle], classes)
+
+    def test_best_score(self) -> None:
+        class Size(StrEnum):
+            BIG = "big"
+
+        element = {"type": "Element"}
+        clazz = make_dataclass(
+            "Sample",
+            [
+                ("text", str, field(metadata=element)),
+                ("tokens", list[str], field(metadata={**element, "tokens": True})),
+                ("size", Size, field(default=Size.BIG, metadata=element)),
+                ("number", int, field(default=1, metadata=element)),
+                ("name", str | None, field(default=None, metadata=element)),
+            ],
+        )
+        meta = self.decoder.context.build(clazz)
+
+        self.assertEqual(0, self.decoder.best_score(meta, {}))
+        for key, value, expected in (
+            ("text", "a", 1),
+            ("text", 1, 1.5),
+            ("size", "big", 1),
+            ("size", None, 1),
+            ("number", "1", 1.5),
+            ("number", None, 1.5),
+            ("name", None, 0),
+            ("tokens", "a b", 1.5),
+        ):
+            with self.subTest(key=key, value=value):
+                self.assertEqual(expected, self.decoder.best_score(meta, {key: value}))
 
     def test_bind_dataclass_subclasses_remembers_the_nested_classes(self) -> None:
         @dataclass

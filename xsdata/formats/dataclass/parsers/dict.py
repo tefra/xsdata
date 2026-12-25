@@ -269,6 +269,10 @@ class DictDecoder:
                 if owners in bound:
                     continue
 
+                missing = -len(meta.get_field_names() - keys)
+                if winner and (self.best_score(meta, data), missing) <= max_score:
+                    continue
+
                 candidate: Any = None
                 with suppress(Exception):
                     candidate = self.bind_dataclass(data, clazz)
@@ -282,7 +286,7 @@ class DictDecoder:
                 names = {var.name for key in keys for var in meta.find_vars(key)}
                 score = (
                     self.context.class_type.score_object(candidate, names),
-                    -len(meta.get_field_names() - keys),
+                    missing,
                 )
                 if score > max_score:
                     max_score = score
@@ -290,6 +294,36 @@ class DictDecoder:
                     winner = clazz
 
         return obj, winner
+
+    @classmethod
+    def best_score(cls, meta: XmlMeta, data: dict) -> float:
+        """Return the best score the class can get, without binding the data.
+
+        The weights have to match the class type `score_object`.
+
+        Args:
+            meta: The xml meta instance of the class
+            data: The loaded data
+
+        Returns:
+            The upper limit of the score.
+        """
+        score = 0.0
+        for key, value in data.items():
+            for var in meta.find_vars(key):
+                if var.is_elements or var.tokens:
+                    score += 1.5
+                elif value is None:
+                    if var.default is not None:
+                        score += 1.0 if isinstance(var.default, str) else 1.5
+                elif isinstance(value, str) and all(
+                    issubclass(tp, str) for tp in var.types
+                ):
+                    score += 1.0
+                else:
+                    score += 1.5
+
+        return score
 
     def bind_value(
         self,

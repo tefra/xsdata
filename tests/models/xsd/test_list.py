@@ -1,6 +1,6 @@
 from unittest import TestCase
 
-from xsdata.models.xsd import List
+from xsdata.models.xsd import List, SimpleType, Union
 
 
 class ListTests(TestCase):
@@ -15,6 +15,9 @@ class ListTests(TestCase):
     def test_real_type(self) -> None:
         obj = List()
         self.assertEqual([], list(obj.attr_types))
+
+        obj.simple_type = SimpleType(union=Union(member_types="foo bar"))
+        self.assertEqual(["foo", "bar"], list(obj.attr_types))
 
         obj.item_type = "foo"
         self.assertEqual(["foo"], list(obj.attr_types))

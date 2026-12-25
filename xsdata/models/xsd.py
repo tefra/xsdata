@@ -196,7 +196,7 @@ class SimpleType(AnnotationBase):
         elif self.list:
             yield from self.list.attr_types
         elif self.union:
-            yield from self.union.bases
+            yield from self.union.attr_types
 
     def get_restrictions(self) -> dict[str, Anything]:
         """Return the restrictions dictionary of this element."""
@@ -229,6 +229,8 @@ class List(AnnotationBase):
         """Return the attr types for this element."""
         if self.item_type:
             yield self.item_type
+        elif self.simple_type:
+            yield from self.simple_type.attr_types
 
     def get_restrictions(self) -> dict[str, Anything]:
         """Return the restrictions dictionary of this element."""

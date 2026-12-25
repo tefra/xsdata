@@ -18,6 +18,9 @@ class SimpleTypeTests(TestCase):
         obj.union = Union(member_types="thug")
         self.assertEqual(["thug"], list(obj.attr_types))
 
+        obj.union.simple_types.append(SimpleType(union=Union(member_types="life")))
+        self.assertEqual(["life", "thug"], list(obj.attr_types))
+
         obj.list = List(item_type="foo")
         self.assertEqual(["foo"], list(obj.attr_types))
 

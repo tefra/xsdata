@@ -46,6 +46,7 @@ class CalculateAttributePaths(HandlerInterface):
             - Every attr starts with a min/max occurs equal to one.
             - For every parent container multiply the min/max occurs
             - Set the sequence/choice/group reference ids as you go along
+            - Prefer the first sequence that repeats over the outermost one
             - Elements within a choice with minOccurs <= 1 are effectively
               optional since only one branch of the choice is selected
 
@@ -55,12 +56,15 @@ class CalculateAttributePaths(HandlerInterface):
         min_occurs = 1
         max_occurs = 1
         choice_min_occurs = None
+        repeating = False
         for path in attr.restrictions.path:
             name, index, mi, ma = path
 
             if name == SEQUENCE:
-                if not attr.restrictions.sequence:
+                starts_repeating = not repeating and max_occurs * ma > 1
+                if starts_repeating or not attr.restrictions.sequence:
                     attr.restrictions.sequence = index
+                    repeating = starts_repeating
             elif name == CHOICE:
                 if not attr.restrictions.choice:
                     attr.restrictions.choice = index

@@ -163,12 +163,80 @@ class CreateCompoundFieldsTests(FactoryTestCase):
         target = ClassFactory.elements(5)
         for attr, choice in zip(target.attrs, (None, 2, 2, 3, 3), strict=True):
             attr.restrictions = Restrictions(
-                min_occurs=1, max_occurs=2, sequence=1, choice=choice
+                min_occurs=1,
+                max_occurs=2,
+                sequence=1,
+                choice=choice,
+                path=[("s", 1, 1, 2), *([("c", choice, 1, 1)] if choice else [])],
             )
 
         self.processor.process(target)
 
         self.assertEqual([1, 1, 1], [x.restrictions.sequence for x in target.attrs])
+
+    def test_group_sequences_with_repeated_elements(self) -> None:
+        """Test a repetition with many values per field, (a{2},b){1,3}."""
+        target = ClassFactory.elements(3)
+        for attr, max_occurs in zip(target.attrs, (6, 3, 1), strict=True):
+            attr.restrictions = Restrictions(min_occurs=1, max_occurs=max_occurs)
+        for attr in target.attrs[:2]:
+            attr.restrictions.sequence = 1
+            attr.restrictions.path = [("s", 1, 1, 3)]
+
+        last = target.attrs[2]
+        self.processor.process(target)
+
+        self.assertEqual(2, len(target.attrs))
+        self.assertEqual(2, len(target.attrs[0].choices))
+        self.assertEqual(
+            Restrictions(min_occurs=2, max_occurs=9), target.attrs[0].restrictions
+        )
+        self.assertIs(last, target.attrs[1])
+
+    def test_group_sequences_with_choice(self) -> None:
+        """Test a choice with many values per repetition, (a,(b|(c,b))){1,2}."""
+        sequence, choice, branch = ("s", 1, 1, 2), ("c", 2, 1, 1), ("s", 3, 1, 1)
+        target = ClassFactory.elements(3)
+        for attr, path in zip(
+            target.attrs,
+            ([sequence], [sequence, choice], [sequence, choice, branch]),
+            strict=True,
+        ):
+            attr.restrictions = Restrictions(
+                min_occurs=1, max_occurs=2, sequence=1, path=path
+            )
+        for attr in target.attrs[1:]:
+            attr.restrictions.choice = 2
+
+        without_branches = target.clone()
+        target.attrs[1].restrictions.branches = [
+            Restrictions(min_occurs=1, max_occurs=2, path=path)
+            for path in ([sequence, choice], [sequence, choice, branch])
+        ]
+
+        self.processor.process(target)
+        self.assertEqual(1, len(target.attrs))
+        self.assertEqual(6, target.attrs[0].restrictions.max_occurs)
+
+        self.processor.process(without_branches)
+        self.assertEqual(2, len(without_branches.attrs))
+
+    def test_group_sequences_ignores_wider_choices(self) -> None:
+        """Test a sequence inside a choice, c|(a{2},b){1,2}."""
+        choice, sequence = ("c", 1, 1, 1), ("s", 2, 1, 2)
+        target = ClassFactory.elements(3)
+        for attr, max_occurs in zip(target.attrs, (4, 2, 1), strict=True):
+            attr.restrictions = Restrictions(
+                min_occurs=1, max_occurs=max_occurs, choice=1, path=[choice]
+            )
+        for attr in target.attrs[:2]:
+            attr.restrictions.sequence = 2
+            attr.restrictions.path = [choice, sequence]
+
+        self.processor.process(target)
+
+        self.assertEqual(1, len(target.attrs))
+        self.assertEqual(3, len(target.attrs[0].choices))
 
     def test_group_fields_resets_sequence(self) -> None:
         # The choice is the only content of the sequence or an effective choice

@@ -68,6 +68,11 @@ class ClassUtilsTests(FactoryTestCase):
 
         self.assertFalse(ClassUtils.is_orphan_inner(target, inner))
 
+        compound = AttrFactory.any()
+        compound.choices.append(target.attrs[0])
+        target.attrs = [compound]
+        self.assertFalse(ClassUtils.is_orphan_inner(target, inner))
+
     @mock.patch.object(ClassUtils, "copy_inner_classes")
     @mock.patch.object(ClassUtils, "clone_attribute")
     def test_copy_attributes(

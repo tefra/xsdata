@@ -1,7 +1,13 @@
 from collections import Counter
 
 from xsdata.codegen.mixins import ContainerInterface, RelativeHandlerInterface
-from xsdata.codegen.models import Attr, Class, Restrictions, get_restriction_choice
+from xsdata.codegen.models import (
+    Attr,
+    Class,
+    Restrictions,
+    get_restriction_choice,
+    get_restriction_sequence,
+)
 from xsdata.codegen.utils import ClassUtils
 from xsdata.formats.dataclass.models.elements import XmlType
 from xsdata.models.enums import Tag
@@ -41,6 +47,9 @@ class CreateCompoundFields(RelativeHandlerInterface):
         Args:
             target: The target class instance
         """
+        if self.config.enabled:
+            self.group_sequences(target)
+
         groups = group_by(target.attrs, get_restriction_choice)
         for choice, attrs in groups.items():
             if choice and len(attrs) > 1:
@@ -48,6 +57,55 @@ class CreateCompoundFields(RelativeHandlerInterface):
                     self.group_fields(target, attrs)
                 else:
                     self.calculate_choice_min_occurs(attrs)
+
+    def group_sequences(self, target: Class) -> None:
+        """Group the attrs of the repeating sequences with complex repetitions.
+
+        Args:
+            target: The target class instance
+        """
+        choices = group_by(target.attrs, get_restriction_choice)
+        sequences = group_by(target.attrs, get_restriction_sequence)
+        for sequence, attrs in sequences.items():
+            if sequence and len(attrs) > 1 and self.is_complex_sequence(attrs, choices):
+                for attr in attrs:
+                    attr.restrictions.choice = -sequence
+
+                self.group_fields(target, attrs)
+
+    def is_complex_sequence(self, attrs: list[Attr], choices: dict) -> bool:
+        """Return whether a repetition can have more than one value per field.
+
+        The fields are rendered in parallel, one value per repetition,
+        e.g. (a{2},b){1,3} or (a,(b|(c,b))){1,3} would lose their order.
+
+        Args:
+            attrs: The attrs that belong in the same repeating sequence
+            choices: All the class attrs grouped by their choice
+
+        Returns:
+            The bool result.
+        """
+        repetitions = 1
+        for _name, index, _mi, ma in attrs[0].restrictions.path:
+            repetitions *= ma
+            if index == attrs[0].restrictions.sequence:
+                break
+
+        result = False
+        for choice, group in group_by(attrs, get_restriction_choice).items():
+            if choice and len(group) < len(choices[choice]):
+                # The choice includes more than the sequence
+                return False
+
+            if choice and len(group) > 1:
+                _, max_occurs = self.calculate_occurs(group)
+            else:
+                max_occurs = max(x.restrictions.max_occurs or 1 for x in group)
+
+            result = result or max_occurs > repetitions
+
+        return result
 
     @classmethod
     def calculate_choice_min_occurs(cls, attrs: list[Attr]):
@@ -123,7 +181,6 @@ class CreateCompoundFields(RelativeHandlerInterface):
         names = []
         substitutions = []
         choices = []
-        counters: dict = {"min": [], "max": []}
 
         for attr in attrs:
             ClassUtils.remove_attribute(target, attr)
@@ -131,9 +188,8 @@ class CreateCompoundFields(RelativeHandlerInterface):
             substitutions.append(attr.substitution)
 
             choices.append(self.build_attr_choice(attr))
-            self.update_counters(attr, counters)
 
-        min_occurs, max_occurs = self.sum_counters(counters)
+        min_occurs, max_occurs = self.calculate_occurs(attrs)
         name = self.choose_name(target, names, list(filter(None, substitutions)))
 
         sequence = self.find_shared_sequence(target, attrs) if choice > 0 else None
@@ -144,8 +200,8 @@ class CreateCompoundFields(RelativeHandlerInterface):
             types=[],
             tag=Tag.CHOICE,
             restrictions=Restrictions(
-                min_occurs=sum(min_occurs),
-                max_occurs=max(max_occurs) if choice > 0 else sum(max_occurs),
+                min_occurs=min_occurs,
+                max_occurs=max_occurs,
                 sequence=sequence,
             ),
             choices=choices,
@@ -168,6 +224,25 @@ class CreateCompoundFields(RelativeHandlerInterface):
         siblings = {attr.restrictions.sequence for attr in target.attrs}
         shared = sequences & siblings
         return shared.pop() if len(sequences) == len(shared) == 1 else None
+
+    def calculate_occurs(self, attrs: list[Attr]) -> tuple[int, int]:
+        """Calculate the min/max occurrences for the compound attr.
+
+        Args:
+            attrs: A list of attrs that belong to the same choice
+
+        Returns:
+            The min and max occurrences.
+        """
+        counters: dict = {"min": [], "max": []}
+        for attr in attrs:
+            self.update_counters(attr, counters)
+
+        choice = attrs[0].restrictions.choice
+        assert choice is not None
+
+        min_occurs, max_occurs = self.sum_counters(counters)
+        return sum(min_occurs), max(max_occurs) if choice > 0 else sum(max_occurs)
 
     def sum_counters(self, counters: dict) -> tuple[list[int], list[int]]:
         """Sum the min/max occurrences for the compound attr.

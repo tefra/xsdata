@@ -124,6 +124,9 @@ class UpdateAttributesEffectiveChoice(HandlerInterface):
             The final list of target class attrs
         """
         attrs = []
+        choices = [
+            {target.attrs[i].restrictions.choice for i in indices} for indices in groups
+        ]
 
         for index, attr in enumerate(target.attrs):
             group = collections.find_connected_component(groups, index)
@@ -134,7 +137,10 @@ class UpdateAttributesEffectiveChoice(HandlerInterface):
 
             pos = collections.find(attrs, attr)
             if pos == -1:
-                attr.restrictions.choice = (group * -1) - 1
+                # Attrs of a single choice stay next to the rest of its options
+                if None in choices[group] or len(choices[group]) > 1:
+                    attr.restrictions.choice = (group * -1) - 1
+
                 attrs.append(attr)
             else:
                 existing = attrs[pos]

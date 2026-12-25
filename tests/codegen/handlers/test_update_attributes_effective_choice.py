@@ -181,6 +181,35 @@ class UpdateAttributesEffectiveChoiceTests(FactoryTestCase):
             ],
         )
 
+    def test_process_repeated_choices_in_a_sequence(self) -> None:
+        """Test that (a|b),(a|b) is still a choice after the merge."""
+        target = ClassFactory.create(
+            attrs=[
+                AttrFactory.element(
+                    name=name,
+                    restrictions=Restrictions(
+                        min_occurs=0,
+                        max_occurs=1,
+                        choice=choice,
+                        sequence=1,
+                        path=[("s", 1, 1, 1), ("c", choice, 1, 1)],
+                    ),
+                )
+                for choice in (2, 3)
+                for name in ("a", "b")
+            ]
+        )
+
+        self.processor.process(target)
+
+        self.assertEqual(
+            [("a", -1, 2), ("b", -1, 2)],
+            [
+                (x.name, x.restrictions.choice, x.restrictions.max_occurs)
+                for x in target.attrs
+            ],
+        )
+
     def test_process_elements_in_same_choice_different_branches(self) -> None:
         """Test that elements in same choice but different branches are not merged.
 
@@ -324,9 +353,10 @@ class UpdateAttributesEffectiveChoiceTests(FactoryTestCase):
                 <xs:element name="a"/>
                 <xs:element name="b"/>
                 <xs:element name="a"/>
+                <xs:element name="c"/>
             </xs:choice>
         The two 'a' elements are in the same choice at the same level and
-        should be grouped as a repeating element.
+        should be grouped as a repeating element, next to the other options.
         """
         choice_id = 12345
         path = [("c", choice_id, 1, 1)]
@@ -363,19 +393,28 @@ class UpdateAttributesEffectiveChoiceTests(FactoryTestCase):
                         path=path.copy(),
                     ),
                 ),
+                AttrFactory.element(
+                    name="c",
+                    namespace="ns",
+                    restrictions=Restrictions(
+                        min_occurs=1,
+                        max_occurs=1,
+                        choice=choice_id,
+                        path=path.copy(),
+                    ),
+                ),
             ]
         )
 
         self.processor.process(target)
 
         # Should merge 'a' elements since they're in the same choice at the same level
-        self.assertEqual(2, len(target.attrs))
-        self.assertEqual(["a", "b"], [x.name for x in target.attrs])
+        self.assertEqual(["a", "b", "c"], [x.name for x in target.attrs])
         # 'a' should have merged occurrences
         self.assertEqual(2, target.attrs[0].restrictions.min_occurs)
         self.assertEqual(2, target.attrs[0].restrictions.max_occurs)
-        # 'a' should have a negative choice ID (effective choice marker)
-        self.assertEqual(-1, target.attrs[0].restrictions.choice)
+        # All of them should still belong in the same choice
+        self.assertEqual({choice_id}, {x.restrictions.choice for x in target.attrs})
 
     def test_process_elements_in_same_choice_through_group_refs(self) -> None:
         """Test that elements of a choice reached through two group refs are merged.
@@ -408,7 +447,7 @@ class UpdateAttributesEffectiveChoiceTests(FactoryTestCase):
         self.processor.process(target)
 
         self.assertEqual(
-            [("a", -1, 2), ("b", -1, 2)],
+            [("a", 3, 2), ("b", 3, 2)],
             [
                 (x.name, x.restrictions.choice, x.restrictions.max_occurs)
                 for x in target.attrs

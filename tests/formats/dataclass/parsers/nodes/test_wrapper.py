@@ -101,3 +101,15 @@ class WrapperTests(TestCase):
         obj = self.parser.from_string(xml, clazz=Response)
         self.assertEqual([Foo(foo_id=1), Foo(foo_id=2)], obj.foos)
         self.assertEqual([Bar(bar_id="3"), Bar(bar_id="4")], obj.bars)
+
+    def test_sibling_with_same_name_as_wrapped(self) -> None:
+        @dataclass
+        class Doc:
+            item: list[int] = field(metadata={"type": "Element"})
+            items: list[int] = field(
+                metadata={"wrapper": "items", "name": "item", "type": "Element"}
+            )
+
+        xml = "<Doc><item>1</item><items><item>2</item><item>3</item></items></Doc>"
+        obj = self.parser.from_string(xml, clazz=Doc)
+        self.assertEqual(Doc(item=[1], items=[2, 3]), obj)

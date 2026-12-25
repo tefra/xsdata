@@ -124,7 +124,7 @@ class DictDecoder:
         Returns:
             An instance of the class type representing the parsed content.
         """
-        if set(data.keys()) == self.context.class_type.derived_keys:
+        if data.keys() == self.context.class_type.derived_keys:
             return self.bind_derived_dataclass(data, clazz)
 
         meta = self.context.build(clazz)
@@ -371,7 +371,8 @@ class DictDecoder:
                 None, var.types, var.default, tokens_factory=var.tokens_factory
             )
 
-        value = converter.serialize(value)
+        if type(value) is not str:
+            value = converter.serialize(value)
 
         # Convert value according to the field types
         return ParserUtils.parse_var(

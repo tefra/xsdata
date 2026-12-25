@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import abc
 import functools
-from collections.abc import Container, Iterator
+from collections.abc import Iterable, Iterator
 from dataclasses import MISSING, fields, is_dataclass
 from types import MappingProxyType
 from typing import Any, Protocol
@@ -76,7 +76,7 @@ class ClassType(abc.ABC):
     def default_choice_value(self, choice: dict) -> Any:
         """Return the default value or factory of the given model field choice."""
 
-    def score_object(self, obj: Any, names: Container[str] | None = None) -> float:
+    def score_object(self, obj: Any, names: Iterable[str] | None = None) -> float:
         """Score a binding model instance by its field values types.
 
         Weights:
@@ -104,11 +104,10 @@ class ClassType(abc.ABC):
             return 0.0
 
         if self.is_model(obj):
-            return sum(
-                score(getattr(obj, var.name, None))
-                for var in self.get_fields(obj)
-                if names is None or var.name in names
-            )
+            if names is None:
+                names = {var.name for var in self.get_fields(obj)}
+
+            return sum(score(getattr(obj, name, None)) for name in names)
 
         return score(obj)
 

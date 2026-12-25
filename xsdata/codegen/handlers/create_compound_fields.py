@@ -1,4 +1,5 @@
 from collections import Counter
+from itertools import takewhile
 
 from xsdata.codegen.mixins import ContainerInterface, RelativeHandlerInterface
 from xsdata.codegen.models import (
@@ -78,6 +79,7 @@ class CreateCompoundFields(RelativeHandlerInterface):
 
         The fields are rendered in parallel, one value per repetition,
         e.g. (a{2},b){1,3} or (a,(b|(c,b))){1,3} would lose their order.
+        So would (a?,b?){1,3}, any repetition can skip any of the fields.
 
         Args:
             attrs: The attrs that belong in the same repeating sequence
@@ -92,7 +94,7 @@ class CreateCompoundFields(RelativeHandlerInterface):
             if index == attrs[0].restrictions.sequence:
                 break
 
-        result = False
+        result = repetitions > 1 and self.is_optional_sequence(attrs)
         for choice, group in group_by(attrs, get_restriction_choice).items():
             if choice and len(group) < len(choices[choice]):
                 # The choice includes more than the sequence
@@ -106,6 +108,49 @@ class CreateCompoundFields(RelativeHandlerInterface):
             result = result or max_occurs > repetitions
 
         return result
+
+    @classmethod
+    def is_optional_sequence(cls, attrs: list[Attr]) -> bool:
+        """Return whether a repetition consists of many parts, all optional.
+
+        The attrs that can only be skipped together are a single part,
+        e.g. ((a,b)?){1,3} doesn't lose its order.
+
+        Args:
+            attrs: The attrs that belong in the same repeating sequence
+
+        Returns:
+            The bool result.
+        """
+        parts = set()
+        for attr in attrs:
+            part = cls.find_optional_part(attr)
+            if part is None:
+                return False
+
+            parts.add(attr.restrictions.choice or part)
+
+        return len(parts) > 1
+
+    @classmethod
+    def find_optional_part(cls, attr: Attr) -> int | None:
+        """Find the innermost optional part of the sequence with the attr.
+
+        The attr min occurs can't tell, it's also zero when the sequence
+        itself is optional or the attr has substitutions.
+
+        Args:
+            attr: An attr that belongs in a repeating sequence
+
+        Returns:
+            The id of the attr or the container, None if it's required.
+        """
+        if attr.restrictions.own_min_occurs == 0:
+            return id(attr)
+
+        sequence = attr.restrictions.sequence
+        inner = takewhile(lambda x: x[1] != sequence, reversed(attr.restrictions.path))
+        return next((index for _name, index, mi, _ma in inner if mi == 0), None)
 
     @classmethod
     def calculate_choice_min_occurs(cls, attrs: list[Attr]):

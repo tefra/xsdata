@@ -114,6 +114,7 @@ class CalculateAttributePathsTests(FactoryTestCase):
             ]
         )
         self.processor.process(target)
+        self.assertEqual(1, target.attrs[7].restrictions.own_min_occurs)
 
         actual = []
         for attr in target.attrs:

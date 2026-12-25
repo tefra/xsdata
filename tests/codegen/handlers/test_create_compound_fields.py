@@ -193,6 +193,34 @@ class CreateCompoundFieldsTests(FactoryTestCase):
         )
         self.assertIs(last, target.attrs[1])
 
+    def test_group_sequences_with_optional_elements(self) -> None:
+        """Test repetitions that can skip some or all of their fields."""
+        sequence, pair = ("s", 1, 0, 3), ("s", 2, 0, 1)
+        optional, required = (0, [sequence]), (1, [sequence])
+        cases = {
+            "(a?,b?){0,3}": ([optional, optional], 1),
+            "((a,b?)?){0,3}": ([(1, [sequence, pair]), (0, [sequence, pair])], 1),
+            "(a,b){0,3}": ([required, required], 2),
+            "(a,b?){0,3}": ([required, optional], 2),
+            "((a,b)?){0,3}": ([(1, [sequence, pair]), (1, [sequence, pair])], 2),
+            "(a?,b?)": ([(0, [("s", 1, 1, 1)]), (0, [("s", 1, 1, 1)])], 2),
+        }
+
+        for shape, (elements, expected) in cases.items():
+            with self.subTest(shape=shape):
+                target = ClassFactory.elements(2)
+                for attr, (own, path) in zip(target.attrs, elements, strict=True):
+                    attr.restrictions = Restrictions(
+                        min_occurs=0,
+                        max_occurs=path[0][3],
+                        sequence=1,
+                        path=path,
+                        own_min_occurs=own,
+                    )
+
+                self.processor.process(target)
+                self.assertEqual(expected, len(target.attrs))
+
     def test_group_sequences_with_choice(self) -> None:
         """Test a choice with many values per repetition, (a,(b|(c,b))){1,2}."""
         sequence, choice, branch = ("s", 1, 1, 2), ("c", 2, 1, 1), ("s", 3, 1, 1)

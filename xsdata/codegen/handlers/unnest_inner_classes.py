@@ -4,6 +4,7 @@ from collections.abc import Iterator
 from xsdata.codegen.mixins import RelativeHandlerInterface
 from xsdata.codegen.models import AttrType, Class
 from xsdata.codegen.utils import ClassUtils
+from xsdata.models.enums import Tag
 from xsdata.utils.namespaces import build_qname
 
 
@@ -24,7 +25,7 @@ class UnnestInnerClasses(RelativeHandlerInterface):
         for attr_type, source in self.find_forward_refs(target):
             inner = ClassUtils.find_nested(source, attr_type.qname)
 
-            if not (promote_all or inner.is_enumeration):
+            if not (promote_all or inner.is_enumeration or self.extends_outer(inner)):
                 continue
 
             inner_classes[inner.ref] = inner
@@ -38,6 +39,29 @@ class UnnestInnerClasses(RelativeHandlerInterface):
             self.container.add(inner)
 
         self.remove_orphan_inner_classes(target, promote_all)
+
+    @classmethod
+    def extends_outer(cls, target: Class) -> bool:
+        """Return whether the class extends one of its outer classes.
+
+        The outer class isn't defined yet, when the body of the
+        inner class is evaluated.
+
+        Args:
+            target: The inner class instance
+
+        Returns:
+            The bool result.
+        """
+        bases = {ext.type.qname for ext in target.extensions}
+        outer = target.parent
+        while outer is not None:
+            if outer.tag == Tag.COMPLEX_TYPE and outer.qname in bases:
+                return True
+
+            outer = outer.parent
+
+        return False
 
     @classmethod
     def remove_orphan_inner_classes(cls, target: Class, promote_all: bool):

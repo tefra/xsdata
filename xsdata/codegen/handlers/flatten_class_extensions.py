@@ -245,7 +245,6 @@ class FlattenClassExtensions(RelativeHandlerInterface):
 
         Violations:
             - Circular Reference
-            - Forward Reference
             - Unordered sequences
             - MRO Violation A(B), C(B) and extensions includes A, B, C
 
@@ -254,11 +253,7 @@ class FlattenClassExtensions(RelativeHandlerInterface):
             target: The target class instance
             extension: The extension class instance
         """
-        if (
-            source is target
-            or target in source.inner
-            or cls.have_unordered_sequences(source, target, extension)
-        ):
+        if source is target or cls.have_unordered_sequences(source, target, extension):
             return True
 
         # MRO Violation

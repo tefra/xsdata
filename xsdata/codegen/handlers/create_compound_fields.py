@@ -88,23 +88,25 @@ class CreateCompoundFields(RelativeHandlerInterface):
             attr: The source attr instance
             counters: The nested counters instance to update
         """
-        started = False
         choice = attr.restrictions.choice
-        for path in attr.restrictions.path:
-            name, index, mi, _ma = path
-            if not started and name != CHOICE and index != choice:
-                continue
+        for branch in attr.restrictions.branches or [attr.restrictions]:
+            started = False
+            current = counters
+            for path in branch.path:
+                name, index, mi, _ma = path
+                if not started and name != CHOICE and index != choice:
+                    continue
 
-            started = True
-            if path not in counters:
-                counters[path] = {"min": [], "max": []}
-            counters = counters[path]
+                started = True
+                if path not in current:
+                    current[path] = {"min": [], "max": []}
+                current = current[path]
 
-            if mi <= 1:
-                attr.restrictions.min_occurs = 0
+                if mi <= 1:
+                    branch.min_occurs = 0
 
-        counters["min"].append(attr.restrictions.min_occurs)
-        counters["max"].append(attr.restrictions.max_occurs)
+            current["min"].append(branch.min_occurs)
+            current["max"].append(branch.max_occurs)
 
     def group_fields(self, target: Class, attrs: list[Attr]) -> None:
         """Group attributes into a new compound field.

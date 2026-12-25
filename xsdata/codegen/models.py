@@ -76,6 +76,7 @@ class Restrictions(CodegenModel):
         group: The group reference number of the attr
         process_contents: Specifies the content processed mode: strict, lax, skip
         path: The coded attr path in the source document
+        branches: The restrictions of the attr in each branch of the choice
     """
 
     min_occurs: int | None = field(default=None)
@@ -100,6 +101,7 @@ class Restrictions(CodegenModel):
     group: int | None = field(default=None)
     process_contents: str | None = field(default=None)
     path: list[tuple[str, int, int, int]] = field(default_factory=list)
+    branches: list["Restrictions"] = field(default_factory=list)
 
     @property
     def is_list(self) -> bool:
@@ -190,6 +192,7 @@ class Restrictions(CodegenModel):
                 "min_occurs",
                 "max_occurs",
                 "path",
+                "branches",
             ):
                 continue
 

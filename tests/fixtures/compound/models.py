@@ -57,5 +57,6 @@ class Root:
                     "tokens": True,
                 },
             ),
+            "min_occurs": 1,
         },
     )

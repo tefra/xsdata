@@ -1,8 +1,8 @@
 from collections import defaultdict
 
-from xsdata.codegen.handlers.calculate_attribute_paths import CHOICE, SINGLE_CHOICE
 from xsdata.codegen.mixins import ContainerInterface, RelativeHandlerInterface
 from xsdata.codegen.models import Attr, AttrType, Class
+from xsdata.codegen.paths import CHOICE, ELEMENT
 from xsdata.codegen.utils import ClassUtils
 from xsdata.models.enums import Tag
 from xsdata.utils import collections
@@ -65,12 +65,18 @@ class AddAttributeSubstitutions(RelativeHandlerInterface):
                 continue
 
             attr_type.substituted = True
-            for substitution in self.substitutions.get(attr_type.qname, []):
+            substitutions = self.substitutions.get(attr_type.qname, [])
+            if substitutions:
                 self.prepare_substituted(attr)
 
+            for option, substitution in enumerate(substitutions, start=1):
                 clone = ClassUtils.clone_attribute(substitution, attr.restrictions)
                 clone.restrictions.min_occurs = 0
                 clone.restrictions.max_occurs = attr.restrictions.max_occurs
+                clone.restrictions.places = [
+                    (*place[:-1], (ELEMENT, option, 1, 1))
+                    for place in attr.restrictions.places
+                ]
 
                 attr.substitution = clone.substitution = attr_type.name
 
@@ -94,19 +100,13 @@ class AddAttributeSubstitutions(RelativeHandlerInterface):
 
     @classmethod
     def prepare_substituted(cls, attr: Attr):
-        """Prepare the original attr for substitutions.
-
-        Effectively place the attr inside a xs:choice container
-        with min occurs zero.
-        """
-        path = attr.restrictions.path
+        """Place the attr inside a choice, that occurs as often as the attr did."""
         attr.restrictions.min_occurs = 0
-        if not attr.restrictions.choice:
-            choice = id(attr)
-            attr.restrictions.choice = choice
-            path.append((CHOICE, choice, 1, 1))
-        elif path and path[-1][0] == SINGLE_CHOICE:
-            path[-1] = (CHOICE, *path[-1][1:])
+        attr.restrictions.choice = attr.restrictions.choice or id(attr)
+        attr.restrictions.places = [
+            (*outer, (CHOICE, -1 - index, mi, ma), (ELEMENT, 0, 1, 1))
+            for *outer, (_name, index, mi, ma) in attr.restrictions.places
+        ]
 
     @classmethod
     def create_substitution(cls, source: Class) -> Attr:

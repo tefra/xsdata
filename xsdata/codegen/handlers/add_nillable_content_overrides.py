@@ -72,6 +72,7 @@ class AddNillableContentOverrides(RelativeHandlerInterface):
         Args:
             target: The target class instance
         """
+        self.accept_nil_choices(target)
         for attr in target.attrs:
             if self.is_required_element(attr):
                 attr.accepts_none = True
@@ -88,6 +89,18 @@ class AddNillableContentOverrides(RelativeHandlerInterface):
                 target.attrs.append(clone)
 
             names.add(attr.name)
+
+    def accept_nil_choices(self, target: Class) -> None:
+        """Let the compound fields of the class and its bases accept none.
+
+        Args:
+            target: The target class instance
+        """
+        target.accepts_nil = True
+        for extension in target.extensions:
+            for base in self.container.data.get(extension.type.qname, []):
+                if not base.accepts_nil:
+                    self.accept_nil_choices(base)
 
     @classmethod
     def is_required_element(cls, attr: Attr) -> bool:

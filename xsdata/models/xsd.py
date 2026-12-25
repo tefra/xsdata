@@ -467,18 +467,15 @@ class Choice(AnnotationBase):
     def get_restrictions(self) -> dict[str, Anything]:
         """Return the restrictions dictionary of this element.
 
-        The only option of a choice isn't optional.
+        An option without any content can always be selected.
         """
-        options = (
-            *self.elements,
-            *self.groups,
-            *self.choices,
-            *self.sequences,
-            *self.any,
+        is_empty = any(
+            not any(True for _ in x.children())
+            for x in (*self.choices, *self.sequences)
         )
-        name = "sc" if len(options) == 1 else "c"
+        min_occurs = 0 if is_empty else self.min_occurs
         return {
-            "path": [(name, self.uid, self.min_occurs, self.max_occurs)],
+            "path": [("c", self.uid, min_occurs, self.max_occurs)],
         }
 
 

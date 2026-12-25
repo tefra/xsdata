@@ -1,11 +1,13 @@
 from xsdata.codegen.mixins import HandlerInterface
 from xsdata.codegen.models import Attr, Class
-
-ALL = "a"
-GROUP = "g"
-SEQUENCE = "s"
-CHOICE = "c"
-SINGLE_CHOICE = "sc"
+from xsdata.codegen.paths import (
+    CHOICE,
+    ELEMENT,
+    GROUP,
+    SEQUENCE,
+    repetitions,
+    steps_until,
+)
 
 
 class CalculateAttributePaths(HandlerInterface):
@@ -25,72 +27,48 @@ class CalculateAttributePaths(HandlerInterface):
         Args:
             target: The target class instance
         """
-        for attr in target.attrs:
+        for index, attr in enumerate(target.attrs):
             if (
                 attr.restrictions.path
                 and not attr.is_attribute
                 and not attr.is_enumeration
             ):
-                cls.process_attr_path(attr)
+                cls.process_attr_path(attr, index)
 
     @classmethod
-    def process_attr_path(cls, attr: Attr):
-        """Entrypoint for processing a class attr.
+    def process_attr_path(cls, attr: Attr, position: int):
+        """Convert the path of an attr to its first place in the content.
 
         Example path:
-            ("s", 1, 1, 1), ("s", 2, 1, 2), ("c", 3, 0, 10)  ->
-            sequence:1 with min=1 and max_occurs=1
-            sequence:2 with min=1 and max_occurs=2
-            choice:3 with min=0 and max_occurs=10
+            ("s", 1, 1, 1), ("s", 2, 1, 2), ("c", 3, 0, 10)
 
-        Steps:
-            - Every attr starts with a min/max occurs equal to one.
-            - For every parent container multiply the min/max occurs
-            - Set the sequence/choice/group reference ids as you go along
-            - Prefer the first sequence that repeats over the outermost one
-            - Elements within a choice with minOccurs <= 1 are effectively
-              optional since only one branch of the choice is selected,
-              unless it's the only branch
+        The attr belongs to the first sequence that repeats or the outermost
+        one, the outermost choice and the innermost group.
 
         Args:
             attr: The attr of the class to check and process
+            position: The position of the attr in the class
         """
-        min_occurs = 1
-        max_occurs = 1
-        choice_min_occurs = None
-        repeating = False
-        for path in attr.restrictions.path:
-            name, index, mi, ma = path
+        restrictions = attr.restrictions
 
+        assert restrictions.min_occurs is not None
+        assert restrictions.max_occurs is not None
+
+        own = (ELEMENT, position, restrictions.min_occurs, restrictions.max_occurs)
+        place = (*restrictions.path, own)
+        sequences = []
+        for name, index, _mi, _ma in restrictions.path:
             if name == SEQUENCE:
-                starts_repeating = not repeating and max_occurs * ma > 1
-                if starts_repeating or not attr.restrictions.sequence:
-                    attr.restrictions.sequence = index
-                    repeating = starts_repeating
-            elif name in (CHOICE, SINGLE_CHOICE):
-                if not attr.restrictions.choice:
-                    attr.restrictions.choice = index
-                # Track the minimum minOccurs of any choice in the path
-                if name == CHOICE and (
-                    choice_min_occurs is None or mi < choice_min_occurs
-                ):
-                    choice_min_occurs = mi
+                sequences.append(index)
+            elif name == CHOICE:
+                restrictions.choice = restrictions.choice or index
             elif name == GROUP:
-                attr.restrictions.group = index
-            else:
-                pass
+                restrictions.group = index
 
-            min_occurs *= mi
-            max_occurs *= ma
+        if sequences:
+            repeating = (x for x in sequences if repetitions(steps_until(place, x)) > 1)
+            restrictions.sequence = next(repeating, sequences[0])
 
-        assert attr.restrictions.min_occurs is not None
-        assert attr.restrictions.max_occurs is not None
-
-        attr.restrictions.own_min_occurs = attr.restrictions.min_occurs
-        attr.restrictions.min_occurs *= min_occurs
-        attr.restrictions.max_occurs *= max_occurs
-
-        # Elements within a choice with minOccurs <= 1 are effectively optional
-        # because only one branch of the choice is ever selected at runtime
-        if choice_min_occurs is not None and choice_min_occurs <= 1:
-            attr.restrictions.min_occurs = 0
+        restrictions.path = []
+        restrictions.places = [place]
+        restrictions.max_occurs = repetitions(place)

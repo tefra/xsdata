@@ -133,20 +133,23 @@ class AddAttributeSubstitutionsTests(FactoryTestCase):
     def test_prepare_substituted(self) -> None:
         attr = AttrFactory.create()
         attr.restrictions.min_occurs = 1
-        attr.restrictions.path.append(("s", 0, 1, 1))
+        attr.restrictions.places = [
+            (("s", 1, 1, 1), ("e", 0, 1, 2)),
+            (("s", 1, 1, 1), ("e", 3, 1, 1)),
+        ]
 
         self.processor.prepare_substituted(attr)
 
         self.assertEqual(0, attr.restrictions.min_occurs)
         self.assertEqual(id(attr), attr.restrictions.choice)
-        self.assertEqual(2, len(attr.restrictions.path))
-        self.assertEqual(("c", id(attr), 1, 1), attr.restrictions.path[-1])
+        self.assertEqual(
+            [
+                (("s", 1, 1, 1), ("c", -1, 1, 2), ("e", 0, 1, 1)),
+                (("s", 1, 1, 1), ("c", -4, 1, 1), ("e", 0, 1, 1)),
+            ],
+            attr.restrictions.places,
+        )
 
         attr.restrictions.choice = 1
         self.processor.prepare_substituted(attr)
-        self.assertEqual(("c", id(attr), 1, 1), attr.restrictions.path[-1])
-
-        # The substitutions are more options for the choice
-        attr.restrictions.path[-1] = ("sc", 1, 1, 2)
-        self.processor.prepare_substituted(attr)
-        self.assertEqual(("c", 1, 1, 2), attr.restrictions.path[-1])
+        self.assertEqual(1, attr.restrictions.choice)

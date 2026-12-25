@@ -931,7 +931,7 @@ class Filters:
         if attr.is_list:
             return iterable_fmt.format(result)
 
-        if attr.is_optional:
+        if attr.is_optional or attr.accepts_none:
             return f"{result} | None"
 
         return result

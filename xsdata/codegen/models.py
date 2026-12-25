@@ -8,6 +8,7 @@ from enum import IntEnum
 from typing import Any, Optional, TypeVar
 
 from xsdata.codegen.exceptions import CodegenError
+from xsdata.codegen.paths import Place
 from xsdata.formats.converter import converter
 from xsdata.formats.dataclass.models.elements import XmlType
 from xsdata.models.enums import DataType, Namespace, Tag
@@ -75,9 +76,8 @@ class Restrictions(CodegenModel):
         choice: The choice reference number of the attr
         group: The group reference number of the attr
         process_contents: Specifies the content processed mode: strict, lax, skip
-        path: The coded attr path in the source document
-        branches: The restrictions of the attr in each branch of the choice
-        own_min_occurs: The min occurs of the attr itself, without its path
+        path: The containers of the attr in the source document
+        places: All the places of the attr in the class content
     """
 
     min_occurs: int | None = field(default=None)
@@ -102,8 +102,7 @@ class Restrictions(CodegenModel):
     group: int | None = field(default=None)
     process_contents: str | None = field(default=None)
     path: list[tuple[str, int, int, int]] = field(default_factory=list)
-    branches: list["Restrictions"] = field(default_factory=list)
-    own_min_occurs: int | None = field(default=None, compare=False)
+    places: list[Place] = field(default_factory=list, compare=False)
 
     @property
     def is_list(self) -> bool:
@@ -154,8 +153,7 @@ class Restrictions(CodegenModel):
         self.format = self.format or source.format
         self.group = self.group or source.group
 
-        if self.own_min_occurs is None:
-            self.own_min_occurs = source.own_min_occurs
+        self.places = self.places or source.places
 
         if self.min_occurs is None and source.min_occurs is not None:
             self.min_occurs = source.min_occurs
@@ -197,8 +195,7 @@ class Restrictions(CodegenModel):
                 "min_occurs",
                 "max_occurs",
                 "path",
-                "branches",
-                "own_min_occurs",
+                "places",
             ):
                 continue
 
@@ -529,6 +526,8 @@ class Class(CodegenModel):
         inner: The list of all the inner class instances
         ns_map: The namespace prefix-URI map
         parent: The parent outer class
+        content: The places of all the elements in the class content
+        accepts_nil: Specifies whether a nillable element uses this class
     """
 
     qname: str
@@ -553,6 +552,8 @@ class Class(CodegenModel):
     inner: list["Class"] = field(default_factory=list)
     ns_map: dict = field(default_factory=dict)
     parent: Optional["Class"] = field(default=None, compare=False)
+    content: list[Place] = field(default_factory=list, compare=False)
+    accepts_nil: bool = field(default=False, compare=False)
 
     def clone(self, **kwargs: Any) -> "Class":
         """Return a deep cloned instance, that shares the same parent."""

@@ -1,5 +1,5 @@
 from xsdata.codegen.handlers import UpdateAttributesEffectiveChoice
-from xsdata.codegen.models import Attr, Restrictions
+from xsdata.codegen.models import Restrictions
 from xsdata.utils.testing import AttrFactory, ClassFactory, FactoryTestCase
 
 
@@ -61,55 +61,78 @@ class UpdateAttributesEffectiveChoiceTests(FactoryTestCase):
         self.assertEqual(expected, actual)
 
     def test_process_symmetrical_sequence(self) -> None:
-        restrictions = Restrictions(
-            sequence=1,
-            min_occurs=1,
-            max_occurs=1,
-            path=[("g", 0, 1, 1), ("s", 1, 1, 1)],
-        )
+        group, sequence = ("g", 5, 1, 1), ("s", 1, 1, 1)
         target = ClassFactory.create(
             attrs=[
                 AttrFactory.element(
-                    name="a", namespace="b", restrictions=restrictions.clone()
-                ),
-                AttrFactory.element(
-                    name="b", namespace="b", restrictions=restrictions.clone()
-                ),
-                AttrFactory.element(
-                    name="a", namespace="b", restrictions=restrictions.clone()
-                ),
-                AttrFactory.element(
-                    name="b", namespace="b", restrictions=restrictions.clone()
-                ),
-                AttrFactory.element(name="c", namespace="b"),
-                AttrFactory.element(
-                    name="d", namespace="b", restrictions=Restrictions(choice=1)
-                ),
+                    name=name,
+                    restrictions=Restrictions(
+                        sequence=1,
+                        min_occurs=1,
+                        max_occurs=1,
+                        places=[(group, sequence, ("e", index, 1, 1))],
+                    ),
+                )
+                for index, name in enumerate("abab")
             ]
         )
+        target.attrs.append(AttrFactory.element(name="c"))
 
         self.processor.process(target)
 
-        self.assertEqual(4, len(target.attrs))
+        repeated = ("s", 1, 2, 2)
+        self.assertEqual(
+            [
+                ("a", None, 1, 2, 2, [(group, repeated, ("e", 0, 1, 1))]),
+                ("b", None, 1, 2, 2, [(group, repeated, ("e", 1, 1, 1))]),
+                ("c", None, None, None, None, []),
+            ],
+            [
+                (
+                    x.name,
+                    x.restrictions.choice,
+                    x.restrictions.sequence,
+                    x.restrictions.min_occurs,
+                    x.restrictions.max_occurs,
+                    x.restrictions.places,
+                )
+                for x in target.attrs
+            ],
+        )
 
-        actual = [
-            (
-                x.name,
-                x.restrictions.choice,
-                x.restrictions.sequence,
-                x.restrictions.min_occurs,
-                x.restrictions.max_occurs,
-                x.restrictions.path,
-            )
-            for x in target.attrs
-        ]
-        expected = [
-            ("a", None, 1, 2, 2, [("g", 0, 1, 1), ("s", 1, 1, 2)]),
-            ("b", None, 1, 2, 2, [("g", 0, 1, 1), ("s", 1, 1, 2)]),
-            ("c", None, None, None, None, []),
-            ("d", 1, None, None, None, []),
-        ]
-        self.assertEqual(expected, actual)
+    def test_process_asymmetrical_sequence(self) -> None:
+        """Test sequences that look alike, but their order can't be repeated."""
+        cases = {
+            "a,b,b,a": [("a", 1), ("b", 1), ("b", 1), ("a", 1)],
+            "a,b,a{2},b": [("a", 1), ("b", 1), ("a", 2), ("b", 1)],
+            "a{2},b,a{2},b": [("a", 2), ("b", 1), ("a", 2), ("b", 1)],
+        }
+        for shape, elements in cases.items():
+            with self.subTest(shape=shape):
+                target = ClassFactory.create(
+                    attrs=[
+                        AttrFactory.element(
+                            name=name,
+                            restrictions=Restrictions(
+                                sequence=1,
+                                min_occurs=occurs,
+                                max_occurs=occurs,
+                                places=[(("s", 1, 1, 1), ("e", i, occurs, occurs))],
+                            ),
+                        )
+                        for i, (name, occurs) in enumerate(elements)
+                    ]
+                )
+
+                self.processor.process(target)
+
+                self.assertEqual(
+                    [("a", -1, 2), ("b", -1, 2)],
+                    [
+                        (x.name, x.restrictions.choice, len(x.restrictions.places))
+                        for x in target.attrs
+                    ],
+                )
 
     def test_process_enumeration(self) -> None:
         target = ClassFactory.create(
@@ -123,12 +146,6 @@ class UpdateAttributesEffectiveChoiceTests(FactoryTestCase):
         self.processor.process(target)
 
         self.assertEqual(3, len(target.attrs))
-
-    def test_reset_effective_choice_for_coverage(self) -> None:
-        paths = [("g", 0, 1, 1), ("g", 1, 1, 1)]
-        self.processor.reset_effective_choice(paths, 3, 4)
-
-        self.assertEqual([("g", 0, 1, 1), ("g", 1, 1, 1)], paths)
 
     def test_process_elements_in_different_choice_blocks(self) -> None:
         """Test that elements in different choice blocks are merged.
@@ -192,11 +209,13 @@ class UpdateAttributesEffectiveChoiceTests(FactoryTestCase):
                         max_occurs=1,
                         choice=choice,
                         sequence=1,
-                        path=[("s", 1, 1, 1), ("c", choice, 1, 1)],
+                        places=[
+                            (("s", 1, 1, 1), ("c", choice, 1, 1), ("e", index, 1, 1))
+                        ],
                     ),
                 )
                 for choice in (2, 3)
-                for name in ("a", "b")
+                for index, name in enumerate(("a", "b"))
             ]
         )
 
@@ -240,10 +259,13 @@ class UpdateAttributesEffectiveChoiceTests(FactoryTestCase):
                         max_occurs=1,
                         choice=choice_id,
                         sequence=outer_seq_id,
-                        path=[
-                            ("s", outer_seq_id, 0, 1),
-                            ("c", choice_id, 1, 1),
-                            ("s", inner_seq_id, 1, 1),
+                        places=[
+                            (
+                                ("s", outer_seq_id, 0, 1),
+                                ("c", choice_id, 1, 1),
+                                ("s", inner_seq_id, 1, 1),
+                                ("e", 0, 1, 1),
+                            )
                         ],
                     ),
                 ),
@@ -255,10 +277,13 @@ class UpdateAttributesEffectiveChoiceTests(FactoryTestCase):
                         max_occurs=1,
                         choice=choice_id,
                         sequence=outer_seq_id,
-                        path=[
-                            ("s", outer_seq_id, 0, 1),
-                            ("c", choice_id, 1, 1),
-                            ("s", inner_seq_id, 1, 1),
+                        places=[
+                            (
+                                ("s", outer_seq_id, 0, 1),
+                                ("c", choice_id, 1, 1),
+                                ("s", inner_seq_id, 1, 1),
+                                ("e", 0, 1, 1),
+                            )
                         ],
                     ),
                 ),
@@ -270,9 +295,12 @@ class UpdateAttributesEffectiveChoiceTests(FactoryTestCase):
                         max_occurs=1,
                         choice=choice_id,
                         sequence=outer_seq_id,
-                        path=[
-                            ("s", outer_seq_id, 0, 1),
-                            ("c", choice_id, 1, 1),
+                        places=[
+                            (
+                                ("s", outer_seq_id, 0, 1),
+                                ("c", choice_id, 1, 1),
+                                ("e", 2, 1, 1),
+                            )
                         ],
                     ),
                 ),
@@ -305,32 +333,32 @@ class UpdateAttributesEffectiveChoiceTests(FactoryTestCase):
             </xs:choice>
         Both branches nest at the same level, but only one of them can occur.
         """
-        first = [("c", 1, 1, 1), ("s", 2, 1, 1)]
-        second = [("c", 1, 1, 1), ("s", 3, 1, 1)]
+        first = (("c", 1, 1, 1), ("s", 2, 1, 1), ("e", 0, 1, 1))
+        second = (("c", 1, 1, 1), ("s", 3, 1, 1), ("e", 2, 1, 1))
         target = ClassFactory.create(
             attrs=[
                 AttrFactory.element(
                     name="a",
                     restrictions=Restrictions(
-                        min_occurs=1, max_occurs=1, choice=1, path=first.copy()
+                        min_occurs=1, max_occurs=1, choice=1, places=[first]
                     ),
                 ),
                 AttrFactory.element(
                     name="b",
                     restrictions=Restrictions(
-                        min_occurs=0, max_occurs=1, choice=1, path=first.copy()
+                        min_occurs=0, max_occurs=1, choice=1, places=[first]
                     ),
                 ),
                 AttrFactory.element(
                     name="b",
                     restrictions=Restrictions(
-                        min_occurs=1, max_occurs=1, choice=1, path=second.copy()
+                        min_occurs=1, max_occurs=1, choice=1, places=[second]
                     ),
                 ),
                 AttrFactory.element(
                     name="a",
                     restrictions=Restrictions(
-                        min_occurs=0, max_occurs=1, choice=1, path=second.copy()
+                        min_occurs=0, max_occurs=1, choice=1, places=[second]
                     ),
                 ),
             ]
@@ -359,7 +387,7 @@ class UpdateAttributesEffectiveChoiceTests(FactoryTestCase):
         should be grouped as a repeating element, next to the other options.
         """
         choice_id = 12345
-        path = [("c", choice_id, 1, 1)]
+        place = (("c", choice_id, 1, 1), ("e", 0, 1, 1))
 
         target = ClassFactory.create(
             attrs=[
@@ -370,7 +398,7 @@ class UpdateAttributesEffectiveChoiceTests(FactoryTestCase):
                         min_occurs=1,
                         max_occurs=1,
                         choice=choice_id,
-                        path=path.copy(),
+                        places=[place],
                     ),
                 ),
                 AttrFactory.element(
@@ -380,7 +408,7 @@ class UpdateAttributesEffectiveChoiceTests(FactoryTestCase):
                         min_occurs=1,
                         max_occurs=1,
                         choice=choice_id,
-                        path=path.copy(),
+                        places=[place],
                     ),
                 ),
                 AttrFactory.element(
@@ -390,7 +418,7 @@ class UpdateAttributesEffectiveChoiceTests(FactoryTestCase):
                         min_occurs=1,
                         max_occurs=1,
                         choice=choice_id,
-                        path=path.copy(),
+                        places=[place],
                     ),
                 ),
                 AttrFactory.element(
@@ -400,7 +428,7 @@ class UpdateAttributesEffectiveChoiceTests(FactoryTestCase):
                         min_occurs=1,
                         max_occurs=1,
                         choice=choice_id,
-                        path=path.copy(),
+                        places=[place],
                     ),
                 ),
             ]
@@ -436,11 +464,18 @@ class UpdateAttributesEffectiveChoiceTests(FactoryTestCase):
                         max_occurs=1,
                         sequence=1,
                         choice=3,
-                        path=[("s", 1, 1, 1), ("g", ref, 1, 1), ("c", 3, 1, 1)],
+                        places=[
+                            (
+                                ("s", 1, 1, 1),
+                                ("g", ref, 1, 1),
+                                ("c", 3, 1, 1),
+                                ("e", index, 1, 1),
+                            )
+                        ],
                     ),
                 )
                 for ref in (2, 4)
-                for name in ("a", "b")
+                for index, name in enumerate(("a", "b"))
             ]
         )
 
@@ -453,36 +488,3 @@ class UpdateAttributesEffectiveChoiceTests(FactoryTestCase):
                 for x in target.attrs
             ],
         )
-
-    def test_is_exclusive(self) -> None:
-        def attr(*path: tuple[str, int, int, int]) -> Attr:
-            return AttrFactory.element(restrictions=Restrictions(path=list(path)))
-
-        seq = ("s", 1, 1, 1)
-        choice = ("c", 2, 1, 1)
-        first = ("s", 3, 1, 1)
-        second = ("s", 4, 1, 1)
-
-        self.assertFalse(self.processor.is_exclusive(attr(), attr()))
-        self.assertFalse(
-            self.processor.is_exclusive(attr(choice, first), attr(choice, first))
-        )
-        self.assertTrue(
-            self.processor.is_exclusive(attr(choice, first), attr(choice, second))
-        )
-        self.assertTrue(self.processor.is_exclusive(attr(choice, first), attr(choice)))
-        self.assertFalse(
-            self.processor.is_exclusive(attr(seq, first, choice), attr(seq, choice))
-        )
-        self.assertFalse(self.processor.is_exclusive(attr(first), attr(second)))
-
-    def test_is_choice_below_sequence(self) -> None:
-        attr = AttrFactory.element(
-            restrictions=Restrictions(
-                sequence=1, path=[("s", 1, 1, 1), ("g", 2, 1, 1), ("c", 3, 1, 1)]
-            )
-        )
-        self.assertTrue(self.processor.is_choice_below_sequence(attr))
-
-        attr.restrictions.path = [("c", 3, 1, 1), ("s", 1, 1, 1)]
-        self.assertFalse(self.processor.is_choice_below_sequence(attr))

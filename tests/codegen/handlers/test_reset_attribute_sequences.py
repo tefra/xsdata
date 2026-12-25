@@ -15,38 +15,54 @@ class ResetAttributeSequencesTests(FactoryTestCase):
                 AttrFactory.element(),
                 AttrFactory.element(restrictions=Restrictions(sequence=1)),
                 AttrFactory.element(
-                    restrictions=Restrictions(sequence=2, path=[("s", 2, 1, 1)]),
+                    restrictions=Restrictions(
+                        sequence=2, places=[(("s", 2, 1, 1), ("e", 0, 1, 1))]
+                    ),
                 ),
                 AttrFactory.element(
-                    restrictions=Restrictions(sequence=2, path=[("s", 2, 1, 1)]),
+                    restrictions=Restrictions(
+                        sequence=2, places=[(("s", 2, 1, 1), ("e", 0, 1, 1))]
+                    ),
                 ),
                 AttrFactory.element(
-                    restrictions=Restrictions(sequence=3, path=[("s", 3, 1, 1)]),
+                    restrictions=Restrictions(
+                        sequence=3, places=[(("s", 3, 1, 1), ("e", 0, 1, 1))]
+                    ),
                 ),
                 # Effective choices
                 AttrFactory.element(
-                    restrictions=Restrictions(sequence=3, path=[("s", 3, 1, 2)]),
+                    restrictions=Restrictions(
+                        sequence=3, places=[(("s", 3, 1, 2), ("e", 0, 1, 1))]
+                    ),
                 ),
                 AttrFactory.element(
-                    restrictions=Restrictions(sequence=3, path=[("s", 3, 1, 2)]),
+                    restrictions=Restrictions(
+                        sequence=3, places=[(("s", 3, 1, 2), ("e", 0, 1, 1))]
+                    ),
                 ),
                 # Nested Group Sequence
                 AttrFactory.element(
                     restrictions=Restrictions(
-                        sequence=4, path=[("g", 3, 1, 2), ("s", 4, 1, 1)]
+                        sequence=4,
+                        places=[(("g", 3, 1, 2), ("s", 4, 1, 1), ("e", 0, 1, 1))],
                     ),
                 ),
                 AttrFactory.element(
                     restrictions=Restrictions(
-                        sequence=4, path=[("g", 3, 1, 2), ("s", 4, 1, 1)]
+                        sequence=4,
+                        places=[(("g", 3, 1, 2), ("s", 4, 1, 1), ("e", 0, 1, 1))],
                     ),
                 ),
                 # Only one repeatable
                 AttrFactory.element(
-                    restrictions=Restrictions(sequence=5, path=[("s", 5, 1, 1)]),
+                    restrictions=Restrictions(
+                        sequence=5, places=[(("s", 5, 1, 1), ("e", 0, 1, 1))]
+                    ),
                 ),
                 AttrFactory.element(
-                    restrictions=Restrictions(sequence=5, path=[("s", 5, 1, 2)]),
+                    restrictions=Restrictions(
+                        sequence=5, places=[(("s", 5, 1, 2), ("e", 0, 1, 1))]
+                    ),
                 ),
             ]
         )
@@ -64,8 +80,14 @@ class ResetAttributeSequencesTests(FactoryTestCase):
         attr.restrictions.sequence = 1
         self.assertFalse(self.processor.is_repeatable_sequence(attr))
 
-        attr.restrictions.path.append(("s", 15, 1, 1))
+        attr.restrictions.places = [(("s", 15, 1, 2), ("e", 1, 1, 1))]
         self.assertFalse(self.processor.is_repeatable_sequence(attr))
 
-        attr.restrictions.path.append(("s", 15, 1, 2))
+        attr.restrictions.places = [(("s", 1, 1, 1), ("e", 0, 1, 2))]
+        self.assertFalse(self.processor.is_repeatable_sequence(attr))
+
+        attr.restrictions.places.append((("s", 1, 1, 2), ("e", 0, 1, 1)))
+        self.assertTrue(self.processor.is_repeatable_sequence(attr))
+
+        attr.restrictions.places = [(("s", 15, 1, 2), ("s", 1, 0, 0), ("e", 0, 1, 1))]
         self.assertTrue(self.processor.is_repeatable_sequence(attr))

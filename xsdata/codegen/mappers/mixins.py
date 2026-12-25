@@ -2,6 +2,7 @@ import sys
 from typing import Any
 
 from xsdata.codegen.models import Attr, AttrType, Class
+from xsdata.codegen.paths import SEQUENCE
 from xsdata.formats.converter import converter
 from xsdata.models.enums import DataType, QNames, Tag
 from xsdata.utils import collections
@@ -43,7 +44,7 @@ class RawDocumentMapper:
         attr.types.append(attr_type)
 
         if sequence:
-            attr.restrictions.path.append(("s", sequence, 1, sys.maxsize))
+            attr.restrictions.path.append((SEQUENCE, sequence, 1, sys.maxsize))
 
         attr.restrictions.min_occurs = 1
         attr.restrictions.max_occurs = 1

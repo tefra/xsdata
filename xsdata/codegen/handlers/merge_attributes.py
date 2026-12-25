@@ -72,15 +72,13 @@ class MergeAttributes(HandlerInterface):
                 )
 
                 if is_mutually_exclusive:
-                    e_res.branches = [*(e_res.branches or [e_res.clone()]), a_res]
                     e_res.max_occurs = max(max_occurs, attr_max_occurs)
                 else:
                     e_res.max_occurs = max_occurs + attr_max_occurs
-                    for branch in e_res.branches:
-                        branch.max_occurs = (branch.max_occurs or 1) + attr_max_occurs
 
                 e_res.min_occurs = min(min_occurs, attr_min_occurs)
 
+                e_res.places = e_res.places + a_res.places
                 if a_res.sequence is not None:
                     e_res.sequence = a_res.sequence
 

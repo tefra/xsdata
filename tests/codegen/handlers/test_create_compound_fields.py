@@ -1,8 +1,12 @@
 from unittest import mock
 
 from xsdata.codegen.container import ClassContainer
-from xsdata.codegen.handlers import CreateCompoundFields
-from xsdata.codegen.models import Restrictions
+from xsdata.codegen.handlers import (
+    CalculateAttributeOccurrences,
+    CreateCompoundFields,
+)
+from xsdata.codegen.models import Class, Restrictions
+from xsdata.codegen.paths import Place
 from xsdata.models.config import GeneratorConfig
 from xsdata.models.enums import Tag
 from xsdata.utils.testing import (
@@ -21,6 +25,18 @@ class CreateCompoundFieldsTests(FactoryTestCase):
         self.config.output.compound_fields.enabled = True
         self.container = ClassContainer(config=self.config)
         self.processor = CreateCompoundFields(container=self.container)
+
+    def create_class(self, *elements: tuple[int | None, list[Place]]) -> Class:
+        """Create a class from the choice and the places of its elements."""
+        target = ClassFactory.elements(len(elements))
+        for attr, (choice, places) in zip(target.attrs, elements, strict=True):
+            sequences = (step[1] for step in places[0] if step[0] == "s")
+            attr.restrictions = Restrictions(
+                choice=choice, sequence=next(sequences, None), places=places
+            )
+
+        CalculateAttributeOccurrences().process(target)
+        return target
 
     @mock.patch.object(CreateCompoundFields, "group_fields")
     def test_process(self, mock_group_fields) -> None:
@@ -45,130 +61,138 @@ class CreateCompoundFieldsTests(FactoryTestCase):
             ]
         )
 
-    def test_process_with_config_enabled_false_calculate_min_occurs(self) -> None:
+    def test_process_with_config_enabled_false(self) -> None:
         self.processor.config.enabled = False
-        target = ClassFactory.elements(5)
-        target.attrs[0].restrictions.choice = 1
-        target.attrs[1].restrictions.choice = 1
-        target.attrs[2].restrictions.choice = 2
-        target.attrs[3].restrictions.choice = 2
-
+        target = ClassFactory.elements(2)
         for attr in target.attrs:
-            attr.restrictions.min_occurs = 2
-            attr.restrictions.max_occurs = 3
+            attr.restrictions.choice = 1
 
-        target.attrs[0].restrictions.path = [("g", 0, 1, 1), ("c", 1, 2, 1)]
-        target.attrs[1].restrictions.path = [("g", 0, 1, 1), ("c", 1, 2, 1)]
-        target.attrs[2].restrictions.path = [("g", 0, 1, 1), ("c", 2, 1, 1)]
-        target.attrs[3].restrictions.path = [("g", 0, 1, 1), ("c", 2, 1, 1)]
         self.processor.process(target)
 
-        actual = [
-            (attr.restrictions.min_occurs, attr.restrictions.max_occurs)
-            for attr in target.attrs
-        ]
-        expected = [(2, 3), (2, 3), (0, 3), (0, 3), (2, 3)]
-        self.assertEqual(expected, actual)
+        self.assertEqual(2, len(target.attrs))
 
     def test_group_fields(self) -> None:
-        target = ClassFactory.create(attrs=AttrFactory.list(4))
-        target.attrs[0].restrictions.choice = 1
-        target.attrs[1].restrictions.choice = 1
-        target.attrs[0].restrictions.min_occurs = 10
-        target.attrs[0].restrictions.max_occurs = 15
-        target.attrs[1].restrictions.min_occurs = 5
-        target.attrs[1].restrictions.max_occurs = 20
-        target.attrs[2].restrictions.min_occurs = 2
-        target.attrs[2].restrictions.max_occurs = 4
-        target.attrs[3].restrictions.min_occurs = 1
-        target.attrs[3].restrictions.max_occurs = 3
-
-        target.attrs[0].restrictions.path = [("g", 0, 1, 1), ("c", 1, 1, 1)]
-        target.attrs[1].restrictions.path = [("g", 0, 1, 1), ("c", 1, 1, 1)]
-        target.attrs[2].restrictions.path = [("g", 0, 1, 1), ("c", 1, 1, 1)]
-        target.attrs[3].restrictions.path = [("g", 0, 1, 1), ("c", 1, 1, 1)]
-
+        choice = ("c", 1, 1, 1)
+        target = self.create_class(
+            *(
+                (1, [(choice, ("e", index, *occurs))])
+                for index, occurs in enumerate(((10, 15), (5, 20), (2, 4), (1, 3)))
+            )
+        )
         expected = AttrFactory.create(
             name="choice",
             tag="Choice",
             index=0,
             types=[],
             choices=[
-                AttrFactory.create(
-                    tag=target.attrs[0].tag,
-                    name="attr_B",
-                    types=target.attrs[0].types,
-                ),
-                AttrFactory.create(
-                    tag=target.attrs[1].tag,
-                    name="attr_C",
-                    types=target.attrs[1].types,
-                ),
-                AttrFactory.create(
-                    tag=target.attrs[2].tag,
-                    name="attr_D",
-                    types=target.attrs[2].types,
-                ),
-                AttrFactory.create(
-                    tag=target.attrs[3].tag,
-                    name="attr_E",
-                    types=target.attrs[3].types,
-                ),
+                AttrFactory.create(tag=attr.tag, name=attr.name, types=attr.types)
+                for attr in target.attrs
             ],
         )
-        expected_res = Restrictions(min_occurs=0, max_occurs=20)
 
         self.processor.group_fields(target, target.attrs.copy())
-        self.assertEqual(1, len(target.attrs))
-        self.assertEqual(expected, target.attrs[0])
-        self.assertEqual(expected_res, target.attrs[0].restrictions)
+
+        self.assertEqual([expected], target.attrs)
+        self.assertEqual(
+            Restrictions(min_occurs=1, max_occurs=20), target.attrs[0].restrictions
+        )
+
+    def test_group_fields_without_places(self) -> None:
+        target = ClassFactory.elements(2)
+        for attr, max_occurs in zip(target.attrs, (2, 4), strict=True):
+            attr.restrictions = Restrictions(
+                min_occurs=0, max_occurs=max_occurs, choice=1
+            )
+
+        self.processor.group_fields(target, target.attrs.copy())
+
+        self.assertEqual(
+            Restrictions(min_occurs=0, max_occurs=4), target.attrs[0].restrictions
+        )
 
     def test_group_fields_with_effective_choices_sums_occurs(self) -> None:
-        target = ClassFactory.create(attrs=AttrFactory.list(2))
-        target.attrs[0].restrictions.choice = -1
-        target.attrs[1].restrictions.choice = -1
-        target.attrs[0].restrictions.min_occurs = 1
-        target.attrs[0].restrictions.max_occurs = 2
-        target.attrs[1].restrictions.min_occurs = 3
-        target.attrs[1].restrictions.max_occurs = 4
-
-        expected_res = Restrictions(min_occurs=4, max_occurs=6)
-
-        self.processor.group_fields(target, target.attrs.copy())
-        self.assertEqual(1, len(target.attrs))
-        self.assertEqual(expected_res, target.attrs[0].restrictions)
-
-    def test_group_fields_with_attr_in_different_branches(self) -> None:
-        """Test an attr that is also part of another branch, a{1,2}|(b,a)."""
-        target = ClassFactory.elements(2)
-        choice, sequence = ("c", 1, 1, 1), ("s", 2, 1, 1)
-        for attr, path in zip(
-            target.attrs, ([choice], [choice, sequence]), strict=True
-        ):
-            attr.restrictions = Restrictions(
-                min_occurs=1, max_occurs=1, choice=1, path=path
-            )
-        target.attrs[0].restrictions.max_occurs = 2
-        target.attrs[0].restrictions.branches = [
-            Restrictions(min_occurs=1, max_occurs=2, path=[choice]),
-            Restrictions(min_occurs=1, max_occurs=1, path=[choice, sequence]),
-        ]
+        """Test the attrs of a repeating pattern, a,b{3,4},a?."""
+        target = self.create_class(
+            (-1, [(("e", 0, 1, 1),), (("e", 2, 0, 1),)]),
+            (-1, [(("e", 1, 3, 4),)]),
+        )
 
         self.processor.process(target)
 
-        self.assertEqual(0, target.attrs[0].restrictions.min_occurs)
-        self.assertEqual(2, target.attrs[0].restrictions.max_occurs)
+        self.assertEqual(1, len(target.attrs))
+        self.assertEqual(
+            Restrictions(min_occurs=4, max_occurs=6), target.attrs[0].restrictions
+        )
+
+    def test_group_fields_with_attr_in_different_branches(self) -> None:
+        """Test an attr that is also part of another branch, a{1,2}|(b,a)."""
+        choice, sequence = ("c", 1, 1, 1), ("s", 2, 1, 1)
+        target = self.create_class(
+            (1, [(choice, ("e", 0, 1, 2)), (choice, sequence, ("e", 2, 1, 1))]),
+            (1, [(choice, sequence, ("e", 1, 1, 1))]),
+        )
+
+        self.processor.process(target)
+
+        self.assertEqual(
+            Restrictions(min_occurs=1, max_occurs=2), target.attrs[0].restrictions
+        )
+
+    def test_group_fields_with_nillable_class(self) -> None:
+        choice = ("c", 1, 1, 1)
+        for accepts_nil in (True, False):
+            target = self.create_class(
+                *((1, [(choice, ("e", index, 1, 1))]) for index in range(2))
+            )
+            target.accepts_nil = accepts_nil
+
+            self.processor.process(target)
+
+            self.assertEqual(accepts_nil, target.attrs[0].accepts_none)
+
+    def test_prohibit_replaced_fields(self) -> None:
+        """Test restrictions of a|b, with and without all of the options."""
+        base = ClassFactory.create(
+            attrs=[
+                AttrFactory.create(
+                    name="a_Or_b",
+                    tag=Tag.CHOICE,
+                    choices=[
+                        AttrFactory.element(name="a"),
+                        AttrFactory.element(name="b"),
+                    ],
+                    restrictions=Restrictions(min_occurs=1, max_occurs=1),
+                )
+            ]
+        )
+        extension = ExtensionFactory.reference(base.qname, tag=Tag.RESTRICTION)
+        replaced = ClassFactory.create(
+            attrs=[AttrFactory.element(name="b"), AttrFactory.element(name="a")],
+            extensions=[extension],
+        )
+        partial = ClassFactory.create(
+            attrs=[AttrFactory.element(name="b")], extensions=[extension.clone()]
+        )
+        self.container.extend([base, replaced, partial])
+
+        self.processor.process(replaced)
+        self.processor.process(partial)
+
+        self.assertEqual(["a_Or_b", "b", "a"], [x.name for x in replaced.attrs])
+        self.assertTrue(replaced.attrs[0].is_prohibited)
+        self.assertEqual(["b"], [x.name for x in partial.attrs])
+        self.assertFalse(base.attrs[0].is_prohibited)
 
     def test_group_fields_in_repeating_sequence(self) -> None:
-        target = ClassFactory.elements(5)
-        for attr, choice in zip(target.attrs, (None, 2, 2, 3, 3), strict=True):
-            attr.restrictions = Restrictions(
-                min_occurs=1,
-                max_occurs=2,
-                sequence=1,
-                choice=choice,
-                path=[("s", 1, 1, 2), *([("c", choice, 1, 1)] if choice else [])],
-            )
+        sequence = ("s", 1, 1, 2)
+        first, second = ("c", 2, 1, 1), ("c", 3, 1, 1)
+        target = self.create_class(
+            (None, [(sequence, ("e", 0, 1, 1))]),
+            (2, [(sequence, first, ("e", 1, 1, 1))]),
+            (2, [(sequence, first, ("e", 2, 1, 1))]),
+            (3, [(sequence, second, ("e", 3, 1, 1))]),
+            (3, [(sequence, second, ("e", 4, 1, 1))]),
+        )
 
         self.processor.process(target)
 
@@ -176,12 +200,12 @@ class CreateCompoundFieldsTests(FactoryTestCase):
 
     def test_group_sequences_with_repeated_elements(self) -> None:
         """Test a repetition with many values per field, (a{2},b){1,3}."""
-        target = ClassFactory.elements(3)
-        for attr, max_occurs in zip(target.attrs, (6, 3, 1), strict=True):
-            attr.restrictions = Restrictions(min_occurs=1, max_occurs=max_occurs)
-        for attr in target.attrs[:2]:
-            attr.restrictions.sequence = 1
-            attr.restrictions.path = [("s", 1, 1, 3)]
+        sequence = ("s", 1, 1, 3)
+        target = self.create_class(
+            (None, [(sequence, ("e", 0, 2, 2))]),
+            (None, [(sequence, ("e", 1, 1, 1))]),
+            (None, [(("e", 2, 1, 1),)]),
+        )
 
         last = target.attrs[2]
         self.processor.process(target)
@@ -189,77 +213,61 @@ class CreateCompoundFieldsTests(FactoryTestCase):
         self.assertEqual(2, len(target.attrs))
         self.assertEqual(2, len(target.attrs[0].choices))
         self.assertEqual(
-            Restrictions(min_occurs=2, max_occurs=9), target.attrs[0].restrictions
+            Restrictions(min_occurs=3, max_occurs=9), target.attrs[0].restrictions
         )
         self.assertIs(last, target.attrs[1])
 
     def test_group_sequences_with_optional_elements(self) -> None:
         """Test repetitions that can skip some or all of their fields."""
         sequence, pair = ("s", 1, 0, 3), ("s", 2, 0, 1)
-        optional, required = (0, [sequence]), (1, [sequence])
         cases = {
-            "(a?,b?){0,3}": ([optional, optional], 1),
-            "((a,b?)?){0,3}": ([(1, [sequence, pair]), (0, [sequence, pair])], 1),
-            "(a,b){0,3}": ([required, required], 2),
-            "(a,b?){0,3}": ([required, optional], 2),
-            "((a,b)?){0,3}": ([(1, [sequence, pair]), (1, [sequence, pair])], 2),
-            "(a?,b?)": ([(0, [("s", 1, 1, 1)]), (0, [("s", 1, 1, 1)])], 2),
+            "(a?,b?){0,3}": ([sequence], (0, 0), 1),
+            "((a,b?)?){0,3}": ([sequence, pair], (1, 0), 1),
+            "(a,b?){0,3}": ([sequence], (1, 0), 1),
+            "(a,b){0,3}": ([sequence], (1, 1), 2),
+            "((a,b)?){0,3}": ([sequence, pair], (1, 1), 2),
+            "(a?,b?)": ([("s", 1, 1, 1)], (0, 0), 2),
         }
 
-        for shape, (elements, expected) in cases.items():
+        for shape, (path, elements, expected) in cases.items():
             with self.subTest(shape=shape):
-                target = ClassFactory.elements(2)
-                for attr, (own, path) in zip(target.attrs, elements, strict=True):
-                    attr.restrictions = Restrictions(
-                        min_occurs=0,
-                        max_occurs=path[0][3],
-                        sequence=1,
-                        path=path,
-                        own_min_occurs=own,
+                target = self.create_class(
+                    *(
+                        (None, [(*path, ("e", index, min_occurs, 1))])
+                        for index, min_occurs in enumerate(elements)
                     )
+                )
 
                 self.processor.process(target)
                 self.assertEqual(expected, len(target.attrs))
 
     def test_group_sequences_with_choice(self) -> None:
-        """Test a choice with many values per repetition, (a,(b|(c,b))){1,2}."""
+        """Test choices with one or more values, (a,(b|c)){1,2}, (a,(b|(c,b))){1,2}."""
         sequence, choice, branch = ("s", 1, 1, 2), ("c", 2, 1, 1), ("s", 3, 1, 1)
-        target = ClassFactory.elements(3)
-        for attr, path in zip(
-            target.attrs,
-            ([sequence], [sequence, choice], [sequence, choice, branch]),
-            strict=True,
-        ):
-            attr.restrictions = Restrictions(
-                min_occurs=1, max_occurs=2, sequence=1, path=path
-            )
-        for attr in target.attrs[1:]:
-            attr.restrictions.choice = 2
+        a = (None, [(sequence, ("e", 0, 1, 1))])
+        b = (sequence, choice, ("e", 1, 1, 1))
+        c = (2, [(sequence, choice, branch, ("e", 2, 1, 1))])
 
-        without_branches = target.clone()
-        target.attrs[1].restrictions.branches = [
-            Restrictions(min_occurs=1, max_occurs=2, path=path)
-            for path in ([sequence, choice], [sequence, choice, branch])
-        ]
+        target = self.create_class(a, (2, [b]), c)
+        self.processor.process(target)
+        self.assertEqual(2, len(target.attrs))
 
+        nested = (sequence, choice, branch, ("e", 3, 1, 1))
+        target = self.create_class(a, (2, [b, nested]), c)
         self.processor.process(target)
         self.assertEqual(1, len(target.attrs))
-        self.assertEqual(6, target.attrs[0].restrictions.max_occurs)
-
-        self.processor.process(without_branches)
-        self.assertEqual(2, len(without_branches.attrs))
+        self.assertEqual(
+            Restrictions(min_occurs=2, max_occurs=6), target.attrs[0].restrictions
+        )
 
     def test_group_sequences_ignores_wider_choices(self) -> None:
         """Test a sequence inside a choice, c|(a{2},b){1,2}."""
         choice, sequence = ("c", 1, 1, 1), ("s", 2, 1, 2)
-        target = ClassFactory.elements(3)
-        for attr, max_occurs in zip(target.attrs, (4, 2, 1), strict=True):
-            attr.restrictions = Restrictions(
-                min_occurs=1, max_occurs=max_occurs, choice=1, path=[choice]
-            )
-        for attr in target.attrs[:2]:
-            attr.restrictions.sequence = 2
-            attr.restrictions.path = [choice, sequence]
+        target = self.create_class(
+            (1, [(choice, sequence, ("e", 0, 2, 2))]),
+            (1, [(choice, sequence, ("e", 1, 1, 1))]),
+            (1, [(choice, ("e", 2, 1, 1))]),
+        )
 
         self.processor.process(target)
 
@@ -269,11 +277,12 @@ class CreateCompoundFieldsTests(FactoryTestCase):
     def test_group_fields_resets_sequence(self) -> None:
         # The choice is the only content of the sequence or an effective choice
         for choices in ((2, 2, 2), (None, -1, -1)):
-            target = ClassFactory.elements(3)
-            for attr, choice in zip(target.attrs, choices, strict=True):
-                attr.restrictions = Restrictions(
-                    min_occurs=1, max_occurs=2, sequence=1, choice=choice
+            target = self.create_class(
+                *(
+                    (choice, [(("s", 1, 1, 2), ("e", index, 1, 1))])
+                    for index, choice in enumerate(choices)
                 )
+            )
 
             self.processor.process(target)
 
@@ -381,55 +390,3 @@ class CreateCompoundFieldsTests(FactoryTestCase):
         self.assertEqual(expected_res, actual.restrictions)
         self.assertEqual(attr.help, actual.help)
         self.assertFalse(actual.fixed)
-
-    def test_sum_counters(self) -> None:
-        counters = {
-            ("g", 184, 1, 1): {
-                "min": [],
-                "max": [],
-                ("s", 183, 1, 1): {
-                    "min": [],
-                    "max": [],
-                    ("g", 185, 1, 1): {
-                        "min": [],
-                        "max": [],
-                        ("s", 188, 1, 1): {
-                            "min": [],
-                            "max": [],
-                            ("c", 192, 1, 1): {
-                                "min": [0],
-                                "max": [1],
-                                ("s", 193, 1, 1): {
-                                    "min": [0, 0],
-                                    "max": [1, 1],
-                                    ("c", 200, 1, 1): {"min": [0, 0], "max": [1, 1]},
-                                },
-                            },
-                        },
-                    },
-                },
-            }
-        }
-
-        result = self.processor.sum_counters(counters)
-        self.assertEqual((0, 3), (sum(result[0]), sum(result[1])))
-
-    def test_update_counters(self) -> None:
-        attr = AttrFactory.create()
-        attr.restrictions.min_occurs = 2
-        attr.restrictions.max_occurs = 3
-        attr.restrictions.path = [("c", 0, 1, 1)]
-
-        counters = {}
-        self.processor.update_counters(attr, counters)
-
-        expected = {("c", 0, 1, 1): {"max": [3], "min": [0]}}
-        self.assertEqual(expected, counters)
-
-        attr.restrictions.min_occurs = 2
-        attr.restrictions.path = [("c", 0, 2, 1)]
-
-        counters = {}
-        self.processor.update_counters(attr, counters)
-        expected = {("c", 0, 2, 1): {"max": [3], "min": [2]}}
-        self.assertEqual(expected, counters)

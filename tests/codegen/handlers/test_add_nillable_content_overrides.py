@@ -132,6 +132,8 @@ class AddNillableContentOverridesTests(FactoryTestCase):
         )
         self.assertEqual(7, len(target.attrs))
         self.assertFalse(any(attr.accepts_none for attr in base.attrs))
+        self.assertTrue(target.accepts_nil)
+        self.assertTrue(base.accepts_nil)
 
     def test_process_not_nillable(self) -> None:
         base = ClassFactory.create(attrs=[AttrFactory.extension()])

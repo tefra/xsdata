@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import abc
+import copy
 import re
 from abc import ABC
 from collections.abc import Iterable, Iterator
@@ -760,12 +761,14 @@ class EventGenerator:
         for value in items:
             yield self.convert_any_type(writer, value, var, namespace)
 
-    @classmethod
-    def join_text(cls, values: Iterable) -> Iterator:
+    def join_text(self, values: Iterable) -> Iterator:
         """Join consecutive strings.
 
         The writer reads a second data event in a row as the element tail.
+        The tail of a generic element is moved to the text that follows it,
+        otherwise the next string would be read as the tail of the parent.
         """
+        any_element = self.context.class_type.any_element
         text = None
         for value in values:
             if isinstance(value, str):
@@ -775,6 +778,11 @@ class EventGenerator:
             if text is not None:
                 yield text
                 text = None
+
+            if isinstance(value, any_element) and value.tail:
+                text = value.tail
+                value = copy.copy(value)
+                value.tail = None
 
             yield value
 

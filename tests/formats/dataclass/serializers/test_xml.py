@@ -171,3 +171,16 @@ class XmlSerializerTests(TestCase):
         )
         self.assertEqual(expected, xml)
         self.assertEqual(book, XmlParser().from_string(xml, Book))
+
+    def test_mixed_content_text_after_any_element_with_tail(self) -> None:
+        @dataclass
+        class Para:
+            content: list[object] = field(
+                default_factory=list,
+                metadata={"type": "Wildcard", "namespace": "##any", "mixed": True},
+            )
+
+        para = Para(content=[AnyElement(qname="br", text="", tail="a"), "b"])
+        xml = XmlSerializer().render(para)
+        expected = '<?xml version="1.0" encoding="UTF-8"?>\n<Para><br/>ab</Para>'
+        self.assertEqual(expected, xml)

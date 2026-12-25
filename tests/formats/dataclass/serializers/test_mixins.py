@@ -1152,6 +1152,48 @@ class EventGeneratorTests(TestCase):
             [(var, [[]])], list(self.generator.next_value(cls([[]]), meta))
         )
 
+    def test_next_value_with_sequential_compound_field(self) -> None:
+        cls = make_dataclass(
+            "SequentialCompound",
+            [
+                (
+                    "a",
+                    list[str],
+                    field(metadata={"type": "Element", "sequence": 1}),
+                ),
+                (
+                    "choice",
+                    list[list[str] | int | None],
+                    field(
+                        metadata={
+                            "type": "Elements",
+                            "sequence": 1,
+                            "choices": (
+                                {"name": "b", "type": int, "nillable": True},
+                                {"name": "c", "type": list[str], "tokens": True},
+                            ),
+                        },
+                    ),
+                ),
+            ],
+        )
+        meta = self.generator.context.build(cls)
+        a = next(meta.find_children("a"))
+        choice = meta.choices[0]
+        obj = cls(["x", "y", "z"], [1, None, ["2", "3"]])
+
+        self.assertEqual(
+            [
+                (a, "x"),
+                (choice, [1]),
+                (a, "y"),
+                (choice, [None]),
+                (a, "z"),
+                (choice, [["2", "3"]]),
+            ],
+            list(self.generator.next_value(obj, meta)),
+        )
+
     def test_encode_any_attribute(self) -> None:
         for value in ("{urn:x}a", "{urn:x-y}a", "{http://x.y/z#}a"):
             actual = self.generator.encode_any_attribute(value)

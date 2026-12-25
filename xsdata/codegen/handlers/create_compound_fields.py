@@ -134,6 +134,8 @@ class CreateCompoundFields(RelativeHandlerInterface):
         min_occurs, max_occurs = self.sum_counters(counters)
         name = self.choose_name(target, names, list(filter(None, substitutions)))
 
+        sequence = self.find_shared_sequence(target, attrs) if choice > 0 else None
+
         compound_attr = Attr(
             name=name,
             index=0,
@@ -142,10 +144,28 @@ class CreateCompoundFields(RelativeHandlerInterface):
             restrictions=Restrictions(
                 min_occurs=sum(min_occurs),
                 max_occurs=max(max_occurs) if choice > 0 else sum(max_occurs),
+                sequence=sequence,
             ),
             choices=choices,
         )
         target.attrs.insert(pos, compound_attr)
+
+    @classmethod
+    def find_shared_sequence(cls, target: Class, attrs: list[Attr]) -> int | None:
+        """Find the repeating sequence the choice shares with the other attrs.
+
+        Args:
+            target: The target class instance, without the choice attrs
+            attrs: A list of attrs that belong to the same choice
+
+        Returns:
+            The sequence number or None if the choice doesn't have to be
+            rendered in parallel with the other attrs.
+        """
+        sequences = {attr.restrictions.sequence for attr in attrs}
+        siblings = {attr.restrictions.sequence for attr in target.attrs}
+        shared = sequences & siblings
+        return shared.pop() if len(sequences) == len(shared) == 1 else None
 
     def sum_counters(self, counters: dict) -> tuple[list[int], list[int]]:
         """Sum the min/max occurrences for the compound attr.

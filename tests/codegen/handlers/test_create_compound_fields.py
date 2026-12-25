@@ -138,6 +138,30 @@ class CreateCompoundFieldsTests(FactoryTestCase):
         self.assertEqual(1, len(target.attrs))
         self.assertEqual(expected_res, target.attrs[0].restrictions)
 
+    def test_group_fields_in_repeating_sequence(self) -> None:
+        target = ClassFactory.elements(5)
+        for attr, choice in zip(target.attrs, (None, 2, 2, 3, 3), strict=True):
+            attr.restrictions = Restrictions(
+                min_occurs=1, max_occurs=2, sequence=1, choice=choice
+            )
+
+        self.processor.process(target)
+
+        self.assertEqual([1, 1, 1], [x.restrictions.sequence for x in target.attrs])
+
+    def test_group_fields_resets_sequence(self) -> None:
+        # The choice is the only content of the sequence or an effective choice
+        for choices in ((2, 2, 2), (None, -1, -1)):
+            target = ClassFactory.elements(3)
+            for attr, choice in zip(target.attrs, choices, strict=True):
+                attr.restrictions = Restrictions(
+                    min_occurs=1, max_occurs=2, sequence=1, choice=choice
+                )
+
+            self.processor.process(target)
+
+            self.assertIsNone(target.attrs[-1].restrictions.sequence)
+
     def test_choose_name(self) -> None:
         target = ClassFactory.create()
 

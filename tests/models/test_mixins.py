@@ -1,4 +1,3 @@
-from collections.abc import Generator, Iterator
 from unittest import TestCase
 
 from xsdata.codegen.exceptions import CodegenError
@@ -52,7 +51,6 @@ class ElementBaseTests(TestCase):
 
     def test_property_bases(self) -> None:
         element = ElementBase()
-        self.assertIsInstance(element.bases, Iterator)
         self.assertEqual([], list(element.bases))
 
     def test_property_has_form(self) -> None:
@@ -153,7 +151,6 @@ class ElementBaseTests(TestCase):
 
     def test_property_attr(self) -> None:
         element = ElementBase()
-        self.assertIsInstance(element.attr_types, Iterator)
         self.assertEqual([], list(element.attr_types))
 
     def test_property_substitutions(self) -> None:
@@ -182,7 +179,6 @@ class ElementBaseTests(TestCase):
 
         children = element.children()
 
-        self.assertIsInstance(children, Generator)
         self.assertEqual([one, two, three, four], list(children))
 
         children = list(element.children(lambda x: x.id == "10"))

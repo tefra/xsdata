@@ -140,5 +140,4 @@ class XmlEventHandlerTests(TestCase):
 
     def test_get_base_url(self) -> None:
         self.assertIsNone(get_base_url(None, None))
-        self.assertIsNone(get_base_url(None, None))
         self.assertEqual("config/", get_base_url("config/", "/tmp/foo.xml"))

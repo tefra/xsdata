@@ -85,8 +85,6 @@ class AttrTests(FactoryTestCase):
         attr.types.append(AttrTypeFactory.create("foo", forward=True))
         self.assertFalse(attr.is_circular_ref)
 
-        self.assertFalse(attr.is_circular_ref)
-
         attr.types.append(AttrTypeFactory.create("foo", circular=True))
         self.assertTrue(attr.is_circular_ref)
 
@@ -107,7 +105,7 @@ class AttrTests(FactoryTestCase):
         self.assertTrue(attr.is_prohibited)
 
         attr.restrictions.max_occurs = 1
-        self.assertFalse(attr.is_list)
+        self.assertFalse(attr.is_prohibited)
 
     def test_property_is_optional(self) -> None:
         attr = AttrFactory.create(restrictions=Restrictions(min_occurs=0))

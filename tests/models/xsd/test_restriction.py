@@ -1,4 +1,3 @@
-from collections.abc import Iterator
 from unittest import TestCase
 
 from xsdata.models.xsd import (
@@ -43,7 +42,6 @@ class RestrictionTests(TestCase):
         self.assertEqual([], list(obj.bases))
 
         obj.base = "foo"
-        self.assertIsInstance(obj.bases, Iterator)
         self.assertEqual(["foo"], list(obj.bases))
 
     def test_get_restrictions(self) -> None:

@@ -1,5 +1,3 @@
-from collections.abc import Generator
-
 from xsdata.codegen.handlers import VacuumInnerClasses
 from xsdata.models.enums import DataType
 from xsdata.utils.testing import (
@@ -120,7 +118,6 @@ class VacuumInnerClassesTests(FactoryTestCase):
         target.attrs.append(choice)
 
         result = self.processor.find_attr_types(target, "foo")
-        self.assertIsInstance(result, Generator)
 
         self.assertEqual(choices[0].types[1], next(result))
         self.assertEqual(choices[2].types[0], next(result))

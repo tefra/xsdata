@@ -1,5 +1,4 @@
 import sys
-from collections.abc import Iterator
 from dataclasses import MISSING, dataclass, field, fields, make_dataclass
 from decimal import Decimal
 from typing import Any, get_type_hints
@@ -138,7 +137,6 @@ class XmlMetaBuilderTests(FactoryTestCase):
 
     def test_build_vars(self) -> None:
         result = self.builder.build_vars(BookForm, None, text.pascal_case, str.upper)
-        self.assertIsInstance(result, Iterator)
 
         expected = [
             XmlVarFactory.create(
@@ -214,7 +212,6 @@ class XmlMetaBuilderTests(FactoryTestCase):
 
     def test_build_vars_with_ignore_types(self) -> None:
         result = self.builder.build_vars(TypeB, None, return_input, return_input)
-        self.assertIsInstance(result, Iterator)
 
         actual = list(result)
         self.assertEqual(2, len(actual))

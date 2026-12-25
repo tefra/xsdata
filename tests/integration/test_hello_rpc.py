@@ -2,7 +2,6 @@ import os
 from unittest import TestCase, mock
 from xml.etree.ElementTree import QName
 
-import pytest
 from click.testing import CliRunner
 
 from tests import fixtures_dir, root
@@ -84,11 +83,3 @@ class HelloRpcServiceTests(TestCase):
         self.assertEqual(fault, result.body.fault)
 
         mock_most.assert_called_once_with(url, data=request, headers=headers)
-
-    @pytest.mark.skip
-    def test_live(self) -> None:
-        config = Config.from_service(HelloGetHelloAsString)
-        serializer = XmlSerializer(config=SerializerConfig(indent="  "))
-        client = Client(config=config, serializer=serializer)
-        result = client.send({"Body": {"getHelloAsString": {"arg0": "chris"}}})
-        print(result)

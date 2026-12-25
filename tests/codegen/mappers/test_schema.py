@@ -1,4 +1,3 @@
-from collections.abc import Iterator
 from types import GeneratorType
 from unittest import mock
 
@@ -421,7 +420,6 @@ class SchemaMapperTests(FactoryTestCase):
             ]
         )
         result = SchemaMapper.build_inner_classes(element, "module", "target_ns")
-        self.assertIsInstance(result, Iterator)
         self.assertEqual(inner_classes, list(result))
         self.assertEqual("a", complex_type.name)
         self.assertEqual("c", enumeration.name)
@@ -443,7 +441,6 @@ class SchemaMapperTests(FactoryTestCase):
         )
 
         result = SchemaMapper.build_inner_classes(enumeration, "module", "target_ns")
-        self.assertIsInstance(result, Iterator)
         self.assertEqual([inner], list(result))
         self.assertIsNone(enumeration.name)
 

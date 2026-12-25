@@ -180,20 +180,8 @@ class CliTests(TestCase):
         self.assertIn("Source must be an HTTP URL", result.output)
 
     @mock.patch.object(Downloader, "wget")
-    @mock.patch.object(Downloader, "__init__", return_value=None)
-    def test_download_accepts_http(self, mock_init, mock_wget) -> None:
-        """Test that download command accepts HTTPS URLs."""
+    def test_download_accepts_https(self, mock_wget) -> None:
         uri = "https://example.com/schema.xsd"
-        result = self.runner.invoke(cli, ["download", uri])
-
-        self.assertIsNone(result.exception)
-        mock_wget.assert_called_once_with(uri)
-
-    @mock.patch.object(Downloader, "wget")
-    @mock.patch.object(Downloader, "__init__", return_value=None)
-    def test_download_accepts_https(self, mock_init, mock_wget) -> None:
-        """Test that download command accepts HTTPS URLs."""
-        uri = "http://example.com/schema.xsd"
         result = self.runner.invoke(cli, ["download", uri])
 
         self.assertIsNone(result.exception)

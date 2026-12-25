@@ -21,7 +21,6 @@ class NamespacesTests(TestCase):
         ns_map: dict = {}
         self.assertEqual("ns0", load_prefix("a", ns_map))
         self.assertEqual("ns0", load_prefix("a", ns_map))
-        self.assertEqual("ns0", load_prefix("a", ns_map))
         self.assertEqual("xs", load_prefix(Namespace.XS.uri, ns_map))
         self.assertEqual("soapenv", load_prefix(Namespace.SOAP_ENV.uri, ns_map))
 

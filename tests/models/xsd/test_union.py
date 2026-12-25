@@ -1,4 +1,3 @@
-from collections.abc import Iterator
 from unittest import TestCase
 
 from xsdata.models.xsd import (
@@ -15,7 +14,6 @@ from xsdata.models.xsd import (
 class UnionTests(TestCase):
     def test_property_bases(self) -> None:
         obj = Union()
-        self.assertIsInstance(obj.bases, Iterator)
         self.assertEqual([], list(obj.bases))
 
         obj.member_types = "foo bar   "

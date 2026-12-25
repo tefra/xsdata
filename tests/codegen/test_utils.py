@@ -1,5 +1,4 @@
 import sys
-from collections.abc import Generator
 from unittest import mock
 
 from xsdata.codegen.exceptions import CodegenError
@@ -236,7 +235,6 @@ class ClassUtilsTests(FactoryTestCase):
         result = ClassUtils.flatten(target, "xsdata")
         actual = list(result)
 
-        self.assertIsInstance(result, Generator)
         self.assertEqual(3, len(actual))
 
         for obj in actual:

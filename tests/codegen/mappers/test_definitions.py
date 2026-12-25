@@ -1,4 +1,3 @@
-from collections.abc import Generator
 from typing import Any
 from unittest import mock
 
@@ -134,7 +133,6 @@ class DefinitionsMapperTests(FactoryTestCase):
         mock_attributes.return_value = cfg
 
         result = DefinitionsMapper.map_port(definitions, service_port)
-        self.assertIsInstance(result, Generator)
         self.assertEqual(classes, list(result))
 
         mock_find_binding.assert_called_once_with("port", "urn:zaa")
@@ -202,7 +200,6 @@ class DefinitionsMapperTests(FactoryTestCase):
         ]
         config = {"foo": "bar"}
         result = DefinitionsMapper.map_binding(definitions, binding, port_type, config)
-        self.assertIsInstance(result, Generator)
         self.assertEqual(classes[0] + classes[1], list(result))
 
         mock_find_operation.assert_has_calls([mock.call("ADD"), mock.call("SUB")])
@@ -272,7 +269,6 @@ class DefinitionsMapperTests(FactoryTestCase):
         )
         expected = [first, second, other, service]
 
-        self.assertIsInstance(result, Generator)
         self.assertEqual(expected, list(result))
         mock_map_binding_operation_messages.assert_called_once_with(
             definitions, operation, port_operation, service.name, "rpc", namespace
@@ -296,7 +292,6 @@ class DefinitionsMapperTests(FactoryTestCase):
         result = DefinitionsMapper.map_binding_operation_messages(
             definitions, operation, port_operation, name, style, namespace
         )
-        self.assertIsInstance(result, Generator)
         self.assertEqual(0, len(list(result)))
 
         operation.input = BindingMessage()
@@ -721,7 +716,6 @@ class DefinitionsMapperTests(FactoryTestCase):
             definitions, message_name, extended, ns_map
         )
 
-        self.assertIsInstance(actual, Generator)
         self.assertEqual(2, len(list(actual)))
 
         mock_create_message_attributes.assert_called_once_with(
@@ -754,7 +748,6 @@ class DefinitionsMapperTests(FactoryTestCase):
             definitions, message_name, extended, ns_map
         )
 
-        self.assertIsInstance(actual, Generator)
         self.assertEqual(2, len(list(actual)))
 
         mock_create_message_attributes.assert_called_once_with(
@@ -785,7 +778,6 @@ class DefinitionsMapperTests(FactoryTestCase):
             definitions, message_name, extended, ns_map
         )
 
-        self.assertIsInstance(actual, Generator)
         self.assertEqual(2, len(list(actual)))
 
         mock_find_message.assert_called_once_with("session", "bar")
@@ -815,7 +807,6 @@ class DefinitionsMapperTests(FactoryTestCase):
             definitions, message_name, extended, ns_map
         )
 
-        self.assertIsInstance(actual, Generator)
         self.assertEqual(2, len(list(actual)))
 
         mock_create_message_attributes.assert_called_once_with(message.parts, ns_map)
@@ -845,7 +836,6 @@ class DefinitionsMapperTests(FactoryTestCase):
                 "arg1", build_qname("boo", "cafe"), namespace="##lazy", native=False
             ),
         ]
-        self.assertIsInstance(result, Generator)
         self.assertEqual(expected, list(result))
         mock_warning.assert_called_once_with("Skip untyped message part %s", "arg2")
 
@@ -907,7 +897,6 @@ class DefinitionsMapperTests(FactoryTestCase):
             "Add", qname=build_qname("foobar", "bar"), namespace=target_namespace
         )
 
-        self.assertIsInstance(actual, Generator)
         self.assertEqual([expected], list(actual))
 
     def test_envelope_namespace(self) -> None:

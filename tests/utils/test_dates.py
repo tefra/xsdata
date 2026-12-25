@@ -82,7 +82,7 @@ class DatesUtilsTests(TestCase):
         args = parse_date_args("2020", "%Y%z")
 
         self.assertEqual(2020, next(args))
-        self.assertIsNone(None, next(args))
+        self.assertIsNone(next(args))
         self.assertIsNone(next(args, None))
 
     def test_parse_date_args_trim_input(self) -> None:

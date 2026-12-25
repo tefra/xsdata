@@ -174,7 +174,7 @@ class NodeParserTests(TestCase):
 
         self.assertEqual(1, len(queue))
         self.assertEqual(0, actual.position)
-        self.assertTrue("b", actual.xsi_nil)
+        self.assertTrue(actual.xsi_nil)
 
     def test_start_with_fail_on_unexpected_root(self) -> None:
         self.parser.config.fail_on_unexpected_root = True

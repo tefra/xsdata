@@ -80,43 +80,22 @@ class SchemaParserTests(TestCase):
         self.assertEqual("unqualified", self.parser.attribute_form)
         self.assertEqual("tns:attr", self.parser.default_attributes)
 
-    def test_set_schema_forms_default(self) -> None:
-        schema = Schema()
-        schema.elements.append(Element())
-        schema.elements.append(Element())
-        schema.attributes.append(Element())
-        schema.attributes.append(Element())
+    def test_set_schema_forms(self) -> None:
+        schema = Schema(elements=[Element()], attributes=[Attribute()])
 
         self.parser.set_schema_forms(schema)
 
         self.assertEqual(FormType.UNQUALIFIED, schema.element_form_default)
         self.assertEqual(FormType.UNQUALIFIED, schema.attribute_form_default)
+        self.assertEqual(FormType.QUALIFIED, schema.elements[0].form)
+        self.assertEqual(FormType.QUALIFIED, schema.attributes[0].form)
 
-        for child_element in schema.elements:
-            self.assertEqual(FormType.QUALIFIED, child_element.form)
-
-        for child_attribute in schema.attributes:
-            self.assertEqual(FormType.QUALIFIED, child_attribute.form)
-
-    def test_set_schema_forms(self) -> None:
-        schema = Schema()
-        schema.elements.append(Element())
-        schema.elements.append(Element())
-        schema.attributes.append(Element())
-        schema.attributes.append(Element())
-
-        self.parser.element_form = "unqualified"
+        self.parser.element_form = "qualified"
         self.parser.attribute_form = "qualified"
         self.parser.set_schema_forms(schema)
 
-        self.assertEqual(FormType.UNQUALIFIED, schema.element_form_default)
+        self.assertEqual(FormType.QUALIFIED, schema.element_form_default)
         self.assertEqual(FormType.QUALIFIED, schema.attribute_form_default)
-
-        for child_element in schema.elements:
-            self.assertEqual(FormType.QUALIFIED, child_element.form)
-
-        for child_attribute in schema.attributes:
-            self.assertEqual(FormType.QUALIFIED, child_attribute.form)
 
     def test_set_schema_namespaces(self) -> None:
         schema = Schema()

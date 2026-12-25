@@ -1,7 +1,7 @@
 import sys
 from unittest import TestCase
 
-from xsdata.models.xsd import Choice
+from xsdata.models.xsd import Choice, Element, Sequence
 
 
 class ChoiceTests(TestCase):
@@ -16,4 +16,10 @@ class ChoiceTests(TestCase):
 
     def test_get_restrictions(self) -> None:
         obj = Choice(min_occurs=1, max_occurs=2)
+        self.assertEqual({"path": [("c", obj.uid, 1, 2)]}, obj.get_restrictions())
+
+        obj.elements.append(Element())
+        self.assertEqual({"path": [("sc", obj.uid, 1, 2)]}, obj.get_restrictions())
+
+        obj.sequences.append(Sequence())
         self.assertEqual({"path": [("c", obj.uid, 1, 2)]}, obj.get_restrictions())

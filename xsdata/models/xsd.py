@@ -465,9 +465,20 @@ class Choice(AnnotationBase):
         self.max_occurs = validate_max_occurs(self.min_occurs, self.max_occurs)
 
     def get_restrictions(self) -> dict[str, Anything]:
-        """Return the restrictions dictionary of this element."""
+        """Return the restrictions dictionary of this element.
+
+        The only option of a choice isn't optional.
+        """
+        options = (
+            *self.elements,
+            *self.groups,
+            *self.choices,
+            *self.sequences,
+            *self.any,
+        )
+        name = "sc" if len(options) == 1 else "c"
         return {
-            "path": [("c", self.uid, self.min_occurs, self.max_occurs)],
+            "path": [(name, self.uid, self.min_occurs, self.max_occurs)],
         }
 
 

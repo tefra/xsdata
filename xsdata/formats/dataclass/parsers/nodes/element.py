@@ -84,7 +84,7 @@ class ElementNode(XmlNode):
         # order as children are built. It lets binding disambiguate sibling
         # wrappers that reuse the same item element name (e.g. two wrappers
         # whose items are both named ``Property``).
-        self.wrappers: dict[str, list[str]] = {}
+        self.wrappers: dict[str, list[str | None]] = {}
 
     def bind(
         self,
@@ -291,7 +291,7 @@ class ElementNode(XmlNode):
         """
         wrapper = self.pop_wrapper(qname)
         for var in self.meta.find_children(qname):
-            if wrapper and var.wrapper_qname != wrapper:
+            if var.wrapper_qname != wrapper:
                 continue
 
             if var.is_wildcard:
@@ -556,7 +556,7 @@ class ElementNode(XmlNode):
             ParserError: If the child element is unknown
         """
         for var in self.meta.find_children(qname):
-            if wrapper and var.wrapper_qname != wrapper:
+            if var.wrapper_qname != wrapper:
                 continue
 
             unique = 0 if not var.is_element or var.list_element else var.index
@@ -567,7 +567,7 @@ class ElementNode(XmlNode):
                     if unique:
                         self.assigned.add(unique)
 
-                    if wrapper:
+                    if self.meta.wrappers:
                         self.wrappers.setdefault(qname, []).append(wrapper)
 
                     return node

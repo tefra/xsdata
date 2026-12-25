@@ -25,6 +25,7 @@ class RestrictionsTests(TestCase):
             path=[("s", 0, 1, 1)],
             branches=[Restrictions(path=[("c", 1, 1, 1)])],
             process_contents="skip",
+            own_min_occurs=1,
         )
 
     def test_property_is_list(self) -> None:
@@ -74,9 +75,15 @@ class RestrictionsTests(TestCase):
 
         b.min_occurs = 0
         b.max_occurs = 1
+        b.own_min_occurs = 1
         a.merge(b)
         self.assertEqual(0, a.min_occurs)
         self.assertEqual(1, a.max_occurs)
+        self.assertEqual(1, a.own_min_occurs)
+
+        b.own_min_occurs = 0
+        a.merge(b)
+        self.assertEqual(1, a.own_min_occurs)
 
     def test_asdict(self) -> None:
         expected = {

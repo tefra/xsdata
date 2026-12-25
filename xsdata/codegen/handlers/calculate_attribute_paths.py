@@ -86,6 +86,7 @@ class CalculateAttributePaths(HandlerInterface):
         assert attr.restrictions.min_occurs is not None
         assert attr.restrictions.max_occurs is not None
 
+        attr.restrictions.own_min_occurs = attr.restrictions.min_occurs
         attr.restrictions.min_occurs *= min_occurs
         attr.restrictions.max_occurs *= max_occurs
 

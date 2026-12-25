@@ -169,6 +169,7 @@ class DisambiguateChoices(RelativeHandlerInterface):
             circular=is_circular,
         )
         choice.types = [ref_type]
+        choice.default = None
         if not inner:
             self.container.add(ref_class)
         else:
@@ -260,6 +261,7 @@ class DisambiguateChoices(RelativeHandlerInterface):
             tag=Tag.EXTENSION,
             name=DEFAULT_ATTR_NAME,
             namespace=None,
+            default=choice.default,
             restrictions=choice.restrictions.clone(
                 min_occurs=1,
                 max_occurs=1,

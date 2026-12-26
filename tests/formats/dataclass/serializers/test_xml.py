@@ -67,6 +67,17 @@ class XmlSerializerTests(TestCase):
         )
         self.assertIsNone(parser.from_string(absent, Address).country)
 
+    def test_render_nillable_attributes_only_type(self) -> None:
+        @dataclass
+        class Uid:
+            class Meta:
+                nillable = True
+
+            val: str = field(metadata={"type": "Attribute"})
+
+        serializer = XmlSerializer(config=SerializerConfig(xml_declaration=False))
+        self.assertEqual('<Uid val="1"/>', serializer.render(Uid(val="1")))
+
     def test_qname_values_on_unqualified_child(self) -> None:
         @dataclass
         class Child:

@@ -72,13 +72,16 @@ The namespace name of the XML element
 ### `nillable`
 
 Specify if the attribute `xsi:nil="true"` is needed when the class is serialized and it
-doesn't have any meaningful content.
+doesn't have any meaningful content. It's ignored for classes without text or element
+fields, because they never have any content.
 
 ```python
 >>> @dataclass
 ... class Child:
 ...     class Meta:
 ...         nillable = True
+...
+...     value: str | None = field(default=None, metadata={"type": "Text"})
 ...
 >>> @dataclass
 ... class Root:

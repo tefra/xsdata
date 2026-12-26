@@ -40,6 +40,10 @@ jobs:
       - name: Test
         run: |
           pytest --cov=./xsdata --cov-report=xml --cov-branch --doctest-glob="docs/*.md"
+      # The tests write their generated code over the committed files
+      - name: Check for outdated fixtures
+        if: matrix.python == '3.11'
+        run: git diff --exit-code -- tests/fixtures
       - name: Upload coverage to Codecov
         uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
         with:

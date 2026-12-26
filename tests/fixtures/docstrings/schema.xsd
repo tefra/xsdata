@@ -78,12 +78,12 @@
       </xsd:sequence>
     </xsd:complexType>
   </xsd:element>
-  <xsd:element name="DoubleQuotesSummary">
+  <xsd:element name="DoubleQuotesSummary" type="xsd:string">
     <xsd:annotation>
       <xsd:documentation>Dont trip on quotes: "A", "B", "C", "D" My\Ipsum</xsd:documentation>
     </xsd:annotation>
   </xsd:element>
-    <xsd:element name="DoubleQuotesDescription">
+    <xsd:element name="DoubleQuotesDescription" type="xsd:string">
     <xsd:annotation>
       <xsd:documentation>Let's trip.
 

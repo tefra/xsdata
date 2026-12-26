@@ -157,8 +157,9 @@ class DictDecoder:
                 ns_map=EMPTY_MAP,
             )
 
+        create = self.config.class_factory or self.context.class_type.create
         try:
-            return self.config.class_factory(clazz, params)
+            return create(clazz, params)
         except TypeError as e:
             raise ParserError(e)
 

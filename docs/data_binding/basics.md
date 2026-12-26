@@ -171,9 +171,10 @@ Person(first_name='CHRIS', last_name='FOO')
 
 ```
 
-**Type:** `Callable[[type[T], dict[str, Any]], T]`
+**Type:** `Callable[[type[T], dict[str, Any]], T] | None`
 
-**Default:** `default_class_factory`, which returns `cls(**params)`
+**Default:** `None`, the class type creates the objects. For dataclasses that's
+`cls(**params)`
 
 ### `fail_on_unknown_properties`
 

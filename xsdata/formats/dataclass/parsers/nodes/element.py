@@ -112,6 +112,7 @@ class ElementNode(XmlNode):
         Returns:
             Whether the binding process was successful or not.
         """
+        create = self.config.class_factory or self.context.class_type.create
         obj: Any = None
         if not self.xsi_nil or self.meta.nillable:
             params: dict = {}
@@ -119,13 +120,13 @@ class ElementNode(XmlNode):
             self.bind_content(params, text, tail, objects)
             if self.xsi_nil:
                 self.bind_nil_elements(params)
-            obj = self.config.class_factory(self.meta.clazz, params)
+            obj = create(self.meta.clazz, params)
         elif self.accepts_nil_content():
             params = {}
             self.bind_attrs(params)
             self.bind_text(params, None)
             self.bind_nil_elements(params)
-            obj = self.config.class_factory(self.meta.clazz, params)
+            obj = create(self.meta.clazz, params)
 
         if self.derived_factory:
             obj = self.derived_factory(qname=qname, value=obj, type=self.xsi_type)

@@ -89,6 +89,17 @@ class AddAttributeSubstitutionsTests(FactoryTestCase):
         self.processor.process_attribute(target, second_attr)
         self.assertEqual(4, len(target.attrs))
 
+    def test_process_attribute_inserts_next_to_the_attr(self) -> None:
+        first, second, substitution = AttrFactory.list(3)
+        second.types = [AttrTypeFactory.create("foo")]
+        target = ClassFactory.create(attrs=[first, second])
+
+        self.processor.create_substitutions()
+        self.processor.substitutions["foo"] = [substitution]
+        self.processor.process_attribute(target, second)
+
+        self.assertEqual([first, substitution, second], target.attrs)
+
     @mock.patch.object(AddAttributeSubstitutions, "create_substitution")
     def test_create_substitutions(self, mock_create_substitution) -> None:
         ns = "xsdata"

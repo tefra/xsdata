@@ -1,8 +1,8 @@
 import sys
 from collections.abc import Iterator
-from typing import Any
 
 from xsdata.codegen.models import Attr, AttrType, Class, Extension, Restrictions
+from xsdata.codegen.paths import CHOICE, SEQUENCE, Place
 from xsdata.models.dtd import (
     Dtd,
     DtdAttribute,
@@ -186,48 +186,52 @@ class DtdMapper:
         target.extensions.append(extension)
 
     @classmethod
-    def build_content(cls, target: Class, content: DtdContent, **kwargs: Any):
+    def build_content(cls, target: Class, content: DtdContent, path: Place = ()):
         """Build class content.
 
         Args:
             target: The target class instance
             content: The dtd content instance.
-            **kwargs: Additional restriction arguments.
+            path: The steps from the outermost container to the content
         """
         content_type = content.type
         if content_type == DtdContentType.ELEMENT:
-            restrictions = cls.build_restrictions(content.occur, **kwargs)
+            restrictions = cls.build_restrictions(content.occur, path)
             cls.build_element(target, content.name, restrictions)
         elif content_type == DtdContentType.SEQ:
-            cls.build_content_tree(target, content, **kwargs)
+            cls.build_content_tree(target, content, SEQUENCE, path)
         elif content_type == DtdContentType.OR:
-            params = cls.build_occurs(content.occur)
-            params.update(
-                {
-                    "choice": unique_id(),
-                    "min_occurs": 0,
-                }
-            )
-            params.update(**kwargs)
-            cls.build_content_tree(target, content, **params)
+            cls.build_content_tree(target, content, CHOICE, path)
         else:  # content_type == DtdContentType.PCDATA:
-            restrictions = cls.build_restrictions(content.occur, **kwargs)
+            restrictions = cls.build_restrictions(content.occur)
             cls.build_value(target, restrictions)
 
     @classmethod
-    def build_content_tree(cls, target: Class, content: DtdContent, **kwargs: Any):
+    def build_content_tree(
+        cls, target: Class, content: DtdContent, name: str, path: Place
+    ):
         """Build the class content tree.
+
+        The parser nests the containers in pairs, (a,b,c) is (a,(b,c)),
+        the ones that occur once are part of their parent.
 
         Args:
             target: The target class instance
             content: The dtd content instance
-            **kwargs: Additional restriction arguments
+            name: The step name of the container
+            path: The steps from the outermost container to the content
         """
+        is_nested = bool(path) and path[-1][0] == name
+        if not is_nested or content.occur != DtdContentOccur.ONCE:
+            occurs = cls.build_occurs(content.occur)
+            step = (name, unique_id(), occurs["min_occurs"], occurs["max_occurs"])
+            path = (*path, step)
+
         if content.left:
-            cls.build_content(target, content.left, **kwargs)
+            cls.build_content(target, content.left, path)
 
         if content.right:
-            cls.build_content(target, content.right, **kwargs)
+            cls.build_content(target, content.right, path)
 
     @classmethod
     def build_occurs(cls, occur: DtdContentOccur) -> dict:
@@ -258,20 +262,19 @@ class DtdMapper:
         }
 
     @classmethod
-    def build_restrictions(cls, occur: DtdContentOccur, **kwargs: Any) -> Restrictions:
+    def build_restrictions(
+        cls, occur: DtdContentOccur, path: Place = ()
+    ) -> Restrictions:
         """Map the dtd content occur instance to a restriction instance.
 
         Args:
             occur: The DtdContentOccur to be mapped
-            **kwargs: Additional restriction arguments
+            path: The steps from the outermost container to the content
 
         Returns:
             The mapped restrictions instance.
         """
-        params = cls.build_occurs(occur)
-        params.update(kwargs)
-
-        return Restrictions(**params)
+        return Restrictions(path=list(path), **cls.build_occurs(occur))
 
     @classmethod
     def build_element(cls, target: Class, name: str, restrictions: Restrictions):

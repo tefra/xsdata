@@ -3,7 +3,7 @@ import operator
 import sys
 import unicodedata
 from collections.abc import Iterator
-from dataclasses import asdict, dataclass, field, fields, replace
+from dataclasses import dataclass, field, fields, replace
 from enum import IntEnum
 from typing import Any, Optional, TypeVar
 
@@ -189,7 +189,7 @@ class Restrictions(CodegenModel):
         ):
             result["required"] = True
 
-        for key, value in asdict(self).items():
+        for key, value in vars(self).items():
             if value is None or key in (
                 "choice",
                 "group",

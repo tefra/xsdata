@@ -45,14 +45,11 @@ class MergeAttributes(HandlerInterface):
         Args:
             target: The target class instance
         """
-        result: list[Attr] = []
+        result: dict[Attr, Attr] = {}
         for attr in target.attrs:
-            pos = collections.find(result, attr)
-            existing = result[pos] if pos > -1 else None
+            existing = result.setdefault(attr, attr)
 
-            if not existing:
-                result.append(attr)
-            elif not (attr.is_attribute or attr.is_enumeration):
+            if existing is not attr and not (attr.is_attribute or attr.is_enumeration):
                 existing.help = existing.help or attr.help
 
                 e_res = existing.restrictions
@@ -65,5 +62,5 @@ class MergeAttributes(HandlerInterface):
                 existing.fixed = False
                 existing.types.extend(attr.types)
 
-        target.attrs = result
+        target.attrs = list(result)
         ClassUtils.cleanup_class(target)

@@ -282,7 +282,7 @@ class AttrType(FlatModel):
         )
 
 
-@dataclass
+@dataclass(unsafe_hash=True)
 class Attr(CodegenModel):
     """Class field model representation.
 

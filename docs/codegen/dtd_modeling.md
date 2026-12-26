@@ -12,6 +12,9 @@ $ pip install xsdata[lxml]
     Try removing the `DOCTYPE` wrapper if you are sure the rest of
     the definition is correct.
 
+Files that a local DTD includes are loaded relative to the DTD, and a missing one logs a
+warning. For a remote DTD that includes other files, download them all first.
+
 ## Example
 
 ```console

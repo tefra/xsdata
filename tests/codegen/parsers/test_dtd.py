@@ -18,7 +18,7 @@ class DtdParserTests(TestCase):
     @classmethod
     def parse(cls, file_name: str):
         file_path = fixtures_dir.joinpath(file_name)
-        return DtdParser.parse(file_path.read_bytes(), str(file_path.resolve()))
+        return DtdParser.parse(file_path.read_bytes(), file_path.resolve().as_uri())
 
     @mock.patch("lxml.etree.DTD")
     def test_parse_requires_lxml(self, mock_lxml) -> None:
@@ -27,6 +27,24 @@ class DtdParserTests(TestCase):
             DtdParser.parse(b"", "/file/path/def.dtd")
 
         self.assertEqual("DtdParser requires lxml to run.", str(cm.exception))
+
+    def test_parse_with_included_files(self) -> None:
+        dtd = self.parse("dtd/included_files.dtd")
+
+        self.assertEqual(["b", "a", "root"], [el.name for el in dtd.elements])
+
+    @mock.patch("xsdata.codegen.parsers.dtd.logger.warning")
+    def test_parse_with_missing_included_file(self, mock_warning) -> None:
+        dtd = self.parse("dtd/missing_included_file.dtd")
+
+        self.assertEqual(["root"], [el.name for el in dtd.elements])
+        mock_warning.assert_called_once()
+        self.assertIn("missing.mod", mock_warning.call_args.args[0])
+
+    def test_parse_remote_uses_source(self) -> None:
+        dtd = DtdParser.parse(b"<!ELEMENT a EMPTY>", "http://localhost/a.dtd")
+
+        self.assertEqual(["a"], [el.name for el in dtd.elements])
 
     def test_build_element(self) -> None:
         dtd = self.parse("dtd/complete_example.dtd")

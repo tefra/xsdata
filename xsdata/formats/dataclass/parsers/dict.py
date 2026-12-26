@@ -439,7 +439,11 @@ class DictDecoder:
             # xs:anyType element, check all meta classes
             return self.bind_declared_dataclass(data, meta.element_types)
 
-        assert var.clazz is not None
+        if var.clazz is None:
+            raise ParserError(
+                f"Failed to bind object with properties({list(data.keys())}) "
+                f"to {meta.clazz.__qualname__}.{var.name} field"
+            )
 
         # field annotation might be an abstract/base type
         if var.clazz.__subclasses__():

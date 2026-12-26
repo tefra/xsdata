@@ -31,4 +31,4 @@ class TreeSerializer(EventGenerator):
             config=self.config,
             ns_map=namespaces.clean_prefixes(ns_map) if ns_map else {},
         )
-        return builder.build(self.generate(obj))
+        return builder.build(obj, self)

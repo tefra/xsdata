@@ -1,9 +1,13 @@
-from collections.abc import Iterator
+from typing import Any
 
 from lxml import etree
 from lxml.sax import ElementTreeContentHandler
 
-from xsdata.formats.dataclass.serializers.mixins import EventContentHandler, XmlWriter
+from xsdata.formats.dataclass.serializers.mixins import (
+    EventContentHandler,
+    EventGenerator,
+    XmlWriter,
+)
 
 
 class LxmlEventWriter(XmlWriter):
@@ -35,20 +39,18 @@ class LxmlEventWriter(XmlWriter):
         """
         return ElementTreeContentHandler()
 
-    def write(self, events: Iterator) -> None:
-        """Feed the sax content handler with events.
+    def write(self, obj: Any, generator: EventGenerator) -> None:
+        """Write the whole document of the model instance.
 
         The receiver will also add additional root attributes
         like xsi or no namespace location. In the end convert
         the handler etree to string based on the configuration.
 
         Args:
-            events: An iterator of sax events
-
-        Raises:
-            XmlWriterError: On unknown events.
+            obj: A user model, or derived element instance
+            generator: The generator that sends the events of the instance
         """
-        super().write(events)
+        super().write(obj, generator)
 
         assert isinstance(self.handler, ElementTreeContentHandler)
 
@@ -78,19 +80,17 @@ class LxmlTreeBuilder(EventContentHandler):
         """
         return ElementTreeContentHandler()
 
-    def build(self, events: Iterator) -> etree.ElementTree:
-        """Feed the sax content handler with events.
+    def build(self, obj: Any, generator: EventGenerator) -> etree.ElementTree:
+        """Build the element tree of the model instance.
 
         Args:
-            events: An iterator of sax events
-
-        Raises:
-            XmlWriterError: On unknown events.
+            obj: A user model, or derived element instance
+            generator: The generator that sends the events of the instance
 
         Returns:
             The element tree instance.
         """
-        self.write(events)
+        self.write(obj, generator)
 
         assert isinstance(self.handler, ElementTreeContentHandler)
 

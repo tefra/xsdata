@@ -1,6 +1,9 @@
+import inspect
+import sys
 from dataclasses import dataclass, field, make_dataclass
 from enum import StrEnum
 from io import StringIO
+from typing import Any
 from unittest import TestCase
 from xml.etree.ElementTree import QName
 from xml.sax import ContentHandler
@@ -16,6 +19,7 @@ from xsdata.formats.dataclass.serializers import XmlSerializer
 from xsdata.formats.dataclass.serializers.config import SerializerConfig
 from xsdata.formats.dataclass.serializers.mixins import (
     EventGenerator,
+    EventHandler,
     PrefixedName,
     XmlWriter,
 )
@@ -31,6 +35,36 @@ class XmlWriterImpl(XmlWriter):
             encoding="UTF-8",
             short_empty_elements=True,
         )
+
+
+class EventRecorder(XmlWriterImpl):
+    def __init__(self) -> None:
+        super().__init__(SerializerConfig(), StringIO(), {})
+        self.events: list[tuple] = []
+
+    def start_tag(self, qname: str) -> None:
+        self.events.append(("start", qname))
+
+    def add_attribute(self, qname: str, value: Any, root: bool = False) -> None:
+        self.events.append(("attr", qname, value))
+
+    def set_data(self, data: Any) -> None:
+        self.events.append(("data", data))
+
+    def end_tag(self, qname: str) -> None:
+        self.events.append(("end", qname))
+
+
+class EventReplay(EventGenerator):
+    def generate(self, writer: EventHandler, obj: Any) -> None:
+        methods = {
+            "start": writer.start_tag,
+            "attr": writer.add_attribute,
+            "data": writer.set_data,
+            "end": writer.end_tag,
+        }
+        for name, *args in obj:
+            methods[name](*args)
 
 
 class XmlWriterTests(TestCase):
@@ -54,7 +88,7 @@ class XmlWriterTests(TestCase):
             ]
         )
 
-        self.writer.write(events)
+        self.writer.write(events, EventReplay())
 
         lines = self.writer.output.getvalue().splitlines()
 
@@ -77,7 +111,7 @@ class XmlWriterTests(TestCase):
             ]
         )
 
-        self.writer.write(events)
+        self.writer.write(events, EventReplay())
 
         lines = self.writer.output.getvalue().splitlines()
         self.assertEqual(
@@ -97,7 +131,7 @@ class XmlWriterTests(TestCase):
             ]
         )
 
-        self.writer.write(events)
+        self.writer.write(events, EventReplay())
 
         lines = self.writer.output.getvalue().splitlines()
         self.assertEqual(
@@ -107,14 +141,6 @@ class XmlWriterTests(TestCase):
             ),
             lines[1],
         )
-
-    def test_convert_with_unhandled_event_raises_exception(self) -> None:
-        events = iter([("reverse", "p")])
-
-        with self.assertRaises(XmlWriterError) as cm:
-            self.writer.write(events)
-
-        self.assertEqual("Unhandled event: `reverse`", str(cm.exception))
 
     def test_convert_removes_xsi_nil_if_necessary(self) -> None:
         events = iter(
@@ -146,7 +172,7 @@ class XmlWriterTests(TestCase):
                 ("end", "root"),
             ]
         )
-        self.writer.write(events)
+        self.writer.write(events, EventReplay())
 
         lines = self.writer.output.getvalue().splitlines()
         expected = (
@@ -174,7 +200,7 @@ class XmlWriterTests(TestCase):
         )
 
         self.writer.ns_map = {None: "a"}
-        self.writer.write(events)
+        self.writer.write(events, EventReplay())
         lines = self.writer.output.getvalue().splitlines()
         self.assertEqual('<a xmlns="a"><b xmlns="">foo<b/>', lines[1])
 
@@ -225,6 +251,17 @@ class EventGeneratorTests(TestCase):
     def setUp(self) -> None:
         self.generator = EventGenerator()
 
+    def generate(self, obj: Any) -> list[tuple]:
+        writer = EventRecorder()
+        self.generator.generate(writer, obj)
+        return writer.events
+
+    def convert(self, method: str, *args: Any, **kwargs: Any) -> list[tuple]:
+        writer = EventRecorder()
+        pending = getattr(self.generator, method)(writer, *args, **kwargs)
+        self.generator.write_pending(pending)
+        return writer.events
+
     def test_with_primitive_wrapper(self) -> None:
         @dataclass
         class PrimitiveWrapper:
@@ -237,7 +274,7 @@ class EventGeneratorTests(TestCase):
             )
 
         obj = PrimitiveWrapper(primitive_list=["Value 1", "Value 2"])
-        events = self.generator.generate(obj)
+        events = self.generate(obj)
         expected = [
             ("start", "PrimitiveWrapper"),
             ("start", "PrimitiveList"),
@@ -250,7 +287,7 @@ class EventGeneratorTests(TestCase):
             ("end", "PrimitiveList"),
             ("end", "PrimitiveWrapper"),
         ]
-        self.assertEqual(expected, list(events))
+        self.assertEqual(expected, events)
 
     def test_with_wrapper_element(self) -> None:
         @dataclass
@@ -266,7 +303,7 @@ class EventGeneratorTests(TestCase):
         obj = ElementWrapper(
             elements=[ElementObject(content="Hello"), ElementObject(content="World")]
         )
-        events = self.generator.generate(obj)
+        events = self.generate(obj)
         expected = [
             ("start", "ElementWrapper"),
             ("start", "Elements"),
@@ -283,7 +320,7 @@ class EventGeneratorTests(TestCase):
             ("end", "Elements"),
             ("end", "ElementWrapper"),
         ]
-        self.assertEqual(expected, list(events))
+        self.assertEqual(expected, events)
 
     def test_with_wrapper_namespace(self) -> None:
         @dataclass
@@ -298,7 +335,7 @@ class EventGeneratorTests(TestCase):
             )
 
         obj = NamespaceWrapper(items=["a", "b"])
-        events = self.generator.generate(obj)
+        events = self.generate(obj)
         expected = [
             ("start", "NamespaceWrapper"),
             ("start", "{ns}Items"),
@@ -312,7 +349,7 @@ class EventGeneratorTests(TestCase):
             ("end", "NamespaceWrapper"),
         ]
 
-        self.assertEqual(expected, list(events))
+        self.assertEqual(expected, events)
 
     def test_with_derived_element(self) -> None:
         obj = DerivedElement(qname="item", value=TypeA(1))
@@ -322,7 +359,7 @@ class EventGeneratorTests(TestCase):
             ("data", "1"),
             ("end", "item"),
         ]
-        self.assertEqual(expected, list(self.generator.generate(obj)))
+        self.assertEqual(expected, self.generate(obj))
 
         obj = DerivedElement(qname="{xsdata}TypeA", value=TypeA(1))
         expected = [
@@ -330,7 +367,7 @@ class EventGeneratorTests(TestCase):
             ("data", "1"),
             ("end", "{xsdata}TypeA"),
         ]
-        self.assertEqual(expected, list(self.generator.generate(obj)))
+        self.assertEqual(expected, self.generate(obj))
 
     def test_with_dataclass(self) -> None:
         book = BookForm(
@@ -342,7 +379,7 @@ class EventGeneratorTests(TestCase):
             review="Test review",
             id="123",
         )
-        result = self.generator.generate(book)
+        result = self.generate(book)
         expected = [
             ("start", "BookForm"),
             ("attr", "id", "123"),
@@ -367,11 +404,27 @@ class EventGeneratorTests(TestCase):
             ("end", "review"),
             ("end", "BookForm"),
         ]
-        self.assertEqual(expected, list(result))
+        self.assertEqual(expected, result)
+
+    def test_with_more_nested_objects_than_the_call_stack_allows(self) -> None:
+        obj = AnyElement(qname="a")
+        for _ in range(200):
+            obj = AnyElement(qname="a", children=[obj])
+
+        limit = sys.getrecursionlimit()
+        sys.setrecursionlimit(len(inspect.stack()) + 100)
+        try:
+            events = self.generate(Paragraph(content=[obj]))
+        except RecursionError:
+            events = []
+        finally:
+            sys.setrecursionlimit(limit)
+
+        self.assertEqual(201, events.count(("end", "a")))
 
     def test_convert_dataclass_can_overwrite_params(self) -> None:
-        result = self.generator.convert_dataclass(
-            TypeA(1), "xsdata", "book", True, "foo:book"
+        result = self.convert(
+            "convert_dataclass", TypeA(1), "xsdata", "book", True, "foo:book"
         )
         expected = [
             ("start", "book"),
@@ -380,29 +433,29 @@ class EventGeneratorTests(TestCase):
             ("data", "1"),
             ("end", "book"),
         ]
-        self.assertEqual(expected, list(result))
+        self.assertEqual(expected, result)
 
     def test_convert_dataclass_with_empty_content_in_nillable_field(self) -> None:
         obj = AttrsType(index=1, attrs={})
-        result = self.generator.convert_dataclass(obj, qname="a", nillable=True)
+        result = self.convert("convert_dataclass", obj, qname="a", nillable=True)
         expected = [
             ("start", "a"),
             ("attr", "index", "1"),
             ("attr", "fixed", "ignored"),
             ("end", "a"),
         ]
-        self.assertEqual(expected, list(result))
+        self.assertEqual(expected, result)
 
     def test_convert_dataclass_with_no_dataclass(self) -> None:
         with self.assertRaises(XmlContextError) as cm:
-            next(self.generator.convert_dataclass(1))
+            self.convert("convert_dataclass", 1)
         self.assertEqual("Type '<class 'int'>' is not a dataclass.", str(cm.exception))
 
     def test_convert_mixed_content(self) -> None:
         var = XmlVarFactory.create(xml_type=XmlType.WILDCARD, name="a", mixed=True)
         derived = DerivedElement("derived", TypeA(1))
         value = ["te", "xt", AnyElement(qname="br"), TypeA(1), derived, "ta", "il"]
-        result = self.generator.convert_value(value, var, "xsdata")
+        result = self.convert("convert_value", value, var, "xsdata")
         expected = [
             ("data", "text"),
             ("start", "br"),
@@ -418,12 +471,12 @@ class EventGeneratorTests(TestCase):
             ("data", "tail"),
         ]
 
-        self.assertEqual(expected, list(result))
+        self.assertEqual(expected, result)
 
     def test_convert_mixed_content_with_element_var(self) -> None:
         var = XmlVarFactory.create(xml_type=XmlType.ELEMENT, name="a", mixed=True)
         value = ["b", "c", AnyElement(qname="d", children=["e", "f"])]
-        result = self.generator.convert_value(value, var, "xsdata")
+        result = self.convert("convert_value", value, var, "xsdata")
         expected = [
             ("start", "a"),
             ("data", "b"),
@@ -442,14 +495,14 @@ class EventGeneratorTests(TestCase):
             ("end", "d"),
         ]
 
-        self.assertEqual(expected, list(result))
+        self.assertEqual(expected, result)
 
     def test_convert_data(self) -> None:
         var = XmlVarFactory.create(xml_type=XmlType.TEXT, name="a")
         expected = [("data", "123")]
 
-        result = self.generator.convert_value("123", var, "xsdata")
-        self.assertEqual(expected, list(result))
+        result = self.convert("convert_value", "123", var, "xsdata")
+        self.assertEqual(expected, result)
 
     def test_convert_tokens(self) -> None:
         var = XmlVarFactory.create(
@@ -459,11 +512,11 @@ class EventGeneratorTests(TestCase):
             nillable=False,
         )
 
-        result = self.generator.convert_value(None, var, "xsdata")
-        self.assertListEqual([], list(result))
+        result = self.convert("convert_value", None, var, "xsdata")
+        self.assertListEqual([], result)
 
-        result = self.generator.convert_value([], var, "xsdata")
-        self.assertListEqual([], list(result))
+        result = self.convert("convert_value", [], var, "xsdata")
+        self.assertListEqual([], result)
 
         expected = [
             ("start", "a"),
@@ -472,16 +525,16 @@ class EventGeneratorTests(TestCase):
             ("end", "a"),
         ]
         var.required = True
-        result = self.generator.convert_value([], var, "xsdata")
-        self.assertListEqual([expected[0], *expected[2:]], list(result))
+        result = self.convert("convert_value", [], var, "xsdata")
+        self.assertListEqual([expected[0], *expected[2:]], result)
 
         var.nillable = True
-        result = self.generator.convert_value([], var, "xsdata")
-        self.assertListEqual(expected, list(result))
+        result = self.convert("convert_value", [], var, "xsdata")
+        self.assertListEqual(expected, result)
 
         expected = [("start", "a"), ("data", ["1", QName("{a}b"), "3"]), ("end", "a")]
-        result = self.generator.convert_value([1, QName("{a}b"), 3], var, "xsdata")
-        self.assertEqual(expected, list(result))
+        result = self.convert("convert_value", [1, QName("{a}b"), 3], var, "xsdata")
+        self.assertEqual(expected, result)
 
         expected = [
             ("start", "a"),
@@ -492,8 +545,8 @@ class EventGeneratorTests(TestCase):
             ("end", "a"),
         ]
 
-        result = self.generator.convert_value([[1, 2, 3], [4, 5, 6]], var, "xsdata")
-        self.assertEqual(expected, list(result))
+        result = self.convert("convert_value", [[1, 2, 3], [4, 5, 6]], var, "xsdata")
+        self.assertEqual(expected, result)
 
         expected = [
             ("start", "a"),
@@ -504,16 +557,16 @@ class EventGeneratorTests(TestCase):
             ("data", ["1"]),
             ("end", "a"),
         ]
-        result = self.generator.convert_value([None, [1]], var, "xsdata")
-        self.assertEqual(expected, list(result))
+        result = self.convert("convert_value", [None, [1]], var, "xsdata")
+        self.assertEqual(expected, result)
 
         var = XmlVarFactory.create(
             xml_type=XmlType.ELEMENT, name="a", factory=list, tokens_factory=list
         )
         expected = [("start", "a"), ("data", []), ("end", "a")]
-        result = self.generator.convert_value([], var, "xsdata")
-        self.assertEqual(expected, list(result))
-        self.assertEqual([], list(self.generator.convert_value(None, var, "xsdata")))
+        result = self.convert("convert_value", [], var, "xsdata")
+        self.assertEqual(expected, result)
+        self.assertEqual([], self.convert("convert_value", None, var, "xsdata"))
 
         var = XmlVarFactory.create(
             xml_type=XmlType.ELEMENT, name="a", tokens=True, nillable=True
@@ -525,15 +578,15 @@ class EventGeneratorTests(TestCase):
             ("end", "a"),
         ]
 
-        result = self.generator.convert_value([], var, "xsdata")
-        self.assertEqual(expected, list(result))
+        result = self.convert("convert_value", [], var, "xsdata")
+        self.assertEqual(expected, result)
 
     def test_convert_any_type_with_primitive(self) -> None:
         var = XmlVarFactory.create(xml_type=XmlType.WILDCARD, name="a")
         expected = [("data", "str")]
 
-        result = self.generator.convert_value("str", var, "xsdata")
-        self.assertEqual(expected, list(result))
+        result = self.convert("convert_value", "str", var, "xsdata")
+        self.assertEqual(expected, result)
 
     def test_convert_any_type_with_primitive_element(self) -> None:
         var = XmlVarFactory.create(xml_type=XmlType.ELEMENT, name="a", types=(object,))
@@ -543,8 +596,8 @@ class EventGeneratorTests(TestCase):
             ("end", "a"),
         ]
 
-        result = self.generator.convert_value("str", var, "xsdata")
-        self.assertEqual(expected, list(result))
+        result = self.convert("convert_value", "str", var, "xsdata")
+        self.assertEqual(expected, result)
 
     def test_convert_any_type_with_any_element(self) -> None:
         var = XmlVarFactory.create(xml_type=XmlType.WILDCARD, name="a")
@@ -574,8 +627,8 @@ class EventGeneratorTests(TestCase):
             ("data", "c"),
         ]
 
-        result = self.generator.convert_value(value, var, "xsdata")
-        self.assertEqual(expected, list(result))
+        result = self.convert("convert_value", value, var, "xsdata")
+        self.assertEqual(expected, result)
 
     def test_convert_any_type_with_derived_element_primitive(self) -> None:
         var = XmlVarFactory.create(xml_type=XmlType.WILDCARD, name="a")
@@ -587,8 +640,8 @@ class EventGeneratorTests(TestCase):
             ("end", "a"),
         ]
 
-        result = self.generator.convert_value(value, var, "xsdata")
-        self.assertEqual(expected, list(result))
+        result = self.convert("convert_value", value, var, "xsdata")
+        self.assertEqual(expected, result)
 
     def test_convert_any_type_with_derived_element_dataclass(self) -> None:
         var = XmlVarFactory.create(xml_type=XmlType.WILDCARD, name="a")
@@ -600,8 +653,8 @@ class EventGeneratorTests(TestCase):
             ("end", "a"),
         ]
 
-        result = self.generator.convert_value(value, var, "xsdata")
-        self.assertEqual(expected, list(result))
+        result = self.convert("convert_value", value, var, "xsdata")
+        self.assertEqual(expected, result)
 
     def test_convert_xsi_type(self) -> None:
         var = XmlVarFactory.create(
@@ -615,8 +668,8 @@ class EventGeneratorTests(TestCase):
             ("end", "a"),
         ]
 
-        result = self.generator.convert_value(TypeA(1), var, "xsdata")
-        self.assertEqual(expected, list(result))
+        result = self.convert("convert_value", TypeA(1), var, "xsdata")
+        self.assertEqual(expected, result)
 
     def test_convert_xsi_type_with_derived_class(self) -> None:
         var = XmlVarFactory.create(
@@ -632,8 +685,8 @@ class EventGeneratorTests(TestCase):
             ("end", "a"),
         ]
 
-        result = self.generator.convert_value(derived(1), var, "xsdata")
-        self.assertEqual(expected, list(result))
+        result = self.convert("convert_value", derived(1), var, "xsdata")
+        self.assertEqual(expected, result)
 
     def test_convert_xsi_type_with_illegal_derived_class(self) -> None:
         var = XmlVarFactory.create(
@@ -644,7 +697,7 @@ class EventGeneratorTests(TestCase):
         value = TypeA(1)
 
         with self.assertRaises(SerializerError) as cm:
-            list(self.generator.convert_value(value, var, "xsdata"))
+            self.convert("convert_value", value, var, "xsdata")
 
         self.assertEqual("TypeA is not derived from BookForm", str(cm.exception))
 
@@ -656,8 +709,8 @@ class EventGeneratorTests(TestCase):
             ("end", "a"),
         ]
 
-        result = self.generator.convert_value("123", var, "xsdata")
-        self.assertEqual(expected, list(result))
+        result = self.convert("convert_value", "123", var, "xsdata")
+        self.assertEqual(expected, result)
 
     def test_convert_element_with_nillable_true(self) -> None:
         var = XmlVarFactory.create(xml_type=XmlType.ELEMENT, name="a", nillable=True)
@@ -668,8 +721,8 @@ class EventGeneratorTests(TestCase):
             ("end", "a"),
         ]
 
-        result = self.generator.convert_value(None, var, "xsdata")
-        self.assertEqual(expected, list(result))
+        result = self.convert("convert_value", None, var, "xsdata")
+        self.assertEqual(expected, result)
 
     def test_convert_element_with_any_type_var(self) -> None:
         var = XmlVarFactory.create(
@@ -685,8 +738,8 @@ class EventGeneratorTests(TestCase):
             ("end", "a"),
         ]
 
-        result = self.generator.convert_value(123, var, "xsdata")
-        self.assertEqual(expected, list(result))
+        result = self.convert("convert_value", 123, var, "xsdata")
+        self.assertEqual(expected, result)
 
     def test_convert_element_with_any_type_var_ignore_xs_string(self) -> None:
         var = XmlVarFactory.create(
@@ -700,16 +753,16 @@ class EventGeneratorTests(TestCase):
             ("data", ""),
             ("end", "a"),
         ]
-        result = self.generator.convert_value("", var, "xsdata")
-        self.assertEqual(expected, list(result))
+        result = self.convert("convert_value", "", var, "xsdata")
+        self.assertEqual(expected, result)
 
         expected = [
             ("start", "a"),
             ("data", "123"),
             ("end", "a"),
         ]
-        result = self.generator.convert_value("123", var, "xsdata")
-        self.assertEqual(expected, list(result))
+        result = self.convert("convert_value", "123", var, "xsdata")
+        self.assertEqual(expected, result)
 
     def test_convert_choice_with_derived_primitive_value(self) -> None:
         var = XmlVarFactory.create(
@@ -728,8 +781,8 @@ class EventGeneratorTests(TestCase):
             ("end", "a"),
         ]
 
-        result = self.generator.convert_value(value, var, "xsdata")
-        self.assertEqual(expected, list(result))
+        result = self.convert("convert_value", value, var, "xsdata")
+        self.assertEqual(expected, result)
 
     def test_convert_choice_with_derived_dataclass(self) -> None:
         var = XmlVarFactory.create(
@@ -752,8 +805,8 @@ class EventGeneratorTests(TestCase):
             ("end", "a"),
         ]
 
-        result = self.generator.convert_value(value, var, "xsdata")
-        self.assertEqual(expected, list(result))
+        result = self.convert("convert_value", value, var, "xsdata")
+        self.assertEqual(expected, result)
 
     def test_convert_choice_with_generic_object(self) -> None:
         var = XmlVarFactory.create(
@@ -772,8 +825,8 @@ class EventGeneratorTests(TestCase):
             ("end", "a"),
         ]
 
-        result = self.generator.convert_value(value, var, "xsdata")
-        self.assertEqual(expected, list(result))
+        result = self.convert("convert_value", value, var, "xsdata")
+        self.assertEqual(expected, result)
 
     def test_convert_choice_with_raw_value(self) -> None:
         var = XmlVarFactory.create(
@@ -801,24 +854,24 @@ class EventGeneratorTests(TestCase):
             ("end", "b"),
         ]
 
-        result = self.generator.convert_value([1, [1, 2]], var, "xsdata")
-        self.assertEqual(expected, list(result))
+        result = self.convert("convert_value", [1, [1, 2]], var, "xsdata")
+        self.assertEqual(expected, result)
 
         expected = [("start", "b"), ("data", []), ("end", "b")]
-        result = self.generator.convert_value([[]], var, "xsdata")
-        self.assertEqual(expected, list(result))
+        result = self.convert("convert_value", [[]], var, "xsdata")
+        self.assertEqual(expected, result)
 
         var.elements["c"] = XmlVarFactory.create(
             xml_type=XmlType.ELEMENT, name="c", types=(str,)
         )
         expected = [("start", "c"), ("data", "1"), ("end", "c")]
-        result = self.generator.convert_value(["1"], var, "xsdata")
-        self.assertEqual(expected, list(result))
+        result = self.convert("convert_value", ["1"], var, "xsdata")
+        self.assertEqual(expected, result)
 
         var.list_element = False
         expected = [("start", "b"), ("data", ["1", "2"]), ("end", "b")]
-        result = self.generator.convert_value([1, 2], var, "xsdata")
-        self.assertEqual(expected, list(result))
+        result = self.convert("convert_value", [1, 2], var, "xsdata")
+        self.assertEqual(expected, result)
 
     def test_convert_choice_when_no_matching_choice_exists_but_value_is_model(
         self,
@@ -839,8 +892,8 @@ class EventGeneratorTests(TestCase):
             ("end", "Derived"),
         ]
 
-        result = self.generator.convert_value(derived(1), var, None)
-        self.assertEqual(expected, list(result))
+        result = self.convert("convert_value", derived(1), var, None)
+        self.assertEqual(expected, result)
 
     def test_convert_choice_when_no_matching_choice_exists(self) -> None:
         var = XmlVarFactory.create(
@@ -854,8 +907,7 @@ class EventGeneratorTests(TestCase):
         )
 
         with self.assertRaises(SerializerError) as cm:
-            result = self.generator.convert_value(1, var, "xsdata")
-            next(result)
+            self.convert("convert_value", 1, var, "xsdata")
 
         msg = "XmlElements undefined choice: `compound` for `<class 'int'>`"
         self.assertEqual(msg, str(cm.exception))
@@ -872,8 +924,22 @@ class EventGeneratorTests(TestCase):
             ("end", "a"),
         ]
 
-        result = self.generator.convert_value(value, var, "xsdata")
-        self.assertEqual(expected, list(result))
+        result = self.convert("convert_value", value, var, "xsdata")
+        self.assertEqual(expected, result)
+
+        var = XmlVarFactory.create(
+            xml_type=XmlType.ELEMENT, name="a", factory=list, types=(TypeA,)
+        )
+        expected = [
+            ("start", "a"),
+            ("data", "1"),
+            ("end", "a"),
+            ("start", "a"),
+            ("data", "2"),
+            ("end", "a"),
+        ]
+        result = self.convert("convert_value", [TypeA(1), TypeA(2)], var, "xsdata")
+        self.assertEqual(expected, result)
 
     def test_next_value(self) -> None:
         obj = SequentialType(x0=1, x1=[2, 3, 4, None], x2=[6, 7], x3=[9], x4=10)
@@ -1019,7 +1085,7 @@ class EventGeneratorTests(TestCase):
         obj.content.append(Span("chris"))
         obj.content.append("!")
 
-        result = self.generator.generate(obj)
+        result = self.generate(obj)
         expected = [
             ("start", "p"),
             ("start", "b"),
@@ -1031,14 +1097,14 @@ class EventGeneratorTests(TestCase):
             ("data", "!"),
             ("end", "p"),
         ]
-        self.assertEqual(expected, list(result))
+        self.assertEqual(expected, result)
 
         obj = Paragraph()
         obj.content.append("Hi ")
         obj.content.append(AnyElement(qname="b", text="Mr."))
         obj.content.append(Span("chris"))
         obj.content.append("!")
-        result = self.generator.generate(obj)
+        result = self.generate(obj)
         expected = [
             ("start", "p"),
             ("data", "Hi "),
@@ -1051,7 +1117,7 @@ class EventGeneratorTests(TestCase):
             ("data", "!"),
             ("end", "p"),
         ]
-        self.assertEqual(expected, list(result))
+        self.assertEqual(expected, result)
 
     def test_encode_primitive_with_namedtuple(self) -> None:
         var = XmlVarFactory.create(types=(Telephone,))

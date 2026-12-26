@@ -44,10 +44,9 @@ class XmlSerializer(EventGenerator):
             obj: The input model instance to serialize
             ns_map: A user defined namespace prefix-URI map
         """
-        events = self.generate(obj)
         handler = self.writer(
             config=self.config,
             output=out,
             ns_map=namespaces.clean_prefixes(ns_map) if ns_map else {},
         )
-        handler.write(events)
+        handler.write(obj, self)

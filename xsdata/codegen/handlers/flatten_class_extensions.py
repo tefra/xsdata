@@ -341,7 +341,7 @@ class FlattenClassExtensions(RelativeHandlerInterface):
 
         If the extension type is xs:anyType convert the
         attr into a wildcard attr to match everything. Extending
-        xs:anyType also allows any attributes.
+        xs:anyType, or an element of that type, also allows any attributes.
 
         Args:
             target: The target class instance
@@ -364,7 +364,7 @@ class FlattenClassExtensions(RelativeHandlerInterface):
 
         if (
             extension.type.datatype == DataType.ANY_TYPE
-            and extension.tag == Tag.EXTENSION
+            and extension.tag in (Tag.ELEMENT, Tag.EXTENSION)
             and not any(x.is_dict for x in target.attrs)
         ):
             any_attribute = Attr(

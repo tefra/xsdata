@@ -460,7 +460,7 @@ class FlattenClassExtensionsTests(FactoryTestCase):
         extension = ExtensionFactory.create(
             AttrTypeFactory.native(DataType.ANY_TYPE),
             Restrictions(min_occurs=1, max_occurs=1),
-            tag=Tag.ELEMENT,
+            tag=Tag.RESTRICTION,
         )
         item = ClassFactory.create(extensions=[extension])
 
@@ -479,19 +479,22 @@ class FlattenClassExtensionsTests(FactoryTestCase):
         self.assertEqual(expected, item.attrs[0])
         self.assertEqual(expected.restrictions, item.attrs[0].restrictions)
 
-        extension.tag = Tag.EXTENSION
-        for _ in range(2):
-            item.extensions.append(extension)
-            FlattenClassExtensions.add_default_attribute(item, extension)
-
         expected = AttrFactory.create(
             name="@any_attributes",
             types=[extension.type.clone()],
             tag=Tag.ANY_ATTRIBUTE,
             namespace="##any",
         )
-        self.assertEqual(2, len(item.attrs))
-        self.assertEqual(expected, item.attrs[1])
+        for tag in (Tag.ELEMENT, Tag.EXTENSION):
+            with self.subTest(tag=tag):
+                extension.tag = tag
+                item = ClassFactory.create()
+                for _ in range(2):
+                    item.extensions.append(extension)
+                    FlattenClassExtensions.add_default_attribute(item, extension)
+
+                self.assertEqual(2, len(item.attrs))
+                self.assertEqual(expected, item.attrs[1])
 
     def test_get_or_create_attribute_ignore_existing_attribute(self) -> None:
         target = ClassFactory.create()

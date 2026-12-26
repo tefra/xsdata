@@ -5,12 +5,13 @@ from xsdata.codegen.handlers import (
     CalculateAttributeOccurrences,
     CreateCompoundFields,
 )
-from xsdata.codegen.models import Class, Restrictions
+from xsdata.codegen.models import Attr, Class, Restrictions
 from xsdata.codegen.paths import Place
 from xsdata.models.config import GeneratorConfig
 from xsdata.models.enums import Tag
 from xsdata.utils.testing import (
     AttrFactory,
+    AttrTypeFactory,
     ClassFactory,
     ExtensionFactory,
     FactoryTestCase,
@@ -150,7 +151,7 @@ class CreateCompoundFieldsTests(FactoryTestCase):
 
             self.assertEqual(accepts_nil, target.attrs[0].accepts_none)
 
-    def test_prohibit_parent_fields(self) -> None:
+    def test_restrict_parent_fields(self) -> None:
         """Test restrictions of a|b, with all, some and none of the options."""
         base = ClassFactory.create(
             attrs=[
@@ -185,14 +186,20 @@ class CreateCompoundFieldsTests(FactoryTestCase):
                 ExtensionFactory.reference(prohibited.qname, tag=Tag.RESTRICTION)
             ]
         )
-        self.container.extend([base, replaced, partial, prohibited, nested])
+        unchanged = ClassFactory.create(extensions=[extension.clone()])
+        self.container.extend([base, replaced, partial, prohibited, nested, unchanged])
 
+        self.processor.process(unchanged)
         self.processor.process(replaced)
         self.processor.process(partial)
 
+        self.assertEqual([], unchanged.attrs)
         self.assertEqual(["a_Or_b", "b", "a"], [x.name for x in replaced.attrs])
         self.assertTrue(replaced.attrs[0].is_prohibited)
-        self.assertEqual(["b"], [x.name for x in partial.attrs])
+        self.assertEqual(["a_Or_b", "b"], [x.name for x in partial.attrs])
+        self.assertEqual(["a"], [x.name for x in partial.attrs[0].choices])
+        self.assertFalse(partial.attrs[0].is_prohibited)
+        self.assertEqual(["a", "b"], [x.name for x in base.attrs[0].choices])
         self.assertFalse(base.attrs[0].is_prohibited)
 
         base.attrs[0].restrictions.min_occurs = 0
@@ -230,7 +237,61 @@ class CreateCompoundFieldsTests(FactoryTestCase):
 
         self.processor.process(target)
 
-        self.assertEqual(["c"], [x.name for x in target.attrs])
+        self.assertEqual(["a_Or_b", "c"], [x.name for x in target.attrs])
+        self.assertEqual(["b"], [x.name for x in target.attrs[0].choices])
+
+    def test_restrict_parent_fields_with_lists(self) -> None:
+        """Test a restriction of (a|b){0,2} that only allows b."""
+        cases = (
+            (False, False, []),
+            (True, False, ["a_Or_b"]),
+            (False, True, ["a_Or_b"]),
+        )
+        for frozen, generic, expected in cases:
+            with self.subTest(frozen=frozen, generic=generic):
+                self.config.output.format.frozen = frozen
+                self.config.output.generic_collections = generic
+                target = self.create_restriction(
+                    AttrFactory.element(name="b"), max_occurs=2
+                )
+
+                self.processor.process(target)
+
+                self.assertEqual(expected, [x.name for x in target.attrs])
+
+    def test_restrict_parent_fields_with_inner_classes(self) -> None:
+        """Test a restriction of a|b that only allows b, an inner class."""
+        cases = (({"forward": True}, []), ({"circular": True}, ["a_Or_b"]))
+        for flags, expected in cases:
+            with self.subTest(**flags):
+                tp = AttrTypeFactory.create(qname="b", **flags)
+                target = self.create_restriction(
+                    AttrFactory.element(name="b", types=[tp]), max_occurs=1
+                )
+
+                self.processor.process(target)
+
+                self.assertEqual(expected, [x.name for x in target.attrs])
+
+    def create_restriction(self, option: Attr, max_occurs: int) -> Class:
+        """Create a restriction of a parent with a|option that prohibits a."""
+        base = ClassFactory.create(
+            attrs=[
+                AttrFactory.create(
+                    name="a_Or_b",
+                    tag=Tag.CHOICE,
+                    choices=[AttrFactory.element(name="a"), option],
+                    restrictions=Restrictions(min_occurs=0, max_occurs=max_occurs),
+                )
+            ]
+        )
+        prohibited = Restrictions(max_occurs=0)
+        target = ClassFactory.create(
+            attrs=[AttrFactory.element(name="a", restrictions=prohibited)],
+            extensions=[ExtensionFactory.reference(base.qname, tag=Tag.RESTRICTION)],
+        )
+        self.container.extend([base, target])
+        return target
 
     def test_group_fields_in_repeating_sequence(self) -> None:
         sequence = ("s", 1, 1, 2)

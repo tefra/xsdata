@@ -53,21 +53,27 @@ class CreateCompoundFields(RelativeHandlerInterface):
                 self.group_fields(target, attrs)
 
         if target.is_restricted:
-            self.prohibit_parent_fields(target)
+            self.restrict_parent_fields(target)
             self.remove_leftover_fields(target)
 
-    def prohibit_parent_fields(self, target: Class) -> None:
-        """Prohibit the parent compound fields without any options left.
+    def restrict_parent_fields(self, target: Class) -> None:
+        """Override the parent compound fields the class has restricted.
 
-        Either all the options are prohibited, or the restricted class has
-        its own attr for every option and the required parent field can't
-        have a value anymore.
+        The options that are prohibited, or have their own attr in the
+        restricted class are removed. If there are no options left the
+        parent field is prohibited.
+
+        Skip the parent fields that can't be overridden:
+            - Lists, mypy only accepts fewer types for tuples and sequences
+            - Options with inner classes, the child would need its own copies
 
         Args:
             target: The target class instance
         """
+        output = self.container.config.output
+        is_covariant = output.format.frozen or output.generic_collections
         names = {attr.slug for attr in target.attrs}
-        options = {x.key: x for attr in target.attrs for x in (attr, *attr.choices)}
+        own = {x.key for attr in target.attrs for x in (attr, *attr.choices)}
         for attr in self.base_attrs(target):
             if attr.slug in names:
                 continue
@@ -76,13 +82,18 @@ class CreateCompoundFields(RelativeHandlerInterface):
             if attr.tag != Tag.CHOICE or attr.is_prohibited:
                 continue
 
-            own = [options.get(choice.key) for choice in attr.choices]
-            is_replaced = all(own) and not attr.is_optional and not attr.is_list
-            if is_replaced or all(x and x.is_prohibited for x in own):
-                clone = attr.clone()
+            clone = attr.clone()
+            clone.choices = [x for x in clone.choices if x.key not in own]
+            if not clone.choices:
                 clone.restrictions.max_occurs = 0
-                clone.choices.clear()
-                target.attrs.insert(0, clone)
+            elif (
+                len(clone.choices) == len(attr.choices)
+                or (attr.is_list and not is_covariant)
+                or any(tp.forward for x in clone.choices for tp in x.types)
+            ):
+                continue
+
+            target.attrs.insert(0, clone)
 
     def remove_leftover_fields(self, target: Class) -> None:
         """Remove the prohibited attrs the parent only has as compound options.

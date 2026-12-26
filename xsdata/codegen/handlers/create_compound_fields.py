@@ -52,31 +52,49 @@ class CreateCompoundFields(RelativeHandlerInterface):
                 self.group_fields(target, attrs)
 
         if target.is_restricted:
-            self.prohibit_replaced_fields(target)
+            self.prohibit_parent_fields(target)
+            self.remove_leftover_fields(target)
 
-    def prohibit_replaced_fields(self, target: Class) -> None:
-        """Prohibit the required parent compound fields without any options left.
+    def prohibit_parent_fields(self, target: Class) -> None:
+        """Prohibit the parent compound fields without any options left.
 
-        The restricted class has its own attr for every option, the parent
-        field can't have a value anymore.
+        Either all the options are prohibited, or the restricted class has
+        its own attr for every option and the required parent field can't
+        have a value anymore.
 
         Args:
             target: The target class instance
         """
-        names = {attr.name for attr in target.attrs}
-        options = {x.key for attr in target.attrs for x in (attr, *attr.choices)}
+        names = {attr.slug for attr in target.attrs}
+        options = {x.key: x for attr in target.attrs for x in (attr, *attr.choices)}
         for attr in self.base_attrs(target):
-            if (
-                attr.tag == Tag.CHOICE
-                and attr.name not in names
-                and not attr.is_optional
-                and not attr.is_list
-                and all(choice.key in options for choice in attr.choices)
-            ):
+            if attr.slug in names:
+                continue
+
+            names.add(attr.slug)
+            if attr.tag != Tag.CHOICE or attr.is_prohibited:
+                continue
+
+            own = [options.get(choice.key) for choice in attr.choices]
+            is_replaced = all(own) and not attr.is_optional and not attr.is_list
+            if is_replaced or all(x and x.is_prohibited for x in own):
                 clone = attr.clone()
                 clone.restrictions.max_occurs = 0
                 clone.choices.clear()
                 target.attrs.insert(0, clone)
+
+    def remove_leftover_fields(self, target: Class) -> None:
+        """Remove the prohibited attrs the parent only has as compound options.
+
+        Args:
+            target: The target class instance
+        """
+        names = {attr.slug for attr in self.base_attrs(target)}
+        target.attrs = [
+            attr
+            for attr in target.attrs
+            if not attr.is_prohibited or attr.slug in names
+        ]
 
     def group_sequences(self, target: Class) -> None:
         """Group the attrs of the repeating sequences with complex repetitions.

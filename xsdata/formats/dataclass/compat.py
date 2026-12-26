@@ -9,6 +9,7 @@ from typing import Any, Protocol
 
 from xsdata.exceptions import XmlContextError
 from xsdata.formats.dataclass.models.generics import AnyElement, DerivedElement
+from xsdata.formats.types import T
 from xsdata.utils.hooks import load_entry_points
 
 
@@ -75,6 +76,18 @@ class ClassType(abc.ABC):
     @abc.abstractmethod
     def default_choice_value(self, choice: dict) -> Any:
         """Return the default value or factory of the given model field choice."""
+
+    def create(self, clazz: type[T], params: dict[str, Any]) -> T:
+        """Create a model instance from the parsed values.
+
+        Args:
+            clazz: The model class
+            params: The class keyword arguments
+
+        Returns:
+            A new class instance with the given params.
+        """
+        return clazz(**params)
 
     def score_object(self, obj: Any, names: Iterable[str] | None = None) -> float:
         """Score a binding model instance by its field values types.

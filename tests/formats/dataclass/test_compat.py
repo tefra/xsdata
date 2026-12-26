@@ -1,11 +1,33 @@
-from unittest import TestCase
+from unittest import TestCase, mock
 
 from tests.fixtures.models import TypeA, TypeC
 from xsdata.exceptions import XmlContextError
 from xsdata.formats.dataclass.compat import Dataclasses
+from xsdata.formats.dataclass.parsers import DictDecoder, XmlParser
+from xsdata.formats.dataclass.parsers.config import ParserConfig
 
 
 class ClassTypeTests(TestCase):
+    def test_create(self) -> None:
+        class_type = Dataclasses()
+        self.assertEqual(TypeA(1), class_type.create(TypeA, {"x": 1}))
+
+    def test_parsers_create_models_with_the_class_type(self) -> None:
+        with mock.patch.object(Dataclasses, "create", return_value=TypeA(2)) as create:
+            xml = XmlParser().from_string("<TypeA>1</TypeA>", TypeA)
+            obj = DictDecoder().decode({"x": 1}, TypeA)
+
+        self.assertEqual([TypeA(2), TypeA(2)], [xml, obj])
+        create.assert_has_calls([mock.call(TypeA, {"x": 1})] * 2)
+
+    def test_parsers_prefer_the_config_class_factory(self) -> None:
+        config = ParserConfig(class_factory=lambda clazz, params: clazz(x=3))
+
+        xml = XmlParser(config=config).from_string("<TypeA>1</TypeA>", TypeA)
+        obj = DictDecoder(config=config).decode({"x": 1}, TypeA)
+
+        self.assertEqual([TypeA(3), TypeA(3)], [xml, obj])
+
     def test_score_object(self) -> None:
         class_type = Dataclasses()
         self.assertEqual(-1.0, class_type.score_object(None))

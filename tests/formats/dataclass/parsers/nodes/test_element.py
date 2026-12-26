@@ -1,5 +1,5 @@
 import copy
-from dataclasses import field, make_dataclass
+from dataclasses import dataclass, field, make_dataclass
 from unittest import mock
 from xml.etree import ElementTree as etree
 
@@ -324,6 +324,23 @@ class ElementNodeTests(FactoryTestCase):
 
         self.node.bind_wild_text(params, var, "first", None)
         self.assertEqual({"wildcard": ["first", "txt"]}, params)
+
+    def test_bind_wild_text_skips_attributes_with_a_field(self) -> None:
+        @dataclass
+        class Extensible:
+            index: int = field(metadata={"type": "Attribute"})
+            others: dict[str, str] = field(
+                metadata={"type": "Attributes", "namespace": "urn:o"}
+            )
+            content: object = field(metadata={"type": "Wildcard"})
+
+        self.node.meta = self.context.build(Extensible)
+        self.node.attrs = {"index": "1", "{urn:o}a": "b", "unknown": "c"}
+
+        params = {}
+        self.node.bind_wild_text(params, self.node.meta.wildcards[0], "txt", None)
+        expected = AnyElement(text="txt", attributes={"unknown": "c"})
+        self.assertEqual({"content": expected}, params)
 
     def test_bind_attrs(self) -> None:
         self.node.meta = self.context.build(AttrsType)

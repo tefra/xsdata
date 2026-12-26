@@ -212,16 +212,22 @@ class DisambiguateChoicesTest(FactoryTestCase):
 
     def test_add_any_type_value(self) -> None:
         target = ClassFactory.elements(2)
-        source = AttrFactory.any()
-        self.handler.add_any_type_value(target, source)
+        self.handler.add_any_type_value(target)
 
-        last = target.attrs[-1]
-        self.assertEqual("content", last.name)
-        self.assertEqual(Tag.ANY, last.tag)
-        self.assertEqual(source.namespace, last.namespace)
-        self.assertEqual([AttrTypeFactory.native(DataType.ANY_TYPE)], last.types)
-        self.assertTrue(last.restrictions.is_optional)  # anyType elements can be empty
-        self.assertFalse(last.restrictions.is_list)
+        content, any_attributes = target.attrs[-2:]
+        any_type = AttrTypeFactory.native(DataType.ANY_TYPE)
+        self.assertEqual("content", content.name)
+        self.assertEqual(Tag.ANY, content.tag)
+        self.assertEqual("##any", content.namespace)
+        self.assertEqual([any_type], content.types)
+        # anyType elements can be empty
+        self.assertTrue(content.restrictions.is_optional)
+        self.assertFalse(content.restrictions.is_list)
+
+        self.assertEqual("any_attributes", any_attributes.name)
+        self.assertEqual(Tag.ANY_ATTRIBUTE, any_attributes.tag)
+        self.assertEqual("##any", any_attributes.namespace)
+        self.assertEqual([any_type], any_attributes.types)
 
     def test_add_simply_type_value(self) -> None:
         target = ClassFactory.elements(2)

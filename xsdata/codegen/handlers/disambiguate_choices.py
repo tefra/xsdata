@@ -3,7 +3,7 @@ from collections.abc import Iterator
 
 from xsdata.codegen.mixins import ContainerInterface, RelativeHandlerInterface
 from xsdata.codegen.models import Attr, AttrType, Class, Extension, Restrictions, Status
-from xsdata.models.enums import DataType, Tag
+from xsdata.models.enums import DataType, NamespaceType, Tag
 from xsdata.utils import collections, text
 from xsdata.utils.constants import DEFAULT_ATTR_NAME
 from xsdata.utils.namespaces import build_qname
@@ -151,7 +151,7 @@ class DisambiguateChoices(RelativeHandlerInterface):
         ref_class = self.create_ref_class(target, choice, inner=inner)
 
         if choice.is_any_type:
-            self.add_any_type_value(ref_class, choice)
+            self.add_any_type_value(ref_class)
         elif self.is_simple_type(choice):
             self.add_simple_type_value(ref_class, choice)
         else:
@@ -233,21 +233,26 @@ class DisambiguateChoices(RelativeHandlerInterface):
             new_name = f"{name}_{index}"
 
     @classmethod
-    def add_any_type_value(cls, reference: Class, choice: Attr):
-        """Add a simple any type content value attr to the reference class.
+    def add_any_type_value(cls, reference: Class):
+        """Add the attrs for any content and any attributes to the reference class.
 
         Args:
             reference: The reference class instance
-            choice: The source choice attr instance
         """
         attr = Attr(
             name="content",
             types=[AttrType(qname=str(DataType.ANY_TYPE), native=True)],
             tag=Tag.ANY,
-            namespace=choice.namespace,
+            namespace=NamespaceType.ANY_NS,
             restrictions=Restrictions(min_occurs=0, max_occurs=1),
         )
-        reference.attrs.append(attr)
+        any_attributes = Attr(
+            name="any_attributes",
+            types=[AttrType(qname=str(DataType.ANY_TYPE), native=True)],
+            tag=Tag.ANY_ATTRIBUTE,
+            namespace=NamespaceType.ANY_NS,
+        )
+        reference.attrs.extend((attr, any_attributes))
 
     @classmethod
     def add_simple_type_value(cls, reference: Class, choice: Attr):

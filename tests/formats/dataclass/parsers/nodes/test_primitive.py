@@ -54,6 +54,15 @@ class PrimitiveNodeTests(TestCase):
 
         var.nillable = True
         self.assertTrue(node.bind("foo", None, None, objects))
+        self.assertEqual(var.types[0].EMPTY, objects[-1][1])
+
+        var.types = (int,)
+        self.assertTrue(node.bind("foo", None, None, objects))
+        self.assertIsNone(objects[-1][1])
+
+        var.types = (str,)
+        node.xsi_nil = True
+        self.assertTrue(node.bind("foo", None, None, objects))
         self.assertIsNone(objects[-1][1])
 
     def test_bind_empty_content(self) -> None:
@@ -95,6 +104,10 @@ class PrimitiveNodeTests(TestCase):
         self.assertEqual(b"", objects[-1][1])
 
         var.nillable = True
+        self.assertTrue(node.bind("foo", None, None, objects))
+        self.assertEqual(b"", objects[-1][1])
+
+        node.xsi_nil = True
         self.assertTrue(node.bind("foo", None, None, objects))
         self.assertIsNone(objects[-1][1])
 

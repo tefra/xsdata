@@ -596,8 +596,8 @@ class EventGenerator:
         )
         qname = qname or meta.qname
         # A type without text or child elements has no content to be nil,
-        # so a present instance of it in a nillable field is not nil
-        nillable = meta.nillable or (nillable and bool(meta.get_element_vars()))
+        # so a present instance of it is not nil
+        nillable = (meta.nillable or nillable) and bool(meta.get_element_vars())
         namespace, _tag = namespaces.split_qname(qname)
 
         writer.start_tag(qname)

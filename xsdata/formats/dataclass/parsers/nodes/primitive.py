@@ -47,7 +47,8 @@ class PrimitiveNode(XmlNode):
         content.
 
         An element with empty content takes the value of the schema
-        default or fixed constraint, unless it's nil.
+        default or fixed constraint, unless it's nil. Without one, it's an
+        empty value if the types accept it, only a nil element is None.
 
         Args:
             qname: The element qualified name
@@ -69,7 +70,10 @@ class PrimitiveNode(XmlNode):
             ns_map=self.ns_map,
         )
 
-        if obj is None and not self.var.nillable:
+        if obj is None and (
+            not self.var.nillable
+            or (not self.xsi_nil and ParserUtils.accepts_empty_text(self.var))
+        ):
             obj = ParserUtils.empty_value(self.var)
 
         objects.append((qname, obj))

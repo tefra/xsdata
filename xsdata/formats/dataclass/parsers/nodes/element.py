@@ -678,7 +678,7 @@ class ElementNode(XmlNode):
                 datatype,
                 ns_map,
                 self.config,
-                var.nillable,
+                bool(var.nillable and xsi_nil),
                 derived_factory if derived else None,
             )
 

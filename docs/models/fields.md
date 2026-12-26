@@ -128,6 +128,10 @@ Volume(limit=None)
 The element is still `None`, if its class has only attributes, or requires content that
 doesn't accept `None`.
 
+An empty string is written as an empty element and only `None` as a nil one. The object
+of an empty element is the same as the one of a nil element, if its class has only
+optional elements, so both are written with `xsi:nil="true"`.
+
 **Type:** `bool`
 
 **Default:** `False`

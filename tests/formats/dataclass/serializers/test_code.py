@@ -1,7 +1,9 @@
 import datetime
 from dataclasses import make_dataclass
+from decimal import Decimal
 from enum import StrEnum
 from unittest import TestCase
+from zoneinfo import ZoneInfo
 
 from tests.fixtures.books import BookForm, Books
 from tests.fixtures.books.fixtures import books
@@ -158,22 +160,28 @@ class PycodeSerializerTests(TestCase):
         iterator = self.serializer.repr_object(color.RED, 0, {})
         self.assertEqual("Color.RED", "".join(iterator))
 
-    def test_render_with_datetime_types(self) -> None:
+    def test_render_with_module_in_repr(self) -> None:
         utc = datetime.UTC
         obj = [
             datetime.date(2024, 1, 15),
             datetime.time(10, 30),
             datetime.datetime(2024, 1, 15, 10, 30, tzinfo=utc),
+            ZoneInfo("Europe/Athens"),
+            Decimal("1.5"),
         ]
         result = self.serializer.render(obj)
         expected = (
+            "from decimal import Decimal\n"
             "import datetime\n"
+            "import zoneinfo\n"
             "\n"
             "\n"
             "obj = [\n"
             "    datetime.date(2024, 1, 15),\n"
             "    datetime.time(10, 30),\n"
             "    datetime.datetime(2024, 1, 15, 10, 30, tzinfo=datetime.timezone.utc),\n"
+            "    zoneinfo.ZoneInfo(key='Europe/Athens'),\n"
+            "    Decimal('1.5'),\n"
             "]\n"
         )
         self.assertEqual(expected, result)

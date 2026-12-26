@@ -17,13 +17,7 @@ class DoubleQuotesDescription:
     class Meta:
         namespace = "urn:docs"
 
-    any_element: object | None = field(
-        default=None,
-        metadata={
-            "type": "Wildcard",
-            "namespace": "##any",
-        },
-    )
+    value: str = field()
 
 
 @dataclass(kw_only=True)
@@ -35,13 +29,7 @@ class DoubleQuotesSummary:
     class Meta:
         namespace = "urn:docs"
 
-    any_element: object | None = field(
-        default=None,
-        metadata={
-            "type": "Wildcard",
-            "namespace": "##any",
-        },
-    )
+    value: str = field()
 
 
 class RootEnum(StrEnum):

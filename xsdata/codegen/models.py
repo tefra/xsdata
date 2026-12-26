@@ -3,7 +3,7 @@ import operator
 import sys
 import unicodedata
 from collections.abc import Iterator
-from dataclasses import asdict, dataclass, field, fields, replace
+from dataclasses import dataclass, field, fields, replace
 from enum import IntEnum
 from typing import Any, Optional, TypeVar
 
@@ -51,8 +51,16 @@ class CodegenModel:
             setattr(self, f.name, value)
 
 
+class FlatModel(CodegenModel):
+    """Base codegen model without nested models."""
+
+    def __deepcopy__(self: T, memo: dict) -> T:
+        """Return a copy that shares the lists, replace them, never edit them."""
+        return copy.copy(self)
+
+
 @dataclass
-class Restrictions(CodegenModel):
+class Restrictions(FlatModel):
     """Class field validation restrictions.
 
     Args:
@@ -189,7 +197,7 @@ class Restrictions(CodegenModel):
         ):
             result["required"] = True
 
-        for key, value in asdict(self).items():
+        for key, value in vars(self).items():
             if value is None or key in (
                 "choice",
                 "group",
@@ -224,7 +232,7 @@ class Restrictions(CodegenModel):
 
 
 @dataclass(unsafe_hash=True)
-class AttrType(CodegenModel):
+class AttrType(FlatModel):
     """Class field typing information.
 
     Args:

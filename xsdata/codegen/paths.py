@@ -54,7 +54,7 @@ def occurrences(content: list[Place], selected: list[Place]) -> tuple[int, int]:
         The min and max occurrences.
     """
     if len(selected) > 1:
-        return _count(content, set(selected), 0, SEQUENCE)
+        return _count(content, selected, 0, SEQUENCE)
 
     (place,) = selected
     low = math.prod([step[2] for step in place])
@@ -77,7 +77,7 @@ def _has_alternative(content: list[Place], place: Place) -> bool:
 
 
 def _count(
-    places: list[Place], selected: set[Place], depth: int, container: str
+    places: list[Place], selected: list[Place], depth: int, container: str
 ) -> tuple[int, int]:
     children: dict[Step, list[Place]] = {}
     for place in places:
@@ -88,10 +88,11 @@ def _count(
         name, _index, mi, ma = step
         if ma == 0:
             continue
-        if name == ELEMENT:
-            low = high = int(inner[0] in selected)
+        matches = [place for place in selected if place[depth] == step]
+        if not matches or name == ELEMENT:
+            low = high = int(bool(matches))
         else:
-            low, high = _count(inner, selected, depth + 1, name)
+            low, high = _count(inner, matches, depth + 1, name)
         ranges.append((low * mi, high * ma))
 
     if not ranges:

@@ -58,7 +58,6 @@ class AddAttributeSubstitutions(RelativeHandlerInterface):
             target: The target class instance
             attr: The source attr instance to check and process
         """
-        index = target.attrs.index(attr)
         assert self.substitutions is not None
 
         for attr_type in attr.types:
@@ -68,6 +67,7 @@ class AddAttributeSubstitutions(RelativeHandlerInterface):
             attr_type.substituted = True
             substitutions = self.substitutions.get(attr_type.qname, [])
             if substitutions:
+                index = target.attrs.index(attr)
                 self.prepare_substituted(attr)
 
             for option, substitution in enumerate(substitutions, start=1):

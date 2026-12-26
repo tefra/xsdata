@@ -18,7 +18,13 @@ class CalculateAttributeOccurrencesTests(FactoryTestCase):
 
         CalculateAttributeOccurrences().process(target)
 
-        self.assertEqual(first.places + second.places, target.content)
+        self.assertEqual(
+            {
+                target.attrs[0].key: first.places,
+                target.attrs[1].key: second.places,
+            },
+            target.content,
+        )
         self.assertEqual((1, 2), (first.min_occurs, first.max_occurs))
         self.assertEqual((0, 2), (second.min_occurs, second.max_occurs))
         self.assertIsNone(last.min_occurs)

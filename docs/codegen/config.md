@@ -143,9 +143,9 @@ grouped into a single field.
 --8<-- "tests/fixtures/compound/schema.xsd:2:10"
 ```
 
-If an xsd restriction removes some of the choices, the subclass overrides the field with
-the remaining ones. A `list` field isn't narrowed, because type checkers reject a
-subclass that changes `list[A | B]` to `list[A]`. Enable `frozen` or
+If an xsd restriction removes some of the choices, or requires one of them, the subclass
+overrides the field to match. A `list` field isn't narrowed, because type checkers
+reject a subclass that changes `list[A | B]` to `list[A]`. Enable `frozen` or
 [`genericCollections`](#genericcollections) to generate `tuple` or `Sequence` fields,
 which can be narrowed.
 

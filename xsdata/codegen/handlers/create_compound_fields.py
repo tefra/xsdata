@@ -8,7 +8,13 @@ from xsdata.codegen.models import (
     get_restriction_choice,
     get_restriction_sequence,
 )
-from xsdata.codegen.paths import occurrences, repetitions, steps_below, steps_until
+from xsdata.codegen.paths import (
+    Place,
+    occurrences,
+    repetitions,
+    steps_below,
+    steps_until,
+)
 from xsdata.codegen.utils import ClassUtils
 from xsdata.formats.dataclass.models.elements import XmlType
 from xsdata.models.enums import Tag
@@ -61,7 +67,8 @@ class CreateCompoundFields(RelativeHandlerInterface):
 
         The options that are prohibited, or have their own attr in the
         restricted class are removed. If there are no options left the
-        parent field is prohibited.
+        parent field is prohibited. The rest are required as often as in
+        the restricted class.
 
         Skip the parent fields that can't be overridden:
             - Lists, mypy only accepts fewer types for tuples and sequences
@@ -84,10 +91,23 @@ class CreateCompoundFields(RelativeHandlerInterface):
 
             clone = attr.clone()
             clone.choices = [x for x in clone.choices if x.key not in own]
+            places = [p for x in clone.choices for p in target.content.get(x.key, ())]
+            if places:
+                min_occurs, _ = occurrences(self.all_places(target), places)
+                clone.restrictions.min_occurs = min_occurs
+                clone.accepts_none = (
+                    target.accepts_nil
+                    and min_occurs == attr.restrictions.max_occurs == 1
+                )
+
+            is_unchanged = (
+                len(clone.choices) == len(attr.choices)
+                and clone.is_optional == attr.is_optional
+            )
             if not clone.choices:
                 clone.restrictions.max_occurs = 0
             elif (
-                len(clone.choices) == len(attr.choices)
+                is_unchanged
                 or (attr.is_list and not is_covariant)
                 or any(tp.forward for x in clone.choices for tp in x.types)
             ):
@@ -272,13 +292,18 @@ class CreateCompoundFields(RelativeHandlerInterface):
         """
         places = [place for attr in attrs for place in attr.restrictions.places]
         if places:
-            return occurrences(target.content, places)
+            return occurrences(cls.all_places(target), places)
 
         # The mapper didn't provide any places
         return (
             sum(attr.restrictions.min_occurs or 0 for attr in attrs),
             max(attr.restrictions.max_occurs or 0 for attr in attrs),
         )
+
+    @classmethod
+    def all_places(cls, target: Class) -> list[Place]:
+        """Return the places of all the elements in the class content."""
+        return [place for places in target.content.values() for place in places]
 
     def choose_name(
         self,

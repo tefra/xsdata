@@ -14,6 +14,7 @@ from xsdata.formats.dataclass.models.elements import XmlType
 from xsdata.models.enums import Tag
 from xsdata.utils import collections
 from xsdata.utils.collections import group_by
+from xsdata.utils.ids import unique_id
 
 
 class CreateCompoundFields(RelativeHandlerInterface):
@@ -178,11 +179,11 @@ class CreateCompoundFields(RelativeHandlerInterface):
             attr: An attr that belongs in a repeating sequence
 
         Returns:
-            The id of the attr or the container, None if it's required.
+            A number for the optional part, None if the attr is required.
         """
         *_, own = attr.restrictions.places[0]
         if own[2] == 0:
-            return id(attr)
+            return unique_id()
 
         inner = steps_below(attr.restrictions.places[0], attr.restrictions.sequence)
         return next((index for _, index, mi, _ in reversed(inner) if mi == 0), None)

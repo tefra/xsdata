@@ -6,6 +6,7 @@ from unittest import mock
 
 from toposort import CircularDependencyError
 
+from tests import fixtures_dir
 from xsdata import __version__
 from xsdata.codegen.container import ClassContainer
 from xsdata.codegen.exceptions import CodegenError
@@ -107,6 +108,21 @@ class ResourceTransformerTests(FactoryTestCase):
 
             self.assertEqual(classes, pickle.loads(cache.read_bytes()))
             mock_process_classes.assert_called_once_with()
+
+    @mock.patch.object(CodeWriter, "write")
+    @mock.patch.object(ResourceTransformer, "get_cache_file")
+    def test_process_with_cache_keeps_references(
+        self, mock_get_cache_file, mock_write
+    ) -> None:
+        uris = [fixtures_dir.joinpath("hello/hello.wsdl").as_uri()]
+        with tempfile.TemporaryDirectory() as tmpdir:
+            mock_get_cache_file.return_value = Path(tmpdir).joinpath("foo.cache")
+            for _ in range(2):
+                transformer = ResourceTransformer(config=GeneratorConfig())
+                transformer.process(uris, cache=True)
+
+        first, second = mock_write.call_args_list
+        self.assertEqual(first, second)
 
     @mock.patch.object(ResourceTransformer, "process_classes")
     def test_process_with_circular_dependencies_error(

@@ -208,7 +208,7 @@ class FlattenClassExtensions(RelativeHandlerInterface):
         elif cls.should_flatten_extension(source, target):
             ClassUtils.copy_attributes(source, target, ext)
         else:
-            ext.type.reference = id(source)
+            ext.type.reference = source.ref
 
     def find_dependency(self, attr_type: AttrType) -> Class | None:
         """Find dependency for the given extension type with priority.

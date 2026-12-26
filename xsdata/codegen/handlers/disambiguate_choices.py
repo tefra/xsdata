@@ -164,7 +164,7 @@ class DisambiguateChoices(RelativeHandlerInterface):
 
         ref_type = AttrType(
             qname=ref_class.qname,
-            reference=id(ref_class),
+            reference=ref_class.ref,
             forward=inner,
             circular=is_circular,
         )

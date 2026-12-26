@@ -6,6 +6,7 @@ from xsdata.codegen.paths import CHOICE, ELEMENT
 from xsdata.codegen.utils import ClassUtils
 from xsdata.models.enums import Tag
 from xsdata.utils import collections
+from xsdata.utils.ids import unique_id
 
 
 class AddAttributeSubstitutions(RelativeHandlerInterface):
@@ -102,7 +103,7 @@ class AddAttributeSubstitutions(RelativeHandlerInterface):
     def prepare_substituted(cls, attr: Attr):
         """Place the attr inside a choice, that occurs as often as the attr did."""
         attr.restrictions.min_occurs = 0
-        attr.restrictions.choice = attr.restrictions.choice or id(attr)
+        attr.restrictions.choice = attr.restrictions.choice or unique_id()
         attr.restrictions.places = [
             (*outer, (CHOICE, -1 - index, mi, ma), (ELEMENT, 0, 1, 1))
             for *outer, (_name, index, mi, ma) in attr.restrictions.places

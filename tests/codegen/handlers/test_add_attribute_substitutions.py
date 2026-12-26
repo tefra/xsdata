@@ -141,7 +141,10 @@ class AddAttributeSubstitutionsTests(FactoryTestCase):
         self.processor.prepare_substituted(attr)
 
         self.assertEqual(0, attr.restrictions.min_occurs)
-        self.assertEqual(id(attr), attr.restrictions.choice)
+
+        other = AttrFactory.create()
+        self.processor.prepare_substituted(other)
+        self.assertNotEqual(attr.restrictions.choice, other.restrictions.choice)
         self.assertEqual(
             [
                 (("s", 1, 1, 1), ("c", -1, 1, 2), ("e", 0, 1, 1)),

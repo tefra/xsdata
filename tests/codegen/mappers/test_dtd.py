@@ -288,8 +288,15 @@ class DtdMapperTests(FactoryTestCase):
         target = ClassFactory.create()
         DtdMapper.build_content(target, content, nillable=True)
         self.assertEqual(2, len(target.attrs))
+        first, second = target.attrs
+        self.assertEqual(first.restrictions.choice, second.restrictions.choice)
+
+        other = ClassFactory.create()
+        DtdMapper.build_content(other, content)
+        self.assertNotEqual(
+            first.restrictions.choice, other.attrs[0].restrictions.choice
+        )
         for attr in target.attrs:
-            self.assertEqual(id(content), attr.restrictions.choice)
             self.assertEqual(0, attr.restrictions.min_occurs)
             self.assertEqual(sys.maxsize, attr.restrictions.max_occurs)
 

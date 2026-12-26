@@ -134,13 +134,16 @@ class PycodeSerializer:
             yield from self.repr_model(obj, level, names)
         elif isinstance(obj, Enum):
             yield f"{self.code_name(type(obj), names)}.{obj.name}"
-        elif type(obj).__module__ == "datetime":
-            # The repr includes the module name, e.g. `datetime.date(2024, 1, 15)`
-            names["datetime", ""] = "datetime"
-            yield literal_value(obj)
         else:
-            self.code_name(type(obj), names)
-            yield literal_value(obj)
+            value = literal_value(obj)
+            module = type(obj).__module__
+            if value.startswith(f"{module}."):
+                # The repr includes the module, e.g. `datetime.date(2024, 1, 15)`
+                names[module, ""] = module
+            else:
+                self.code_name(type(obj), names)
+
+            yield value
 
     def repr_array(
         self,

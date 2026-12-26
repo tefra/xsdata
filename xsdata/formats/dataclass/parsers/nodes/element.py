@@ -518,8 +518,9 @@ class ElementNode(XmlNode):
 
         If the field is a list, prepend the text.
         Otherwise, build a generic element with the text/tail content
-        and any attributes. If the field is already occupied, then this
-        means the current node is a child, and we need to nested them.
+        and the attributes without a class field. If the field is already
+        occupied, then this means the current node is a child, and we need
+        to nested them.
 
         Args:
             params: The class parameters
@@ -549,10 +550,16 @@ class ElementNode(XmlNode):
         else:
             previous = params.get(var.name, None)
             factory = self.context.class_type.any_element
+            attrs = {
+                key: value
+                for key, value in self.attrs.items()
+                if not self.meta.find_attribute(key)
+                and not self.meta.find_any_attributes(key)
+            }
             generic = factory(
                 text=text,
                 tail=tail,
-                attributes=ParserUtils.parse_any_attributes(self.attrs, self.ns_map),
+                attributes=ParserUtils.parse_any_attributes(attrs, self.ns_map),
             )
             if previous:
                 generic.children.append(previous)

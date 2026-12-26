@@ -51,8 +51,16 @@ class CodegenModel:
             setattr(self, f.name, value)
 
 
+class FlatModel(CodegenModel):
+    """Base codegen model without nested models."""
+
+    def __deepcopy__(self: T, memo: dict) -> T:
+        """Return a copy that shares the lists, replace them, never edit them."""
+        return copy.copy(self)
+
+
 @dataclass
-class Restrictions(CodegenModel):
+class Restrictions(FlatModel):
     """Class field validation restrictions.
 
     Args:
@@ -224,7 +232,7 @@ class Restrictions(CodegenModel):
 
 
 @dataclass(unsafe_hash=True)
-class AttrType(CodegenModel):
+class AttrType(FlatModel):
     """Class field typing information.
 
     Args:

@@ -27,6 +27,8 @@ class ClassTests(FactoryTestCase):
         self.assertIs(outer, actual.parent)
         self.assertEqual("foo", actual.module)
         self.assertIsNot(inner.attrs[0], actual.attrs[0])
+        self.assertIsNot(inner.attrs[0].types[0], actual.attrs[0].types[0])
+        self.assertIsNot(inner.attrs[0].restrictions, actual.attrs[0].restrictions)
         self.assertIsNot(nested, actual.inner[0])
 
         refs = {inner.ref, nested.ref, actual.ref, actual.inner[0].ref}

@@ -107,7 +107,7 @@ class DisambiguateChoices(RelativeHandlerInterface):
 
     @classmethod
     def find_ambiguous_choices(cls, attr: Attr) -> Iterator[Attr]:
-        """Find choices with the same types.
+        """Find choices with the same types, or more than one list.
 
         Args:
             attr: The attr instance with the choices.
@@ -117,6 +117,10 @@ class DisambiguateChoices(RelativeHandlerInterface):
         """
         groups = defaultdict(list)
         for index, choice in enumerate(attr.choices):
+            # An empty list doesn't tell its item type
+            if choice.restrictions.tokens:
+                groups["xs:list"].append(index)
+
             for tp in choice.types:
                 dt = tp.datatype
                 if dt:

@@ -765,29 +765,47 @@ class EventGenerator:
         """Join consecutive strings.
 
         The writer reads a second data event in a row as the element tail.
-        The tail of a generic element is moved to the text that follows it,
-        otherwise the next string would be read as the tail of the parent.
+        When a string follows a generic element, it is appended to the tail
+        of a copy of that element, otherwise it would be read as the tail of
+        the parent.
         """
         any_element = self.context.class_type.any_element
+        element = None
         text = None
         for value in values:
             if isinstance(value, str):
                 text = value if text is None else text + value
                 continue
 
-            if text is not None:
+            if element is not None:
+                yield self.append_tail(element, text)
+                element = None
+            elif text is not None:
                 yield text
-                text = None
+            text = None
 
-            if isinstance(value, any_element) and value.tail:
-                text = value.tail
-                value = copy.copy(value)
-                value.tail = None
+            if isinstance(value, any_element):
+                element = value
+            else:
+                yield value
 
-            yield value
-
-        if text is not None:
+        if element is not None:
+            yield self.append_tail(element, text)
+        elif text is not None:
             yield text
+
+    @staticmethod
+    def append_tail(element: Any, text: str | None) -> Any:
+        """Return the element with the text appended to its tail.
+
+        The element is copied only when there is text to append.
+        """
+        if text is None:
+            return element
+
+        element = copy.copy(element)
+        element.tail = (element.tail or "") + text
+        return element
 
     def convert_any_type(
         self, writer: EventHandler, value: Any, var: XmlVar, namespace: str | None

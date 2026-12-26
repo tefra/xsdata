@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import abc
 import re
 from abc import ABC
@@ -7,8 +9,6 @@ from enum import Enum
 from io import TextIOBase
 from typing import (
     Any,
-    Final,
-    Literal,
     TypeAlias,
 )
 from xml.etree.ElementTree import QName
@@ -50,21 +50,8 @@ class PrefixedName(QName):
     """
 
 
-class XmlWriterEvent:
-    """Event names."""
-
-    START: Final = "start"
-    ATTR: Final = "attr"
-    DATA: Final = "data"
-    END: Final = "end"
-
-
-StartEvent: TypeAlias = tuple[Literal["start"], str]
-AttrEvent: TypeAlias = tuple[Literal["attr"], str, Any]
-DataEvent: TypeAlias = tuple[Literal["data"], str]
-EndEvent: TypeAlias = tuple[Literal["end"], str]
-
-EventIterator = Iterator[StartEvent | AttrEvent | DataEvent | EndEvent]
+# A nested object that is still to be written, it yields its own nested objects
+PendingObject: TypeAlias = Iterator["PendingObject | None"]
 
 
 class EventHandler(abc.ABC):
@@ -107,17 +94,15 @@ class EventHandler(abc.ABC):
         self.pending_tag: tuple | None = None
         self.pending_prefixes: list[list] = []
 
-    def write(self, events: EventIterator) -> None:
-        """Feed the sax content handler with events.
+    def write(self, obj: Any, generator: EventGenerator) -> None:
+        """Write the whole document of the model instance.
 
         The receiver will also add additional root attributes
         like xsi or no namespace location.
 
         Args:
-            events: An iterator of sax events
-
-        Raises:
-            XmlWriterError: On unknown events.
+            obj: A user model, or derived element instance
+            generator: The generator that sends the events of the instance
         """
         self.start_document()
 
@@ -135,19 +120,7 @@ class EventHandler(abc.ABC):
                 root=True,
             )
 
-        for event in events:
-            name = event[0]
-            if name == XmlWriterEvent.START:
-                self.start_tag(event[1])
-            elif name == XmlWriterEvent.END:
-                self.end_tag(event[1])
-            elif name == XmlWriterEvent.ATTR:
-                self.add_attribute(event[1], event[2])  # type: ignore
-            elif name == XmlWriterEvent.DATA:
-                self.set_data(event[1])
-            else:
-                raise XmlWriterError(f"Unhandled event: `{name}`")
-
+        generator.generate(self, obj)
         self.end_document()
 
     def start_tag(self, qname: str) -> None:
@@ -545,19 +518,22 @@ class XmlWriter(EventContentHandler, ABC):
 
 @dataclass
 class EventGenerator:
-    """Event generator class."""
+    """Send the sax events of a model instance to an event handler.
+
+    The `convert_*` methods write directly to the handler. They never write
+    a nested object themselves, they return it as pending, so the depth of
+    the document isn't limited by the python call stack.
+    """
 
     context: XmlContext = field(default_factory=XmlContext)
     config: SerializerConfig = field(default_factory=SerializerConfig)
 
-    def generate(self, obj: Any) -> EventIterator:
-        """Convert a user model, or derived element instance to sax events.
+    def generate(self, writer: EventHandler, obj: Any) -> None:
+        """Write a user model, or derived element instance.
 
         Args:
+            writer: The event handler to write to
             obj: A user model, or derived element instance
-
-        Returns:
-            An iterator of sax events.
         """
         qname = xsi_type = None
         if isinstance(obj, self.context.class_type.derived_element):
@@ -568,22 +544,42 @@ class EventGenerator:
             obj = obj.value
             xsi_type = self.real_xsi_type(qname, meta.target_qname)
 
-        return self.convert_dataclass(obj, qname=qname, xsi_type=xsi_type)
+        self.write_pending(
+            self.convert_dataclass(writer, obj, qname=qname, xsi_type=xsi_type)
+        )
+
+    @classmethod
+    def write_pending(cls, pending: PendingObject | None) -> None:
+        """Write a pending object and everything nested in it.
+
+        Args:
+            pending: The result of any of the `convert_*` methods
+        """
+        stack: list[PendingObject] = [iter((pending,))]
+        while stack:
+            for child in stack[-1]:
+                if child is not None:
+                    stack.append(child)
+                    break
+            else:
+                stack.pop()
 
     def convert_dataclass(
         self,
+        writer: EventHandler,
         obj: Any,
         namespace: str | None = None,
         qname: str | None = None,
         nillable: bool = False,
         xsi_type: str | None = None,
-    ) -> EventIterator:
-        """Convert a model instance to sax events.
+    ) -> PendingObject:
+        """Write a model instance.
 
         Optionally override the qualified name and the
         xsi attributes type and nil.
 
         Args:
+            writer: The event handler to write to
             obj: A model instance
             namespace: The field namespace URI
             qname: Override the field qualified name
@@ -591,7 +587,7 @@ class EventGenerator:
             xsi_type: Override the field xsi type
 
         Yields:
-            An iterator of sax events.
+            The nested objects that are still to be written.
         """
         meta = self.context.build(
             obj.__class__,
@@ -604,50 +600,62 @@ class EventGenerator:
         nillable = meta.nillable or (nillable and bool(meta.get_element_vars()))
         namespace, _tag = namespaces.split_qname(qname)
 
-        yield XmlWriterEvent.START, qname
+        writer.start_tag(qname)
 
         for key, value in self.next_attribute(
             obj, meta, nillable, xsi_type, self.config.ignore_default_attributes
         ):
-            yield XmlWriterEvent.ATTR, key, value
+            writer.add_attribute(key, value)
 
         for var, value in self.next_value(obj, meta):
             if var.wrapper_qname:
-                yield XmlWriterEvent.START, var.wrapper_qname
+                writer.start_tag(var.wrapper_qname)
 
-            yield from self.convert_value(value, var, namespace)
+            if (
+                var.list_element
+                and not (var.mixed or var.is_text or var.tokens or var.is_elements)
+                and collections.is_array(value)
+            ):
+                # Same as convert_list, without a generator for every list
+                for val in value:
+                    yield self.convert_value(writer, val, var, namespace)
+            else:
+                yield self.convert_value(writer, value, var, namespace)
 
             if var.wrapper_qname:
-                yield XmlWriterEvent.END, var.wrapper_qname
+                writer.end_tag(var.wrapper_qname)
 
-        yield XmlWriterEvent.END, qname
+        writer.end_tag(qname)
 
     def convert_xsi_type(
         self,
+        writer: EventHandler,
         value: Any,
         var: XmlVar,
         namespace: str | None,
-    ) -> EventIterator:
-        """Convert a xsi:type value to sax events.
+    ) -> PendingObject | None:
+        """Write a xsi:type value.
 
         The value can be assigned to wildcard, element or compound fields
 
         Args:
+            writer: The event handler to write to
             value: A model instance
             var: The field metadata instance
             namespace: The field namespace URI
 
         Returns:
-            An iterator of sax events.
+            The nested object that is still to be written, if any.
         """
         if var.is_wildcard:
             choice = var.find_value_choice(value, True)
             if choice:
-                return self.convert_value(value, choice, namespace)
-            return self.convert_dataclass(value, namespace)
+                return self.convert_value(writer, value, choice, namespace)
+            return self.convert_dataclass(writer, value, namespace)
         if var.is_element:
             xsi_type = self.xsi_type(var, value, namespace)
             return self.convert_dataclass(
+                writer,
                 value,
                 namespace,
                 var.qname,
@@ -656,96 +664,101 @@ class EventGenerator:
             )
         # var elements/compound
         meta = self.context.fetch(value.__class__, namespace)
-        return self.convert_dataclass(value, qname=meta.target_qname)
+        return self.convert_dataclass(writer, value, qname=meta.target_qname)
 
     def convert_value(
-        self, value: Any, var: XmlVar, namespace: str | None
-    ) -> EventIterator:
-        """Convert any value to sax events according to the var instance.
+        self, writer: EventHandler, value: Any, var: XmlVar, namespace: str | None
+    ) -> PendingObject | None:
+        """Write any value according to the var instance.
 
         The order of the checks is important as more than one condition
         can be true.
 
         Args:
+            writer: The event handler to write to
             value: The input value
             var: The field metadata instance
             namespace: The class namespace URI
 
         Returns:
-            An iterator of sax events.
+            The nested object that is still to be written, if any.
         """
         if var.mixed:
-            return self.convert_mixed_content(value, var, namespace)
+            return self.convert_mixed_content(writer, value, var, namespace)
         if var.is_text:
-            return self.convert_data(value, var)
+            self.convert_data(writer, value, var)
+            return None
         if var.tokens:
-            return self.convert_tokens(value, var, namespace)
+            self.convert_tokens(writer, value, var, namespace)
+            return None
         if var.is_elements:
-            return self.convert_elements(value, var, namespace)
+            return self.convert_elements(writer, value, var, namespace)
         if var.list_element and collections.is_array(value):
-            return self.convert_list(value, var, namespace)
-        return self.convert_any_type(value, var, namespace)
+            return self.convert_list(writer, value, var, namespace)
+        return self.convert_any_type(writer, value, var, namespace)
 
     def convert_list(
         self,
+        writer: EventHandler,
         values: Iterable,
         var: XmlVar,
         namespace: str | None,
-    ) -> EventIterator:
-        """Convert an array of values to sax events.
+    ) -> PendingObject:
+        """Write an array of values.
 
         Args:
+            writer: The event handler to write to
             values: A list, set, tuple instance
             var: The field metadata instance
             namespace: The class namespace
 
         Yields:
-            An iterator of sax events.
+            The nested objects that are still to be written.
         """
         for value in values:
-            yield from self.convert_value(value, var, namespace)
+            yield self.convert_value(writer, value, var, namespace)
 
     def convert_tokens(
-        self, value: Any, var: XmlVar, namespace: str | None
-    ) -> EventIterator:
-        """Convert an array of token values to sax events.
+        self, writer: EventHandler, value: Any, var: XmlVar, namespace: str | None
+    ) -> None:
+        """Write an array of token values.
 
         Args:
+            writer: The event handler to write to
             value: A list, set, tuple instance
             var: The field metadata instance
             namespace: The class namespace
-
-        Yields:
-            An iterator of sax events.
         """
         # An empty item of a list is still an element of the document
         is_element = var.required or var.list_element
         if value or var.nillable or (is_element and value is not None):
             if value and (value[0] is None or collections.is_array(value[0])):
                 for val in value:
-                    yield from self.convert_element(val, var, namespace)
+                    self.convert_element(writer, val, var, namespace)
             else:
-                yield from self.convert_element(value, var, namespace)
+                self.convert_element(writer, value, var, namespace)
 
     def convert_mixed_content(
         self,
+        writer: EventHandler,
         values: list,
         var: XmlVar,
         namespace: str | None,
-    ) -> EventIterator:
-        """Convert mixed content values to sax events.
+    ) -> PendingObject:
+        """Write mixed content values.
 
         Args:
+            writer: The event handler to write to
             values: A list instance of mixed type values
             var: The field metadata instance
             namespace: The class namespace
 
         Yields:
-            An iterator of sax events.
+            The nested objects that are still to be written.
         """
         items = values if var.is_element else self.join_text(values)
         for value in items:
-            yield from self.convert_any_type(value, var, namespace)
+            yield self.convert_any_type(writer, value, var, namespace)
 
     @classmethod
     def join_text(cls, values: Iterable) -> Iterator:
@@ -769,75 +782,81 @@ class EventGenerator:
             yield text
 
     def convert_any_type(
-        self, value: Any, var: XmlVar, namespace: str | None
-    ) -> EventIterator:
-        """Convert a value assigned to a xs:anyType field to sax events.
+        self, writer: EventHandler, value: Any, var: XmlVar, namespace: str | None
+    ) -> PendingObject | None:
+        """Write a value assigned to a xs:anyType field.
 
         Args:
+            writer: The event handler to write to
             value: A list instance of mixed type values
             var: The field metadata instance
             namespace: The class namespace
 
         Returns:
-            An iterator of sax events.
+            The nested object that is still to be written, if any.
         """
         if isinstance(value, self.context.class_type.any_element):
-            return self.convert_any_element(value, var, namespace)
+            return self.convert_any_element(writer, value, var, namespace)
         if isinstance(value, self.context.class_type.derived_element):
-            return self.convert_derived_element(value, namespace)
+            return self.convert_derived_element(writer, value, namespace)
         if self.context.class_type.is_model(value):
-            return self.convert_xsi_type(value, var, namespace)
+            return self.convert_xsi_type(writer, value, var, namespace)
         if var.is_element:
-            return self.convert_element(value, var, namespace)
-        return self.convert_data(value, var)
+            self.convert_element(writer, value, var, namespace)
+        else:
+            self.convert_data(writer, value, var)
+        return None
 
     def convert_derived_element(
-        self, value: Any, namespace: str | None
-    ) -> EventIterator:
-        """Convert a derived element instance to sax events.
+        self, writer: EventHandler, value: Any, namespace: str | None
+    ) -> PendingObject | None:
+        """Write a derived element instance.
 
         Args:
-            value: A list instance of mixed type values
+            writer: The event handler to write to
+            value: A derived element instance
             namespace: The class namespace
 
-        Yields:
-            An iterator of sax events.
+        Returns:
+            The nested object that is still to be written, if any.
         """
         if self.context.class_type.is_model(value.value):
             meta = self.context.fetch(value.value.__class__)
             qname = value.qname
             xsi_type = self.real_xsi_type(qname, meta.target_qname)
 
-            yield from self.convert_dataclass(
-                value.value, namespace, qname=qname, xsi_type=xsi_type
+            return self.convert_dataclass(
+                writer, value.value, namespace, qname=qname, xsi_type=xsi_type
             )
-        else:
-            datatype = DataType.from_value(value.value)
 
-            yield XmlWriterEvent.START, value.qname
-            yield XmlWriterEvent.ATTR, QNames.XSI_TYPE, QName(str(datatype))
-            yield XmlWriterEvent.DATA, value.value
-            yield XmlWriterEvent.END, value.qname
+        datatype = DataType.from_value(value.value)
+
+        writer.start_tag(value.qname)
+        writer.add_attribute(QNames.XSI_TYPE, QName(str(datatype)))
+        writer.set_data(value.value)
+        writer.end_tag(value.qname)
+        return None
 
     def convert_any_element(
-        self, value: Any, var: XmlVar, namespace: str | None
-    ) -> EventIterator:
-        """Convert a generic any element instance to sax events.
+        self, writer: EventHandler, value: Any, var: XmlVar, namespace: str | None
+    ) -> PendingObject:
+        """Write a generic any element instance.
 
         Args:
+            writer: The event handler to write to
             value: A list instance of mixed type values
             var: The field metadata instance
             namespace: The class namespace
 
         Yields:
-            An iterator of sax events.
+            The nested objects that are still to be written.
         """
         if value.qname:
             namespace, _tag = namespaces.split_qname(value.qname)
-            yield XmlWriterEvent.START, value.qname
+            writer.start_tag(value.qname)
 
         for key, val in value.attributes.items():
-            yield XmlWriterEvent.ATTR, key, self.encode_any_attribute(val)
+            writer.add_attribute(key, self.encode_any_attribute(val))
 
         text = value.text
         children = value.children
@@ -847,16 +866,16 @@ class EventGenerator:
                 first = children.pop(0)
                 text = first if text is None else text + first
 
-        yield XmlWriterEvent.DATA, text
+        writer.set_data(text)
 
         for child in children:
-            yield from self.convert_any_type(child, var, namespace)
+            yield self.convert_any_type(writer, child, var, namespace)
 
         if value.qname:
-            yield XmlWriterEvent.END, value.qname
+            writer.end_tag(value.qname)
 
         if value.tail:
-            yield XmlWriterEvent.DATA, value.tail
+            writer.set_data(value.tail)
 
     def xsi_type(self, var: XmlVar, value: Any, namespace: str | None) -> str | None:
         """Return the xsi:type for the given value and field metadata instance.
@@ -886,36 +905,38 @@ class EventGenerator:
         )
 
     def convert_elements(
-        self, value: Any, var: XmlVar, namespace: str | None
-    ) -> EventIterator:
-        """Convert the value assigned to a compound field to sax events.
+        self, writer: EventHandler, value: Any, var: XmlVar, namespace: str | None
+    ) -> PendingObject:
+        """Write the value assigned to a compound field.
 
         Args:
+            writer: The event handler to write to
             value: A list instance of mixed type values
             var: The field metadata instance
             namespace: The class namespace
 
         Yields:
-            An iterator of sax events.
+            The nested objects that are still to be written.
         """
         if var.list_element and collections.is_array(value):
             for val in value:
-                yield from self.convert_choice(val, var, namespace)
+                yield self.convert_choice(writer, val, var, namespace)
         else:
-            yield from self.convert_choice(value, var, namespace)
+            yield self.convert_choice(writer, value, var, namespace)
 
     def convert_choice(
-        self, value: Any, var: XmlVar, namespace: str | None
-    ) -> EventIterator:
-        """Convert a single value assigned to a compound field to sax events.
+        self, writer: EventHandler, value: Any, var: XmlVar, namespace: str | None
+    ) -> PendingObject | None:
+        """Write a single value assigned to a compound field.
 
         Args:
+            writer: The event handler to write to
             value: A list instance of mixed type values
             var: The field metadata instance
             namespace: The class namespace
 
         Returns:
-            An iterator of sax events.
+            The nested object that is still to be written, if any.
 
         Raises:
             SerializerError: If the value doesn't match any choice field.
@@ -950,49 +971,46 @@ class EventGenerator:
                 f"XmlElements undefined choice: `{var.name}` for `{type(value)}`"
             )
 
-        return func(value, choice, namespace)
+        return func(writer, value, choice, namespace)
 
     def convert_element(
         self,
+        writer: EventHandler,
         value: Any,
         var: XmlVar,
         namespace: str | None,
-    ) -> EventIterator:
-        """Convert a value assigned to an element field to sax events.
+    ) -> None:
+        """Write a value assigned to an element field.
 
         Args:
+            writer: The event handler to write to
             value: A list instance of mixed type values
             var: The field metadata instance
             namespace: The class namespace (unused)
-
-        Yields:
-            An iterator of sax events.
         """
-        yield XmlWriterEvent.START, var.qname
+        writer.start_tag(var.qname)
 
         if var.nillable and not value:
-            yield XmlWriterEvent.ATTR, QNames.XSI_NIL, "true"
+            writer.add_attribute(QNames.XSI_NIL, "true")
 
         if value is not None and value != "" and var.any_type:
             datatype = DataType.from_value(value)
             if datatype != DataType.STRING:
-                yield XmlWriterEvent.ATTR, QNames.XSI_TYPE, QName(str(datatype))
+                writer.add_attribute(QNames.XSI_TYPE, QName(str(datatype)))
 
-        yield XmlWriterEvent.DATA, self.encode_primitive(value, var)
-        yield XmlWriterEvent.END, var.qname
+        writer.set_data(self.encode_primitive(value, var))
+        writer.end_tag(var.qname)
 
     @classmethod
-    def convert_data(cls, value: Any, var: XmlVar) -> EventIterator:
-        """Convert a value assigned to a text field to sax events.
+    def convert_data(cls, writer: EventHandler, value: Any, var: XmlVar) -> None:
+        """Write a value assigned to a text field.
 
         Args:
+            writer: The event handler to write to
             value: A list instance of mixed type values
             var: The field metadata instance
-
-        Yields:
-            An iterator of sax events.
         """
-        yield XmlWriterEvent.DATA, cls.encode_primitive(value, var)
+        writer.set_data(cls.encode_primitive(value, var))
 
     @classmethod
     def next_value(cls, obj: Any, meta: XmlMeta) -> Iterator[tuple[XmlVar, Any]]:

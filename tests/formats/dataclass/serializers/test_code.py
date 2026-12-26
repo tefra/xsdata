@@ -190,6 +190,31 @@ class PycodeSerializerTests(TestCase):
         exec(result, namespace)
         self.assertEqual(obj, namespace["obj"])
 
+    def test_render_with_tzinfo_from_another_module(self) -> None:
+        athens = ZoneInfo("Europe/Athens")
+        obj = [
+            datetime.datetime(2024, 1, 15, 10, 30, tzinfo=athens),
+            datetime.time(10, 30, tzinfo=athens),
+        ]
+        result = self.serializer.render(obj)
+        expected = (
+            "import datetime\n"
+            "import zoneinfo\n"
+            "\n"
+            "\n"
+            "obj = [\n"
+            "    datetime.datetime(2024, 1, 15, 10, 30, "
+            "tzinfo=zoneinfo.ZoneInfo(key='Europe/Athens')),\n"
+            "    datetime.time(10, 30, "
+            "tzinfo=zoneinfo.ZoneInfo(key='Europe/Athens')),\n"
+            "]\n"
+        )
+        self.assertEqual(expected, result)
+
+        namespace: dict = {}
+        exec(result, namespace)
+        self.assertEqual(obj, namespace["obj"])
+
     def test_render_with_same_class_names(self) -> None:
         inner = make_dataclass("Item", [("x", int)])
         inner.__module__ = "b.c"

@@ -113,6 +113,24 @@ class PycodeSerializer:
 
         return f"{names[key]}{dot}{nested}"
 
+    @classmethod
+    def register_repr(
+        cls, obj: Any, value: str, names: dict[tuple[str, str], str]
+    ) -> None:
+        """Register the import that the repr of an object needs.
+
+        Args:
+            obj: The object
+            value: The repr of the object
+            names: The module and class name to code name mapping
+        """
+        module = type(obj).__module__
+        if value.startswith(f"{module}."):
+            # The repr includes the module, e.g. `datetime.date(2024, 1, 15)`
+            names[module, ""] = module
+        else:
+            cls.code_name(type(obj), names)
+
     def repr_object(
         self, obj: Any, level: int, names: dict[tuple[str, str], str]
     ) -> Iterator[str]:
@@ -136,12 +154,12 @@ class PycodeSerializer:
             yield f"{self.code_name(type(obj), names)}.{obj.name}"
         else:
             value = literal_value(obj)
-            module = type(obj).__module__
-            if value.startswith(f"{module}."):
-                # The repr includes the module, e.g. `datetime.date(2024, 1, 15)`
-                names[module, ""] = module
-            else:
-                self.code_name(type(obj), names)
+            self.register_repr(obj, value, names)
+
+            tzinfo = getattr(obj, "tzinfo", None)
+            if tzinfo is not None:
+                # The repr of a datetime or time includes the repr of its tzinfo
+                self.register_repr(tzinfo, repr(tzinfo), names)
 
             yield value
 

@@ -9,6 +9,7 @@ from xsdata.codegen.models import Attr, Class, Restrictions
 from xsdata.codegen.paths import Place
 from xsdata.models.config import GeneratorConfig
 from xsdata.models.enums import Tag
+from xsdata.utils.namespaces import local_name
 from xsdata.utils.testing import (
     AttrFactory,
     AttrTypeFactory,
@@ -313,6 +314,93 @@ class CreateCompoundFieldsTests(FactoryTestCase):
                 self.assertEqual([a] if attrs else [a, b], result.choices)
                 self.assertEqual(expected, result.restrictions.min_occurs)
                 self.assertEqual(bool(expected), result.accepts_none)
+
+    def test_restrict_parent_fields_with_narrower_types(self) -> None:
+        """Test restrictions of (a|b){0,2} with a narrower type for b."""
+        a = AttrFactory.element(name="a")
+        prohibited = AttrFactory.element(
+            name="a", restrictions=Restrictions(max_occurs=0)
+        )
+        wide = AttrFactory.reference("wide", name="b")
+        cases = (
+            ("a|b", "narrow", True, [], 0, {"a_Or_b": ["string", "narrow"]}),
+            ("b?", "narrow", True, [prohibited], 0, {"a_Or_b": ["narrow"]}),
+            ("b", "narrow", True, [prohibited], 1, {"a_Or_b": [], "b": []}),
+            ("a|b in a list", "narrow", False, [], 0, {"b": []}),
+            ("a|b, same type", "wide", True, [], 0, {"a_Or_b": ["string"], "b": []}),
+        )
+        for name, qname, frozen, attrs, min_occurs, expected in cases:
+            with self.subTest(name):
+                self.config.output.format.frozen = frozen
+                compound = AttrFactory.create(
+                    name="a_Or_b",
+                    tag=Tag.CHOICE,
+                    choices=[a.clone(), wide.clone()],
+                    restrictions=Restrictions(min_occurs=0, max_occurs=2),
+                )
+                base = ClassFactory.create(attrs=[compound])
+                own = AttrFactory.reference(qname, name="b")
+                own.restrictions.min_occurs = min_occurs
+                target = ClassFactory.create(
+                    attrs=[own, *(attr.clone() for attr in attrs)],
+                    extensions=[
+                        ExtensionFactory.reference(base.qname, tag=Tag.RESTRICTION)
+                    ],
+                )
+                self.container.extend(
+                    [
+                        base,
+                        target,
+                        ClassFactory.create(qname="wide"),
+                        ClassFactory.create(
+                            qname="narrow",
+                            extensions=[ExtensionFactory.reference("wide")],
+                        ),
+                    ]
+                )
+
+                self.processor.process(target)
+
+                result = {
+                    attr.name: [local_name(x.types[0].qname) for x in attr.choices]
+                    for attr in target.attrs
+                }
+                self.assertEqual(expected, result)
+                self.assertEqual("wide", compound.choices[1].types[0].qname)
+
+    def test_restrict_parent_fields_with_narrower_inner_types(self) -> None:
+        """Test a restriction of (a|b,c) with a narrower type for b, an inner class."""
+        inner = ClassFactory.create(
+            qname="b", extensions=[ExtensionFactory.reference("wide")]
+        )
+        compound = AttrFactory.create(
+            name="a_Or_b",
+            tag=Tag.CHOICE,
+            choices=[
+                AttrFactory.element(name="a"),
+                AttrFactory.reference("b", name="b", forward=True),
+            ],
+            restrictions=Restrictions(min_occurs=0, max_occurs=2),
+        )
+        base = ClassFactory.create(
+            attrs=[compound, AttrFactory.element(name="c")], inner=[inner]
+        )
+        narrow = AttrFactory.reference("narrow", name="b")
+        narrow.restrictions.min_occurs = 0
+        target = ClassFactory.create(
+            attrs=[narrow],
+            extensions=[ExtensionFactory.reference(base.qname, tag=Tag.RESTRICTION)],
+        )
+        wide = ClassFactory.create(qname="wide")
+        subclass = ClassFactory.create(
+            qname="narrow", extensions=[ExtensionFactory.reference("wide")]
+        )
+        self.config.output.format.frozen = True
+        self.container.extend([base, target, wide, subclass])
+
+        self.processor.process(target)
+
+        self.assertEqual([], target.attrs)
 
     def create_restriction(self, option: Attr, max_occurs: int) -> Class:
         """Create a restriction of a parent with a|option that prohibits a."""

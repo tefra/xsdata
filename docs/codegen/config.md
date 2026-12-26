@@ -147,7 +147,8 @@ If an xsd restriction removes some of the choices, or requires one of them, the 
 overrides the field to match. A `list` field isn't narrowed, because type checkers
 reject a subclass that changes `list[A | B]` to `list[A]`. Enable `frozen` or
 [`genericCollections`](#genericcollections) to generate `tuple` or `Sequence` fields,
-which can be narrowed.
+which can be narrowed. The same settings are needed to give a choice the narrower type
+of the restriction.
 
 **Default Value:** `False`
 

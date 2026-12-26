@@ -194,13 +194,15 @@ class ValidateAttributesOverrides(RelativeHandlerInterface):
         base_attrs = self.base_attrs(target)
         return collections.group_by(base_attrs, key=get_slug)
 
-    @classmethod
-    def validate_override(cls, target: Class, child_attr: Attr, parent_attr: Attr):
+    def validate_override(
+        self, target: Class, child_attr: Attr, parent_attr: Attr
+    ) -> None:
         """Validate the override will not break mypy type checking.
 
         - Ignore wildcard attrs.
         - If child is a list and parent isn't convert parent to list
-        - If restrictions are the same we can safely remove override attr
+        - If restrictions are the same we can safely remove override attr,
+          unless its type is narrower
 
         Args:
             target: The target class instance
@@ -252,9 +254,34 @@ class ValidateAttributesOverrides(RelativeHandlerInterface):
             and _bool_eq(child_attr.accepts_none, parent_attr.accepts_none)
             and _bool_eq(child_attr.is_prohibited, parent_attr.is_prohibited)
             and _bool_eq(child_attr.is_optional, parent_attr.is_optional)
-            and not (child_attr.mixed and cls.adds_choices(child_attr, parent_attr))
+            and not (child_attr.mixed and self.adds_choices(child_attr, parent_attr))
+            and not self.narrows_override(child_attr, parent_attr)
         ):
-            cls.remove_attribute(target, child_attr)
+            self.remove_attribute(target, child_attr)
+
+    def narrows_override(self, child_attr: Attr, parent_attr: Attr) -> bool:
+        """Return whether the child attr can override the parent with a narrower type.
+
+        Lists can't, and neither can the attrs that may end up in a compound list.
+        The parent may also become a wrapper field, but never the narrower attr.
+
+        Args:
+            child_attr: The child attr
+            parent_attr: The parent attr
+
+        Returns:
+            The bool result.
+        """
+        output = self.container.config.output
+        may_be_list = parent_attr.is_list or (
+            output.compound_fields.enabled
+            and parent_attr.restrictions.choice is not None
+        )
+        return (
+            not output.wrapper_fields
+            and (self.is_covariant or not may_be_list)
+            and self.narrows(child_attr, parent_attr)
+        )
 
     @classmethod
     def remove_attribute(cls, target: Class, attr: Attr):

@@ -52,6 +52,7 @@ class CreateCompoundFields(RelativeHandlerInterface):
         if not self.config.enabled:
             return
 
+        narrowed = self.pop_narrowed_options(target)
         self.group_sequences(target)
         groups = group_by(target.attrs, get_restriction_choice)
         for choice, attrs in groups.items():
@@ -59,16 +60,79 @@ class CreateCompoundFields(RelativeHandlerInterface):
                 self.group_fields(target, attrs)
 
         if target.is_restricted:
-            self.restrict_parent_fields(target)
+            self.restrict_parent_fields(target, narrowed)
             self.remove_leftover_fields(target)
 
-    def restrict_parent_fields(self, target: Class) -> None:
+    def pop_narrowed_options(self, target: Class) -> dict[str, Attr]:
+        """Remove the attrs that narrow the type of a parent compound option.
+
+        A required attr that is the only option left keeps its own field.
+        Options with inner classes can't be narrowed, the class inherits them.
+
+        Args:
+            target: The target class instance
+
+        Returns:
+            A mapping of attr keys to the narrower options.
+        """
+        result: dict[str, Attr] = {}
+        if not target.is_restricted or not self.is_covariant:
+            return result
+
+        attrs = {attr.key: attr for attr in target.attrs}
+        for parent_attr in self.base_attrs(target):
+            if parent_attr.tag != Tag.CHOICE:
+                continue
+
+            options = [
+                option
+                for option in parent_attr.choices
+                if option.key not in attrs or not attrs[option.key].is_prohibited
+            ]
+            for option in options:
+                attr = attrs.get(option.key)
+                if not attr or (len(options) == 1 and not attr.is_optional):
+                    continue
+
+                if self.narrows(attr, option):
+                    ClassUtils.remove_attribute(target, attr)
+                    result[option.key] = self.build_attr_choice(attr)
+                elif self.narrows_inner(attr, option, parent_attr):
+                    ClassUtils.remove_attribute(target, attr)
+
+        return result
+
+    def narrows_inner(self, attr: Attr, option: Attr, parent_attr: Attr) -> bool:
+        """Return whether the attr narrows the base type of an inner class option.
+
+        The options with the same type have inner classes that extend it.
+
+        Args:
+            attr: The attr of the restricted class
+            option: The option of the parent compound attr
+            parent_attr: The parent compound attr
+
+        Returns:
+            The bool result.
+        """
+        if not any(tp.forward for tp in option.types):
+            return False
+
+        assert parent_attr.parent is not None
+        parent = self.container.first(parent_attr.parent)
+        inner = self.container.find_inner(parent, option.types[0].qname)
+        return any(
+            self.narrows(attr, option.clone(types=[extension.type]))
+            for extension in inner.extensions
+        )
+
+    def restrict_parent_fields(self, target: Class, narrowed: dict[str, Attr]) -> None:
         """Override the parent compound fields the class has restricted.
 
         The options that are prohibited, or have their own attr in the
         restricted class are removed. If there are no options left the
         parent field is prohibited. The rest are required as often as in
-        the restricted class.
+        the restricted class, with the narrower types.
 
         Skip the parent fields that can't be overridden:
             - Lists, mypy only accepts fewer types for tuples and sequences
@@ -76,9 +140,8 @@ class CreateCompoundFields(RelativeHandlerInterface):
 
         Args:
             target: The target class instance
+            narrowed: The options with a narrower type in the restricted class
         """
-        output = self.container.config.output
-        is_covariant = output.format.frozen or output.generic_collections
         names = {attr.slug for attr in target.attrs}
         own = {x.key for attr in target.attrs for x in (attr, *attr.choices)}
         for attr in self.base_attrs(target):
@@ -90,7 +153,9 @@ class CreateCompoundFields(RelativeHandlerInterface):
                 continue
 
             clone = attr.clone()
-            clone.choices = [x for x in clone.choices if x.key not in own]
+            clone.choices = [
+                narrowed.get(x.key, x) for x in clone.choices if x.key not in own
+            ]
             places = [p for x in clone.choices for p in target.content.get(x.key, ())]
             if places:
                 min_occurs, _ = occurrences(self.all_places(target), places)
@@ -103,12 +168,13 @@ class CreateCompoundFields(RelativeHandlerInterface):
             is_unchanged = (
                 len(clone.choices) == len(attr.choices)
                 and clone.is_optional == attr.is_optional
+                and not any(x.key in narrowed for x in clone.choices)
             )
             if not clone.choices:
                 clone.restrictions.max_occurs = 0
             elif (
                 is_unchanged
-                or (attr.is_list and not is_covariant)
+                or (attr.is_list and not self.is_covariant)
                 or any(tp.forward for x in clone.choices for tp in x.types)
             ):
                 continue

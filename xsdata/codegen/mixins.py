@@ -169,6 +169,48 @@ class RelativeHandlerInterface(HandlerInterface, abc.ABC):
 
         return attrs
 
+    @property
+    def is_covariant(self) -> bool:
+        """Return whether a child class can narrow the items of a list field.
+
+        Type checkers accept narrower tuples and sequences, but not lists.
+        """
+        output = self.container.config.output
+        return output.format.frozen or output.generic_collections
+
+    def narrows(self, child_attr: Attr, parent_attr: Attr) -> bool:
+        """Return whether the child attr type is a subclass of the parent attr type.
+
+        Args:
+            child_attr: The child attr
+            parent_attr: The parent attr or one of its choices
+
+        Returns:
+            The bool result.
+        """
+        types = child_attr.types + parent_attr.types
+        return (
+            len(child_attr.types) == len(parent_attr.types) == 1
+            and not any(tp.native or tp.forward for tp in types)
+            and self.is_subclass(types[0].qname, types[1].qname)
+        )
+
+    def is_subclass(self, qname: str, base_qname: str) -> bool:
+        """Return whether a class extends another class, directly or not.
+
+        Args:
+            qname: The qualified name of the class
+            base_qname: The qualified name of the potential base class
+
+        Returns:
+            The bool result.
+        """
+        return any(
+            extension.type.qname == base_qname
+            or self.is_subclass(extension.type.qname, base_qname)
+            for extension in self.container.first(qname).extensions
+        )
+
     @abc.abstractmethod
     def process(self, target: Class) -> None:
         """Process entrypoint for a class.

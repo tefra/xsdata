@@ -267,6 +267,46 @@ class ValidateAttributesOverridesTests(FactoryTestCase):
         self.processor.validate_override(target, attr_a.clone(), attr_b)
         self.assertEqual(attr_a, target.attrs[0])
 
+    def test_validate_override_with_narrower_type(self) -> None:
+        base = ClassFactory.create(qname="base")
+        middle = ClassFactory.create(
+            qname="middle", extensions=[ExtensionFactory.reference("base")]
+        )
+        narrow = ClassFactory.create(
+            qname="narrow", extensions=[ExtensionFactory.reference("middle")]
+        )
+        self.container.extend([base, middle, narrow, ClassFactory.create(qname="x")])
+        output = self.container.config.output
+        cases = (
+            ("narrow", "base", {}, {}, True),
+            ("base", "base", {}, {}, False),
+            ("base", "narrow", {}, {}, False),
+            ("x", "base", {}, {}, False),
+            ("narrow", "base", {"max_occurs": 2}, {}, False),
+            ("narrow", "base", {"max_occurs": 2}, {"frozen": True}, True),
+            ("narrow", "base", {"max_occurs": 2}, {"generic": True}, True),
+            ("narrow", "base", {"choice": 1}, {}, True),
+            ("narrow", "base", {"choice": 1}, {"compound": True}, False),
+            ("narrow", "base", {}, {"compound": True}, True),
+            ("narrow", "base", {}, {"wrapper": True}, False),
+        )
+        for child, parent, restrictions, config, expected in cases:
+            with self.subTest(child=child, parent=parent, **restrictions, **config):
+                output.format.frozen = config.get("frozen", False)
+                output.generic_collections = config.get("generic", False)
+                output.compound_fields.enabled = config.get("compound", False)
+                output.wrapper_fields = config.get("wrapper", False)
+                attr = AttrFactory.reference(child, name="a")
+                parent_attr = AttrFactory.reference(parent, name="a")
+                for key, value in restrictions.items():
+                    setattr(attr.restrictions, key, value)
+                    setattr(parent_attr.restrictions, key, value)
+                target = ClassFactory.create(attrs=[attr])
+
+                self.processor.validate_override(target, attr, parent_attr)
+
+                self.assertEqual([attr] if expected else [], target.attrs)
+
     def test_resolve_conflicts(self) -> None:
         a = AttrFactory.create(name="foo", tag=Tag.ATTRIBUTE)
         b = a.clone()

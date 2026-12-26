@@ -2,6 +2,7 @@ import io
 from typing import Any
 
 from xsdata.exceptions import ParserError
+from xsdata.logger import logger
 from xsdata.models.dtd import (
     Dtd,
     DtdAttribute,
@@ -36,9 +37,15 @@ class DtdParser:
         try:
             from lxml import etree
 
-            dtd = etree.DTD(io.BytesIO(source))
+            # libxml2 needs the location to find the included files,
+            # but it can't fetch remote resources.
+            is_local = location.startswith("file:")
+            dtd = etree.DTD(location if is_local else io.BytesIO(source))
         except ImportError:
             raise ParserError("DtdParser requires lxml to run.")
+
+        for entry in dtd.error_log:
+            logger.warning(entry.message)
 
         elements = list(map(cls.build_element, dtd.iterelements()))
         return Dtd(elements=elements, location=location)

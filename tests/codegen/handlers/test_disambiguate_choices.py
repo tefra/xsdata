@@ -80,6 +80,49 @@ class DisambiguateChoicesTest(FactoryTestCase):
 
         self.assertEqual([], [x.qname for x in compound.types])
 
+    def test_process_with_multiple_lists(self) -> None:
+        compound = AttrFactory.create(tag=Tag.CHOICE, types=[])
+        target = ClassFactory.create()
+        target.attrs.append(compound)
+        compound.choices.extend(
+            [
+                AttrFactory.native(
+                    DataType.INT, name="a", restrictions=Restrictions(tokens=True)
+                ),
+                AttrFactory.native(
+                    DataType.DATE, name="b", restrictions=Restrictions(tokens=True)
+                ),
+                AttrFactory.native(DataType.STRING, name="c"),
+            ]
+        )
+        self.container.add(target)
+
+        self.handler.process(target)
+
+        self.assertEqual(
+            ["a", "b", str(DataType.STRING)],
+            [choice.types[0].qname for choice in compound.choices],
+        )
+        self.assertEqual(["a", "b"], [inner.qname for inner in target.inner])
+        for inner in target.inner:
+            self.assertTrue(inner.attrs[0].restrictions.tokens)
+
+    def test_process_with_single_list(self) -> None:
+        compound = AttrFactory.create(tag=Tag.CHOICE, types=[])
+        target = ClassFactory.create()
+        target.attrs.append(compound)
+        compound.choices.extend(
+            [
+                AttrFactory.native(
+                    DataType.INT, name="a", restrictions=Restrictions(tokens=True)
+                ),
+                AttrFactory.reference("tokens", name="b"),
+                AttrFactory.native(DataType.STRING, name="c"),
+            ]
+        )
+
+        self.assertEqual([], list(self.handler.find_ambiguous_choices(compound)))
+
     def test_process_with_duplicate_any_types(self) -> None:
         compound = AttrFactory.create(tag=Tag.CHOICE, types=[])
         target = ClassFactory.create()

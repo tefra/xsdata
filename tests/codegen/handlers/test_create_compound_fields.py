@@ -273,6 +273,47 @@ class CreateCompoundFieldsTests(FactoryTestCase):
 
                 self.assertEqual(expected, [x.name for x in target.attrs])
 
+    def test_restrict_parent_fields_with_inherited_options(self) -> None:
+        """Test restrictions of (a|b,c) that have the same c."""
+        a, b, c = (AttrFactory.element(name=name) for name in "abc")
+        prohibited = AttrFactory.element(
+            name="b", restrictions=Restrictions(max_occurs=0)
+        )
+        choice = ("c", 1, 1, 1)
+        x, y, z = ("e", 1, 1, 1), ("e", 2, 1, 1), ("e", 3, 1, 1)
+        either = {a.key: [(choice, x)], b.key: [(choice, y)], c.key: [(z,)]}
+        cases = (
+            ("(a|b)? to a", 0, [prohibited], {a.key: [(x,)], c.key: [(z,)]}, 1),
+            ("(a|b)? to a|b", 0, [], either, 1),
+            ("a|b to a|b, with its own b", 1, [b], either, 0),
+        )
+        for name, parent_min, attrs, content, expected in cases:
+            with self.subTest(name):
+                compound = AttrFactory.create(
+                    name="a_Or_b",
+                    tag=Tag.CHOICE,
+                    choices=[a, b],
+                    restrictions=Restrictions(min_occurs=parent_min, max_occurs=1),
+                )
+                base = ClassFactory.create(attrs=[compound])
+                target = ClassFactory.create(
+                    attrs=attrs,
+                    content=content,
+                    accepts_nil=True,
+                    extensions=[
+                        ExtensionFactory.reference(base.qname, tag=Tag.RESTRICTION)
+                    ],
+                )
+                self.container.extend([base, target])
+
+                self.processor.process(target)
+
+                result = target.attrs[0]
+                self.assertEqual("a_Or_b", result.name)
+                self.assertEqual([a] if attrs else [a, b], result.choices)
+                self.assertEqual(expected, result.restrictions.min_occurs)
+                self.assertEqual(bool(expected), result.accepts_none)
+
     def create_restriction(self, option: Attr, max_occurs: int) -> Class:
         """Create a restriction of a parent with a|option that prohibits a."""
         base = ClassFactory.create(

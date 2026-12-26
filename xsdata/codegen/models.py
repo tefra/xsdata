@@ -535,7 +535,7 @@ class Class(CodegenModel):
         inner: The list of all the inner class instances
         ns_map: The namespace prefix-URI map
         parent: The parent outer class
-        content: The places of all the elements in the class content
+        content: The places of all the elements in the class content by attr key
         accepts_nil: Specifies whether a nillable element uses this class
         ref: The number the types use to reference this class
     """
@@ -562,7 +562,7 @@ class Class(CodegenModel):
     inner: list["Class"] = field(default_factory=list)
     ns_map: dict = field(default_factory=dict)
     parent: Optional["Class"] = field(default=None, compare=False)
-    content: list[Place] = field(default_factory=list, compare=False)
+    content: dict[str, list[Place]] = field(default_factory=dict, compare=False)
     accepts_nil: bool = field(default=False, compare=False)
     ref: int = field(default_factory=unique_id, init=False, compare=False, repr=False)
 

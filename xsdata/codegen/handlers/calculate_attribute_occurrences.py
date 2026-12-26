@@ -15,10 +15,11 @@ class CalculateAttributeOccurrences(HandlerInterface):
             target: The target class instance
         """
         attrs = [attr for attr in target.attrs if attr.restrictions.places]
-        target.content = [x for attr in attrs for x in attr.restrictions.places]
+        content = [x for attr in attrs for x in attr.restrictions.places]
+        target.content = {}
         for attr in attrs:
-            min_occurs, max_occurs = occurrences(
-                target.content, attr.restrictions.places
-            )
+            places = attr.restrictions.places
+            target.content.setdefault(attr.key, []).extend(places)
+            min_occurs, max_occurs = occurrences(content, places)
             attr.restrictions.min_occurs = min_occurs
             attr.restrictions.max_occurs = max_occurs

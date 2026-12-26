@@ -244,7 +244,10 @@ class ParserUtils:
         Returns:
             The boolean result.
         """
-        if not (var.required or var.nillable) or var.default is not None:
+        if not (var.required or var.nillable):
+            return False
+
+        if var.default is not None and not var.list_element:
             return False
 
         return bytes in var.types or converter.test("", var.types)

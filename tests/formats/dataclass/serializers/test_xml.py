@@ -78,6 +78,54 @@ class XmlSerializerTests(TestCase):
         serializer = XmlSerializer(config=SerializerConfig(xml_declaration=False))
         self.assertEqual('<Uid val="1"/>', serializer.render(Uid(val="1")))
 
+    def test_roundtrip_empty_and_nil_strings(self) -> None:
+        @dataclass
+        class Root:
+            one: str | None = field(
+                default=None, metadata={"type": "Element", "nillable": True}
+            )
+            many: list[str | None] = field(
+                default_factory=list, metadata={"type": "Element", "nillable": True}
+            )
+
+        serializer = XmlSerializer(config=SerializerConfig(xml_declaration=False))
+        root = Root(one="", many=["", None, "a"])
+        xml = serializer.render(root)
+
+        self.assertEqual(
+            "<Root><one/><many/>"
+            '<many xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" '
+            'xsi:nil="true"/><many>a</many></Root>',
+            xml,
+        )
+        self.assertEqual(root, XmlParser().from_string(xml, Root))
+
+    def test_roundtrip_empty_and_nil_untyped_elements(self) -> None:
+        @dataclass
+        class Root:
+            many: list[object] = field(
+                default_factory=list, metadata={"type": "Element", "nillable": True}
+            )
+
+        xml = (
+            '<Root xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" '
+            'xmlns:xs="http://www.w3.org/2001/XMLSchema">'
+            '<many/><many xsi:type="xs:string"/>'
+            '<many xsi:nil="true"/><many xsi:type="xs:string" xsi:nil="true"/></Root>'
+        )
+        root = XmlParser().from_string(xml, Root)
+        self.assertEqual(["", ""], root.many[:2])
+        self.assertIsNone(root.many[3])
+
+        serializer = XmlSerializer(config=SerializerConfig(xml_declaration=False))
+        nil = (
+            '<many xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" '
+            'xsi:nil="true"/>'
+        )
+        self.assertEqual(
+            f"<Root><many/><many/>{nil}{nil}</Root>", serializer.render(root)
+        )
+
     def test_qname_values_on_unqualified_child(self) -> None:
         @dataclass
         class Child:

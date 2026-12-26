@@ -196,12 +196,14 @@ class EventHandler(abc.ABC):
 
         If the text content of the tag has already been generated then
         treat the current data as element tail content and queue it to
-        be generated when the tag ends.
+        be generated when the tag ends. Data after a child element is
+        still content of the current tag.
 
         Args:
             data: The element text or tail content
         """
         value = self.encode_data(data)
+        is_text = self.pending_tag is not None
         self.flush_start(is_nil=value is None)
 
         if value:
@@ -210,7 +212,7 @@ class EventHandler(abc.ABC):
             else:
                 self.tail = value
 
-        self.in_tail = True
+        self.in_tail = self.in_tail or is_text
 
     def end_tag(self, qname: str) -> None:
         """End tag notification receiver.

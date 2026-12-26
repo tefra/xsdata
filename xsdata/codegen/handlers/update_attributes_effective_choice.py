@@ -129,11 +129,6 @@ class UpdateAttributesEffectiveChoice(HandlerInterface):
                 continue
 
             existing = attrs[pos].restrictions
-            assert existing.min_occurs is not None
-            assert existing.max_occurs is not None
-
-            existing.min_occurs += attr.restrictions.min_occurs or 0
-            existing.max_occurs += attr.restrictions.max_occurs or 0
             existing.places = existing.places + attr.restrictions.places
 
         return attrs

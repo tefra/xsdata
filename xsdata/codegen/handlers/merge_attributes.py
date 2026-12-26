@@ -58,26 +58,6 @@ class MergeAttributes(HandlerInterface):
                 e_res = existing.restrictions
                 a_res = attr.restrictions
 
-                min_occurs = e_res.min_occurs or 0
-                max_occurs = e_res.max_occurs or 1
-                attr_min_occurs = a_res.min_occurs or 0
-                attr_max_occurs = a_res.max_occurs or 1
-
-                # Different branches of the same choice exclude each other,
-                # different choices don't, they can all occur
-                is_mutually_exclusive = (
-                    e_res.choice is not None
-                    and e_res.choice == a_res.choice
-                    and existing.index != attr.index
-                )
-
-                if is_mutually_exclusive:
-                    e_res.max_occurs = max(max_occurs, attr_max_occurs)
-                else:
-                    e_res.max_occurs = max_occurs + attr_max_occurs
-
-                e_res.min_occurs = min(min_occurs, attr_min_occurs)
-
                 e_res.places = e_res.places + a_res.places
                 if a_res.sequence is not None:
                     e_res.sequence = a_res.sequence

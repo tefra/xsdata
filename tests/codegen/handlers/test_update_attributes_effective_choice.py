@@ -11,54 +11,26 @@ class UpdateAttributesEffectiveChoiceTests(FactoryTestCase):
     def test_process(self) -> None:
         target = ClassFactory.create(
             attrs=[
-                AttrFactory.attribute(
-                    name="i",
-                    namespace="b",
-                    restrictions=Restrictions(min_occurs=1, max_occurs=1),
-                ),
-                AttrFactory.element(
-                    name="a",
-                    namespace="b",
-                    restrictions=Restrictions(min_occurs=1, max_occurs=1),
-                ),
-                AttrFactory.element(
-                    name="b",
-                    namespace="b",
-                    restrictions=Restrictions(min_occurs=1, max_occurs=1),
-                ),
-                AttrFactory.element(
-                    name="a",
-                    namespace="b",
-                    restrictions=Restrictions(min_occurs=1, max_occurs=1),
-                ),
-                AttrFactory.element(
-                    name="b",
-                    namespace="b",
-                    restrictions=Restrictions(min_occurs=1, max_occurs=1),
-                ),
-                AttrFactory.element(
-                    name="a",
-                    namespace="b",
-                    restrictions=Restrictions(min_occurs=1, max_occurs=1),
+                AttrFactory.attribute(name="i"),
+                *(
+                    AttrFactory.element(
+                        name=name,
+                        restrictions=Restrictions(places=[(("e", index, 1, 1),)]),
+                    )
+                    for index, name in enumerate("ababa", start=1)
                 ),
             ]
         )
 
         self.processor.process(target)
 
-        self.assertEqual(3, len(target.attrs))
-
-        actual = [
-            (
-                x.name,
-                x.restrictions.choice,
-                x.restrictions.min_occurs,
-                x.restrictions.max_occurs,
-            )
-            for x in target.attrs
-        ]
-        expected = [("i", None, 1, 1), ("a", -1, 3, 3), ("b", -1, 2, 2)]
-        self.assertEqual(expected, actual)
+        self.assertEqual(
+            [("i", None, 0), ("a", -1, 3), ("b", -1, 2)],
+            [
+                (x.name, x.restrictions.choice, len(x.restrictions.places))
+                for x in target.attrs
+            ],
+        )
 
     def test_process_symmetrical_sequence(self) -> None:
         group, sequence = ("g", 5, 1, 1), ("s", 1, 1, 1)
@@ -83,17 +55,15 @@ class UpdateAttributesEffectiveChoiceTests(FactoryTestCase):
         repeated = ("s", 1, 2, 2)
         self.assertEqual(
             [
-                ("a", None, 1, 2, 2, [(group, repeated, ("e", 0, 1, 1))]),
-                ("b", None, 1, 2, 2, [(group, repeated, ("e", 1, 1, 1))]),
-                ("c", None, None, None, None, []),
+                ("a", None, 1, [(group, repeated, ("e", 0, 1, 1))]),
+                ("b", None, 1, [(group, repeated, ("e", 1, 1, 1))]),
+                ("c", None, None, []),
             ],
             [
                 (
                     x.name,
                     x.restrictions.choice,
                     x.restrictions.sequence,
-                    x.restrictions.min_occurs,
-                    x.restrictions.max_occurs,
                     x.restrictions.places,
                 )
                 for x in target.attrs
@@ -152,48 +122,32 @@ class UpdateAttributesEffectiveChoiceTests(FactoryTestCase):
 
         Different choice blocks are never alternatives of each other.
         """
-        choice1_id = 12345
-        choice2_id = 67890
-
         target = ClassFactory.create(
             attrs=[
                 AttrFactory.element(
-                    name="configOption",
-                    namespace="",
+                    name=name,
                     restrictions=Restrictions(
-                        min_occurs=0, max_occurs=1, choice=choice1_id
+                        choice=choice,
+                        places=[(("c", choice, 1, 1), ("e", index, 1, 1))],
                     ),
-                ),
-                AttrFactory.element(
-                    name="optionA",
-                    namespace="",
-                    restrictions=Restrictions(
-                        min_occurs=0, max_occurs=1, choice=choice1_id
-                    ),
-                ),
-                AttrFactory.element(
-                    name="configOption",
-                    namespace="",
-                    restrictions=Restrictions(
-                        min_occurs=0, max_occurs=1, choice=choice2_id
-                    ),
-                ),
-                AttrFactory.element(
-                    name="optionB",
-                    namespace="",
-                    restrictions=Restrictions(
-                        min_occurs=0, max_occurs=1, choice=choice2_id
-                    ),
-                ),
+                )
+                for index, (name, choice) in enumerate(
+                    [
+                        ("configOption", 1),
+                        ("optionA", 1),
+                        ("configOption", 2),
+                        ("optionB", 2),
+                    ]
+                )
             ]
         )
 
         self.processor.process(target)
 
         self.assertEqual(
-            [("configOption", -1, 2), ("optionA", -1, 1), ("optionB", choice2_id, 1)],
+            [("configOption", -1, 2), ("optionA", -1, 1), ("optionB", 2, 1)],
             [
-                (x.name, x.restrictions.choice, x.restrictions.max_occurs)
+                (x.name, x.restrictions.choice, len(x.restrictions.places))
                 for x in target.attrs
             ],
         )
@@ -224,7 +178,7 @@ class UpdateAttributesEffectiveChoiceTests(FactoryTestCase):
         self.assertEqual(
             [("a", -1, 2), ("b", -1, 2)],
             [
-                (x.name, x.restrictions.choice, x.restrictions.max_occurs)
+                (x.name, x.restrictions.choice, len(x.restrictions.places))
                 for x in target.attrs
             ],
         )
@@ -438,9 +392,7 @@ class UpdateAttributesEffectiveChoiceTests(FactoryTestCase):
 
         # Should merge 'a' elements since they're in the same choice at the same level
         self.assertEqual(["a", "b", "c"], [x.name for x in target.attrs])
-        # 'a' should have merged occurrences
-        self.assertEqual(2, target.attrs[0].restrictions.min_occurs)
-        self.assertEqual(2, target.attrs[0].restrictions.max_occurs)
+        self.assertEqual([place, place], target.attrs[0].restrictions.places)
         # All of them should still belong in the same choice
         self.assertEqual({choice_id}, {x.restrictions.choice for x in target.attrs})
 
@@ -484,7 +436,7 @@ class UpdateAttributesEffectiveChoiceTests(FactoryTestCase):
         self.assertEqual(
             [("a", 3, 2), ("b", 3, 2)],
             [
-                (x.name, x.restrictions.choice, x.restrictions.max_occurs)
+                (x.name, x.restrictions.choice, len(x.restrictions.places))
                 for x in target.attrs
             ],
         )

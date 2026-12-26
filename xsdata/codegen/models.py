@@ -14,6 +14,7 @@ from xsdata.formats.dataclass.models.elements import XmlType
 from xsdata.models.enums import DataType, Namespace, Tag
 from xsdata.models.mixins import ElementBase
 from xsdata.utils import namespaces, text
+from xsdata.utils.ids import unique_id
 
 xml_type_map = {
     Tag.ANY: XmlType.WILDCARD,
@@ -528,6 +529,7 @@ class Class(CodegenModel):
         parent: The parent outer class
         content: The places of all the elements in the class content
         accepts_nil: Specifies whether a nillable element uses this class
+        ref: The number the types use to reference this class
     """
 
     qname: str
@@ -554,11 +556,19 @@ class Class(CodegenModel):
     parent: Optional["Class"] = field(default=None, compare=False)
     content: list[Place] = field(default_factory=list, compare=False)
     accepts_nil: bool = field(default=False, compare=False)
+    ref: int = field(default_factory=unique_id, init=False, compare=False, repr=False)
 
     def clone(self, **kwargs: Any) -> "Class":
         """Return a deep cloned instance, that shares the same parent."""
         clone = copy.deepcopy(self, {id(self.parent): self.parent})
+        clone.renew_refs()
         return replace(clone, **kwargs) if kwargs else clone
+
+    def renew_refs(self) -> None:
+        """Assign new reference numbers to this class and its inner classes."""
+        self.ref = unique_id()
+        for inner in self.inner:
+            inner.renew_refs()
 
     @property
     def name(self) -> str:
@@ -569,11 +579,6 @@ class Class(CodegenModel):
     def slug(self) -> str:
         """Return a slugified version of the class name."""
         return text.alnum(self.name)
-
-    @property
-    def ref(self) -> int:
-        """Return this id reference of this instance."""
-        return id(self)
 
     @property
     def target_namespace(self) -> str | None:

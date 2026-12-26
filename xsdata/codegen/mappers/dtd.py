@@ -16,6 +16,7 @@ from xsdata.models.dtd import (
 )
 from xsdata.models.enums import DataType, Tag
 from xsdata.utils.constants import DEFAULT_ATTR_NAME
+from xsdata.utils.ids import unique_id
 
 
 class DtdMapper:
@@ -203,7 +204,7 @@ class DtdMapper:
             params = cls.build_occurs(content.occur)
             params.update(
                 {
-                    "choice": id(content),
+                    "choice": unique_id(),
                     "min_occurs": 0,
                 }
             )

@@ -29,6 +29,9 @@ class ClassTests(FactoryTestCase):
         self.assertIsNot(inner.attrs[0], actual.attrs[0])
         self.assertIsNot(nested, actual.inner[0])
 
+        refs = {inner.ref, nested.ref, actual.ref, actual.inner[0].ref}
+        self.assertEqual(4, len(refs))
+
     def test_dependencies(self) -> None:
         obj = ClassFactory.create(
             attrs=[
@@ -148,10 +151,6 @@ class ClassTests(FactoryTestCase):
         self.assertTrue(ClassFactory.create(tag=Tag.GROUP).is_group)
         self.assertTrue(ClassFactory.create(tag=Tag.ATTRIBUTE_GROUP).is_group)
         self.assertFalse(ClassFactory.create(tag=Tag.ELEMENT).is_group)
-
-    def test_property_ref(self) -> None:
-        obj = ClassFactory.create()
-        self.assertEqual(id(obj), obj.ref)
 
     def test_property_references(self) -> None:
         ext_1 = ExtensionFactory.create(AttrTypeFactory.create(reference=1))

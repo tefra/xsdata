@@ -44,7 +44,7 @@ class ClassUtils:
     def remove_attribute(cls, target: Class, attr: Attr):
         """Safely remove the given attr from the target class.
 
-        Make sure you match the attr by the reference id,
+        Make sure you match the same attr instance,
         simple comparison might remove a duplicate attr
         with the same tag/namespace/name.
 
@@ -53,7 +53,7 @@ class ClassUtils:
             attr: The attr instance to remove
 
         """
-        target.attrs = [at for at in target.attrs if id(at) != id(attr)]
+        target.attrs = [at for at in target.attrs if at is not attr]
 
     @classmethod
     def clean_inner_classes(cls, target: Class):

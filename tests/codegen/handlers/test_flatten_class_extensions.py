@@ -329,7 +329,7 @@ class FlattenClassExtensionsTests(FactoryTestCase):
 
         self.processor.process_complex_extension(source, target, extension)
         self.assertEqual(1, len(target.extensions))
-        self.assertEqual(id(source), extension.type.reference)
+        self.assertEqual(source.ref, extension.type.reference)
 
     def test_find_dependency(self) -> None:
         attr_type = AttrTypeFactory.create(qname="a")

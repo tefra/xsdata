@@ -233,7 +233,7 @@ class ProcessAttributeTypes(RelativeHandlerInterface):
             attr.restrictions.format = collections.first(
                 x.restrictions.format for x in source.attrs if x.restrictions.format
             )
-            attr_type.reference = id(source)
+            attr_type.reference = source.ref
         elif not source.is_complex_type:
             self.copy_attribute_properties(source, target, attr, attr_type)
         elif source.is_element and source.abstract:
@@ -244,7 +244,7 @@ class ProcessAttributeTypes(RelativeHandlerInterface):
             if source.nillable:
                 attr.restrictions.nillable = True
 
-            attr_type.reference = id(source)
+            attr_type.reference = source.ref
 
     @classmethod
     def copy_attribute_properties(

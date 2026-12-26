@@ -200,7 +200,7 @@ class DefinitionsMapper:
                 message_type = message_class.name.split("_")[-1]
                 attrs.append(
                     cls.build_attr(
-                        message_type, message_class.qname, reference=id(message_class)
+                        message_type, message_class.qname, reference=message_class.ref
                     )
                 )
 

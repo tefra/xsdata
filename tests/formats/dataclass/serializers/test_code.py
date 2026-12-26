@@ -1,3 +1,4 @@
+import datetime
 from dataclasses import make_dataclass
 from enum import StrEnum
 from unittest import TestCase
@@ -156,6 +157,30 @@ class PycodeSerializerTests(TestCase):
         color = StrEnum("Color", {"RED": "red"})
         iterator = self.serializer.repr_object(color.RED, 0, {})
         self.assertEqual("Color.RED", "".join(iterator))
+
+    def test_render_with_datetime_types(self) -> None:
+        utc = datetime.UTC
+        obj = [
+            datetime.date(2024, 1, 15),
+            datetime.time(10, 30),
+            datetime.datetime(2024, 1, 15, 10, 30, tzinfo=utc),
+        ]
+        result = self.serializer.render(obj)
+        expected = (
+            "import datetime\n"
+            "\n"
+            "\n"
+            "obj = [\n"
+            "    datetime.date(2024, 1, 15),\n"
+            "    datetime.time(10, 30),\n"
+            "    datetime.datetime(2024, 1, 15, 10, 30, tzinfo=datetime.timezone.utc),\n"
+            "]\n"
+        )
+        self.assertEqual(expected, result)
+
+        namespace: dict = {}
+        exec(result, namespace)
+        self.assertEqual(obj, namespace["obj"])
 
     def test_render_with_same_class_names(self) -> None:
         inner = make_dataclass("Item", [("x", int)])

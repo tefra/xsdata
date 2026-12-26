@@ -69,13 +69,16 @@ class PycodeSerializer:
             names: A module and class name to code name mapping
 
         Returns:
-            The `from x import y` statements as string.
+            The `import x` and `from x import y` statements as string.
         """
         imports = set()
         for (module, name), alias in names.items():
             if module != "builtins":
                 if not all(part.isidentifier() for part in module.split(".")):
                     raise ValueError(f"Invalid module name for import: {module!r}")
+                if not name:
+                    imports.add(f"import {module}\n")
+                    continue
                 if not name.isidentifier():
                     raise ValueError(f"Invalid type name for import: {name!r}")
 
@@ -131,6 +134,10 @@ class PycodeSerializer:
             yield from self.repr_model(obj, level, names)
         elif isinstance(obj, Enum):
             yield f"{self.code_name(type(obj), names)}.{obj.name}"
+        elif type(obj).__module__ == "datetime":
+            # The repr includes the module name, e.g. `datetime.date(2024, 1, 15)`
+            names["datetime", ""] = "datetime"
+            yield literal_value(obj)
         else:
             self.code_name(type(obj), names)
             yield literal_value(obj)

@@ -830,6 +830,17 @@ class DictDecoderTests(FactoryTestCase):
         expected = ["foo", 12.2, 12.2, 12, 12, True, False]
         self.assertEqual({"x": expected}, asdict(result))
 
+    def test_bind_text_with_null_tokens(self) -> None:
+        @dataclass
+        class Fixture:
+            x: list[float] = field(metadata={"tokens": True})
+
+        result = self.decoder.decode({"x": [1.5, None, 2]}, Fixture)
+        self.assertEqual({"x": [1.5, 2.0]}, asdict(result))
+
+        result = self.decoder.decode({"x": [None]}, Fixture)
+        self.assertEqual({"x": []}, asdict(result))
+
     def test_bind_text_with_enum_of_lists(self) -> None:
         class Size(Enum):
             SMALL = (1, 2)

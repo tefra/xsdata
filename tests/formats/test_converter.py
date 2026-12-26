@@ -39,6 +39,17 @@ class ConverterFactoryTests(unittest.TestCase):
         self.assertEqual("0.0000000877683", converter.serialize(Decimal("8.77683E-8")))
         self.assertEqual("8.77683E-08", converter.serialize(float("8.77683E-8")))
 
+    def test_serialize_tokens_skips_none(self) -> None:
+        class MaybeEnum(Enum):
+            NONE = None
+            ONE = 1
+
+        self.assertEqual("1 3", converter.serialize([1, None, 3]))
+        self.assertEqual("1.5", converter.serialize((None, 1.5)))
+        self.assertEqual("", converter.serialize([None]))
+        self.assertEqual("1", converter.serialize([MaybeEnum.ONE, MaybeEnum.NONE]))
+        self.assertEqual("", converter.serialize([MaybeEnum.NONE]))
+
     def test_test(self) -> None:
         self.assertTrue(converter.test("1", [int]))
         self.assertTrue(converter.test("1", [float]))

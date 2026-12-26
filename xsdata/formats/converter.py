@@ -104,7 +104,8 @@ class ConverterFactory:
     def serialize(self, value: Any, **kwargs: Any) -> Any:
         """Convert the given value to string.
 
-        If the value is a list or a tuple assume it's a list of tokens.
+        If the value is a list or a tuple assume it's a list of tokens;
+        items that serialize to None are skipped.
 
         Args:
             value: The input value
@@ -118,7 +119,11 @@ class ConverterFactory:
             return None
 
         if collections.is_array(value):
-            return " ".join(self.serialize(val, **kwargs) for val in value)
+            return " ".join(
+                res
+                for val in value
+                if (res := self.serialize(val, **kwargs)) is not None
+            )
 
         instance = self.value_converter(value)
         return instance.serialize(value, **kwargs)

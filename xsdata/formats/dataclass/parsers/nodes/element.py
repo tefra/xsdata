@@ -12,6 +12,7 @@ from xsdata.formats.dataclass.parsers.mixins import XmlNode
 from xsdata.formats.dataclass.parsers.utils import ParserUtils, PendingCollection
 from xsdata.logger import logger
 from xsdata.models.enums import DataType, Namespace, QNames
+from xsdata.utils import collections
 from xsdata.utils.namespaces import target_uri
 
 
@@ -305,6 +306,9 @@ class ElementNode(XmlNode):
             if not var.init and not var.list_element:
                 ParserUtils.validate_fixed_value(self.meta, var, value)
 
+            if var.any_type:
+                value = self.prepare_choice_value(var, qname, value)
+
             if self.bind_var(params, var, value):
                 return True
 
@@ -436,6 +440,26 @@ class ElementNode(XmlNode):
             value = any_factory(qname=qname, text=text)
 
         return value
+
+    def prepare_choice_value(self, var: XmlVar, qname: str, value: Any) -> Any:
+        """Wrap the value of an untyped choice, if it looks like another choice.
+
+        Args:
+            var: The matched xml var instance
+            qname: The qualified name of the element
+            value: The parsed object
+
+        Returns:
+            The original value, or a generic element that keeps the name.
+        """
+        compound = collections.first(x for x in self.meta.choices if x.name == var.name)
+        if value is None or compound is None or compound.find_type_choice(value) is var:
+            return value
+
+        if isinstance(value, str):
+            return self.context.class_type.any_element(qname=qname, text=value)
+
+        return self.context.class_type.derived_element(qname=qname, value=value)
 
     def bind_text(self, params: dict, text: str | None) -> bool:
         """Bind the element text content.

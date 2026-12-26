@@ -5,7 +5,6 @@ from xsdata.codegen.models import Attr, AttrType, Class
 from xsdata.codegen.paths import CHOICE, ELEMENT
 from xsdata.codegen.utils import ClassUtils
 from xsdata.models.enums import Tag
-from xsdata.utils import collections
 from xsdata.utils.ids import unique_id
 
 
@@ -40,11 +39,12 @@ class AddAttributeSubstitutions(RelativeHandlerInterface):
         if self.substitutions is None:
             self.create_substitutions()
 
+        seen = set(target.attrs)
         for attr in target.attrs.copy():
             if not (attr.is_enumeration or attr.is_wildcard):
-                self.process_attribute(target, attr)
+                self.process_attribute(target, attr, seen)
 
-    def process_attribute(self, target: Class, attr: Attr) -> None:
+    def process_attribute(self, target: Class, attr: Attr, seen: set[Attr]) -> None:
         """Add substitution attrs that refer to the attr type.
 
         If the given attr is referenced in substitution groups
@@ -57,6 +57,7 @@ class AddAttributeSubstitutions(RelativeHandlerInterface):
         Args:
             target: The target class instance
             attr: The source attr instance to check and process
+            seen: The attrs of the target class, for quick lookups
         """
         assert self.substitutions is not None
 
@@ -81,11 +82,13 @@ class AddAttributeSubstitutions(RelativeHandlerInterface):
 
                 attr.substitution = clone.substitution = attr_type.name
 
-                pos = collections.find(target.attrs, clone)
-                index = pos + 1 if pos > -1 else index
+                if clone in seen:
+                    index = target.attrs.index(clone) + 1
+
+                seen.add(clone)
                 target.attrs.insert(index, clone)
 
-                self.process_attribute(target, clone)
+                self.process_attribute(target, clone, seen)
 
     def create_substitutions(self) -> None:
         """Build the substitutions mapping of type names to attr values.

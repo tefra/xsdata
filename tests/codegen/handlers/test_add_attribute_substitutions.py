@@ -35,19 +35,18 @@ class AddAttributeSubstitutionsTests(FactoryTestCase):
 
         self.processor.process(target)
         self.processor.process(ClassFactory.create())
-        mock_process_attribute.assert_called_once_with(target, target.attrs[2])
+        mock_process_attribute.assert_called_once_with(
+            target, target.attrs[2], set(target.attrs)
+        )
         mock_create_substitutions.assert_called_once()
 
-    @mock.patch("xsdata.utils.collections.find")
-    def test_process_attribute(self, mock_find) -> None:
+    def test_process_attribute(self) -> None:
         target = ClassFactory.create(
             attrs=[
                 AttrFactory.create(types=[AttrTypeFactory.create("foo")]),
                 AttrFactory.create(types=[AttrTypeFactory.create("bar")]),
             ]
         )
-        mock_find.side_effect = [-1, 2]
-
         first_attr = target.attrs[0]
         second_attr = target.attrs[1]
         first_attr.restrictions.min_occurs = 1
@@ -55,18 +54,19 @@ class AddAttributeSubstitutionsTests(FactoryTestCase):
         second_attr.restrictions.min_occurs = 1
 
         attr_qname = first_attr.types[0].qname
-        reference_attrs = AttrFactory.list(2)
+        reference_attrs = [AttrFactory.create(), second_attr.clone()]
         reference_attrs[0].restrictions.min_occurs = 1
         reference_attrs[1].restrictions.min_occurs = 1
 
+        seen = set(target.attrs)
         self.processor.create_substitutions()
         self.processor.substitutions[attr_qname] = reference_attrs
-        self.processor.process_attribute(target, first_attr)
+        self.processor.process_attribute(target, first_attr, seen)
 
         self.assertEqual(4, len(target.attrs))
 
         # Guard against multiple runs in case of xs:groups
-        self.processor.process_attribute(target, first_attr)
+        self.processor.process_attribute(target, first_attr, seen)
         self.assertEqual(4, len(target.attrs))
 
         self.assertEqual(reference_attrs[0], target.attrs[0])
@@ -86,19 +86,19 @@ class AddAttributeSubstitutionsTests(FactoryTestCase):
         self.assertEqual(None, target.attrs[2].substitution)
         self.assertEqual("foo", target.attrs[3].substitution)
 
-        self.processor.process_attribute(target, second_attr)
+        self.processor.process_attribute(target, second_attr, seen)
         self.assertEqual(4, len(target.attrs))
 
     def test_process_attribute_inserts_next_to_the_attr(self) -> None:
-        first, second, substitution = AttrFactory.list(3)
+        first, second, third, fourth = AttrFactory.list(4)
         second.types = [AttrTypeFactory.create("foo")]
         target = ClassFactory.create(attrs=[first, second])
 
         self.processor.create_substitutions()
-        self.processor.substitutions["foo"] = [substitution]
-        self.processor.process_attribute(target, second)
+        self.processor.substitutions["foo"] = [third, fourth, third]
+        self.processor.process_attribute(target, second, set(target.attrs))
 
-        self.assertEqual([first, substitution, second], target.attrs)
+        self.assertEqual([first, fourth, third, third, second], target.attrs)
 
     @mock.patch.object(AddAttributeSubstitutions, "create_substitution")
     def test_create_substitutions(self, mock_create_substitution) -> None:

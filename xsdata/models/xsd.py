@@ -863,12 +863,6 @@ class Alternative(AnnotationBase):
         if self.type:
             yield self.type
 
-    def get_restrictions(self) -> dict[str, Anything]:
-        """Return the restrictions dictionary of this element."""
-        return {
-            "path": [("alt", self.uid, 0, 1)],
-        }
-
 
 @dataclass
 class Element(AnnotationBase):

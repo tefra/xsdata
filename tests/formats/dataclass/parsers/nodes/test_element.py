@@ -1,6 +1,7 @@
 import copy
 from dataclasses import field, make_dataclass
 from unittest import mock
+from xml.etree import ElementTree as etree
 
 from tests.fixtures.books import Books
 from tests.fixtures.models import (
@@ -31,6 +32,8 @@ from xsdata.formats.dataclass.parsers.nodes import (
     WildcardNode,
 )
 from xsdata.formats.dataclass.parsers.utils import ParserUtils
+from xsdata.formats.dataclass.serializers import XmlSerializer
+from xsdata.formats.dataclass.serializers.config import SerializerConfig
 from xsdata.models.enums import DataType, Namespace, QNames
 from xsdata.utils.testing import FactoryTestCase, XmlMetaFactory, XmlVarFactory
 
@@ -454,6 +457,56 @@ class ElementNodeTests(FactoryTestCase):
         fixture = make_dataclass("Fixture", [("content", str)])
         actual = self.node.prepare_generic_value("a", fixture("foo"))
         self.assertEqual(fixture("foo"), actual)
+
+    def test_bind_untyped_choice_keeps_the_element_name(self) -> None:
+        fixture = make_dataclass(
+            "Fixture",
+            [
+                (
+                    "choice",
+                    list[object],
+                    field(
+                        metadata={
+                            "type": "Elements",
+                            "choices": (
+                                {"name": "ref", "type": str},
+                                {"name": "num", "type": int},
+                                {"name": "span", "type": Span},
+                                {"name": "all", "type": object},
+                            ),
+                        }
+                    ),
+                )
+            ],
+        )
+        xml = (
+            f'<Fixture xmlns:xs="{Namespace.XS.uri}" xmlns:xsi="{Namespace.XSI.uri}"'
+            ' xmlns:x="xsdata">'
+            "<ref>a</ref><all/><all>b</all>"
+            '<all xsi:type="xs:short">1</all><all xsi:type="xs:boolean">true</all>'
+            '<all xsi:type="x:span">c</all><num>2</num></Fixture>'
+        )
+
+        obj = XmlParser(context=self.context).from_string(xml, fixture)
+
+        expected = [
+            "a",
+            AnyElement(qname="all", text=""),
+            AnyElement(qname="all", text="b"),
+            DerivedElement(qname="all", value=1),
+            True,
+            DerivedElement(qname="all", value=Span(content="c")),
+            2,
+        ]
+        self.assertEqual(expected, obj.choice)
+
+        config = SerializerConfig(xml_declaration=False)
+        serializer = XmlSerializer(context=self.context, config=config)
+        ns_map = {"xs": Namespace.XS.uri, "xsi": Namespace.XSI.uri, "x": "xsdata"}
+        self.assertEqual(
+            etree.canonicalize(xml),
+            etree.canonicalize(serializer.render(obj, ns_map=ns_map)),
+        )
 
     def test_bind_tail_of_non_wildcard_attaches_to_wildcard_parent(self) -> None:
         self.node.meta = self.context.build(Paragraph)

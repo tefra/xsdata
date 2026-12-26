@@ -335,6 +335,9 @@ Elements type represents repeatable choice elements. It's more commonly referred
     simple types or subclasses per element. This will resolve xml roundtrips but
     it will not work for certain json roundtrips.
 
+    The value of an untyped choice, e.g. `object`, that looks like the value of another
+    choice is parsed as an `AnyElement` or a `DerivedElement`, to keep the element name.
+
 #### Wildcard
 
 This type represents `xs:any` elements or elements with type `xs:AnyType`.

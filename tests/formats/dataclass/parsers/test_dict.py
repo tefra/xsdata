@@ -161,6 +161,15 @@ class DictDecoderTests(FactoryTestCase):
         self.decoder.config.fail_on_unknown_properties = False
         self.assertEqual(Books(), self.decoder.bind_dataclass(data, Books))
 
+    def test_bind_dataclass_with_object_in_simple_field(self) -> None:
+        with self.assertRaises(ParserError) as cm:
+            self.decoder.bind_dataclass({"x": {"a": 1}}, TypeA)
+
+        self.assertEqual(
+            "Failed to bind object with properties(['a']) to TypeA.x field",
+            str(cm.exception),
+        )
+
     def test_bind_dataclass_with_required_fields(self) -> None:
         obj = self.decoder.bind_dataclass({"x": 1, "y": "a", "z": None}, TypeD)
 

@@ -150,8 +150,8 @@ class CreateCompoundFieldsTests(FactoryTestCase):
 
             self.assertEqual(accepts_nil, target.attrs[0].accepts_none)
 
-    def test_prohibit_replaced_fields(self) -> None:
-        """Test restrictions of a|b, with and without all of the options."""
+    def test_prohibit_parent_fields(self) -> None:
+        """Test restrictions of a|b, with all, some and none of the options."""
         base = ClassFactory.create(
             attrs=[
                 AttrFactory.create(
@@ -173,7 +173,19 @@ class CreateCompoundFieldsTests(FactoryTestCase):
         partial = ClassFactory.create(
             attrs=[AttrFactory.element(name="b")], extensions=[extension.clone()]
         )
-        self.container.extend([base, replaced, partial])
+        prohibited = ClassFactory.create(
+            attrs=[
+                AttrFactory.element(name=name, restrictions=Restrictions(max_occurs=0))
+                for name in "ab"
+            ],
+            extensions=[extension.clone()],
+        )
+        nested = ClassFactory.create(
+            extensions=[
+                ExtensionFactory.reference(prohibited.qname, tag=Tag.RESTRICTION)
+            ]
+        )
+        self.container.extend([base, replaced, partial, prohibited, nested])
 
         self.processor.process(replaced)
         self.processor.process(partial)
@@ -182,6 +194,43 @@ class CreateCompoundFieldsTests(FactoryTestCase):
         self.assertTrue(replaced.attrs[0].is_prohibited)
         self.assertEqual(["b"], [x.name for x in partial.attrs])
         self.assertFalse(base.attrs[0].is_prohibited)
+
+        base.attrs[0].restrictions.min_occurs = 0
+        base.attrs[0].restrictions.max_occurs = 2
+        self.processor.process(prohibited)
+        self.processor.process(nested)
+
+        self.assertEqual(["a_Or_b"], [x.name for x in prohibited.attrs])
+        self.assertTrue(prohibited.attrs[0].is_prohibited)
+        self.assertEqual([], nested.attrs)
+
+    def test_remove_leftover_fields(self) -> None:
+        """Test a restriction of ((a|b),c) that only allows b."""
+        base = ClassFactory.create(
+            attrs=[
+                AttrFactory.create(
+                    name="a_Or_b",
+                    tag=Tag.CHOICE,
+                    choices=[
+                        AttrFactory.element(name="a"),
+                        AttrFactory.element(name="b"),
+                    ],
+                ),
+                AttrFactory.element(name="c"),
+            ]
+        )
+        target = ClassFactory.create(
+            attrs=[
+                AttrFactory.element(name=name, restrictions=Restrictions(max_occurs=0))
+                for name in "ac"
+            ],
+            extensions=[ExtensionFactory.reference(base.qname, tag=Tag.RESTRICTION)],
+        )
+        self.container.extend([base, target])
+
+        self.processor.process(target)
+
+        self.assertEqual(["c"], [x.name for x in target.attrs])
 
     def test_group_fields_in_repeating_sequence(self) -> None:
         sequence = ("s", 1, 1, 2)

@@ -34,7 +34,7 @@ class Downloader:
     def wget(self, uri: str, location: str | None = None) -> None:
         """Download handler for any uri input with circular protection."""
         if uri not in self.downloaded:
-            self.downloaded[uri] = None
+            self.downloaded[uri] = self.build_path(uri, location)
             logger.info("Fetching %s", uri)
 
             input_stream = opener.open(uri).read()  # nosec

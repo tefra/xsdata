@@ -177,9 +177,10 @@ class ElementBaseTests(TestCase):
             alternatives=[three, four],
         )
 
-        children = element.children()
+        # Reading the uid must not change the element during the loop
+        children = [child for child in element.children() if element.uid]
 
-        self.assertEqual([one, two, three, four], list(children))
+        self.assertEqual([one, two, three, four], children)
 
         children = list(element.children(lambda x: x.id == "10"))
         self.assertEqual([two], children)

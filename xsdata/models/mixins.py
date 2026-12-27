@@ -1,6 +1,5 @@
 from collections.abc import Callable, Iterator
-from dataclasses import dataclass, field, fields
-from functools import cached_property
+from dataclasses import dataclass, field
 from typing import Any
 
 from xsdata.codegen.exceptions import CodegenError
@@ -18,6 +17,7 @@ class ElementBase:
     Attributes:
         index: The element position in the schema
         ns_map: The element namespace prefix-URI map
+        uid: A number that identifies this element across all schemas
     """
 
     index: int = field(
@@ -30,11 +30,13 @@ class ElementBase:
         init=False,
         metadata={"type": "Ignore"},
     )
-
-    @cached_property
-    def uid(self) -> int:
-        """Return a number that identifies this element across all schemas."""
-        return unique_id()
+    uid: int = field(
+        default_factory=unique_id,
+        init=False,
+        repr=False,
+        compare=False,
+        metadata={"type": "Ignore"},
+    )
 
     @property
     def class_name(self) -> str:
@@ -164,8 +166,7 @@ class ElementBase:
 
     def children(self, condition: Callable = return_true) -> Iterator["ElementBase"]:
         """Yield the children recursively that match the given condition."""
-        for f in fields(self):
-            value = getattr(self, f.name)
+        for value in vars(self).values():
             if isinstance(value, list) and value and isinstance(value[0], ElementBase):
                 yield from (val for val in value if condition(val))
             elif isinstance(value, ElementBase) and condition(value):

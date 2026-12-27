@@ -12,7 +12,7 @@ from xsdata.codegen.paths import Place
 from xsdata.formats.converter import converter
 from xsdata.formats.dataclass.models.elements import XmlType
 from xsdata.models.enums import DataType, Namespace, Tag
-from xsdata.models.mixins import ElementBase
+from xsdata.models.mixins import FACETS, ElementBase
 from xsdata.utils import namespaces, text
 from xsdata.utils.ids import unique_id
 
@@ -132,23 +132,7 @@ class Restrictions(CodegenModel):
         Args:
             source: The source instance to merge properties from
         """
-        keys = (
-            "min_exclusive",
-            "min_inclusive",
-            "min_length",
-            "max_exclusive",
-            "max_inclusive",
-            "max_length",
-            "total_digits",
-            "fraction_digits",
-            "length",
-            "white_space",
-            "pattern",
-            "explicit_timezone",
-            "process_contents",
-        )
-
-        for key in keys:
+        for key in (*FACETS, "pattern", "process_contents"):
             value = getattr(source, key)
             if value is not None:
                 setattr(self, key, value)
@@ -646,9 +630,7 @@ class Class(CodegenModel):
     @property
     def is_restricted(self) -> bool:
         """Return whether this class includes any restriction extensions."""
-        return any(
-            True for extension in self.extensions if extension.tag == Tag.RESTRICTION
-        )
+        return any(ext.tag == Tag.RESTRICTION for ext in self.extensions)
 
     @property
     def is_service(self) -> bool:

@@ -9,6 +9,20 @@ from xsdata.utils import text
 from xsdata.utils.constants import return_true
 from xsdata.utils.ids import unique_id
 
+FACETS = (
+    "min_exclusive",
+    "min_inclusive",
+    "min_length",
+    "max_exclusive",
+    "max_inclusive",
+    "max_length",
+    "total_digits",
+    "fraction_digits",
+    "length",
+    "white_space",
+    "explicit_timezone",
+)
+
 
 @dataclass
 class ElementBase:

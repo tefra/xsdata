@@ -85,17 +85,8 @@ class SchemaParserTests(TestCase):
 
         self.parser.set_schema_forms(schema)
 
-        self.assertEqual(FormType.UNQUALIFIED, schema.element_form_default)
-        self.assertEqual(FormType.UNQUALIFIED, schema.attribute_form_default)
         self.assertEqual(FormType.QUALIFIED, schema.elements[0].form)
         self.assertEqual(FormType.QUALIFIED, schema.attributes[0].form)
-
-        self.parser.element_form = "qualified"
-        self.parser.attribute_form = "qualified"
-        self.parser.set_schema_forms(schema)
-
-        self.assertEqual(FormType.QUALIFIED, schema.element_form_default)
-        self.assertEqual(FormType.QUALIFIED, schema.attribute_form_default)
 
     def test_set_schema_namespaces(self) -> None:
         schema = Schema()

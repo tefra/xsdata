@@ -42,12 +42,7 @@ class FlattenAttributeGroups(RelativeHandlerInterface):
         """
         for inner in target.inner.copy():
             if inner.is_enumeration:
-                types = [
-                    tp
-                    for attr in target.attrs
-                    for tp in attr.types
-                    if tp.forward and tp.qname == inner.qname
-                ]
+                types = list(ClassUtils.find_forward_types(target, inner.qname))
                 UnnestInnerClasses.update_inner_class(inner)
                 UnnestInnerClasses.update_types(types, inner)
                 self.container.add(inner)

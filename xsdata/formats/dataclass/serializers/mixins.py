@@ -1172,7 +1172,7 @@ class EventGenerator:
         if isinstance(value, Enum):
             return cls.encode_primitive(value.value, var)
 
-        if isinstance(value, (str, QName)) or var is None:
+        if isinstance(value, (str, QName)):
             return value
 
         if collections.is_array(value):

@@ -16,6 +16,7 @@ from xsdata.models.enums import (
     UseType,
 )
 from xsdata.models.mixins import (
+    FACETS,
     ElementBase,
     array_any_element,
     array_element,
@@ -714,23 +715,10 @@ class Restriction(AnnotationBase):
         if self.simple_type:
             restrictions.update(self.simple_type.get_restrictions())
 
-        keys = (
-            "min_exclusive",
-            "min_inclusive",
-            "min_length",
-            "max_exclusive",
-            "max_inclusive",
-            "max_length",
-            "total_digits",
-            "fraction_digits",
-            "length",
-            "white_space",
-            "explicit_timezone",
-        )
         restrictions.update(
             {
                 key: getattr(self, key).value
-                for key in keys
+                for key in FACETS
                 if getattr(self, key) is not None
             }
         )

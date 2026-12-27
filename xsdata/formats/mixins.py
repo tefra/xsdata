@@ -9,7 +9,6 @@ from xsdata.codegen.exceptions import CodegenError
 from xsdata.codegen.models import Class
 from xsdata.models.config import GeneratorConfig
 from xsdata.utils.collections import group_by
-from xsdata.utils.package import module_path, package_path
 
 
 class GeneratorResult(NamedTuple):
@@ -54,12 +53,16 @@ class AbstractGenerator(abc.ABC):
     @classmethod
     def group_by_package(cls, classes: list[Class]) -> dict[Path, list[Class]]:
         """Group the given list of classes by the target package directory."""
-        return group_by(classes, lambda x: package_path(x.target_module))
+        cwd = Path.cwd()
+        packages = group_by(classes, lambda x: x.target_module.rpartition(".")[0])
+        return {cwd.joinpath(k.replace(".", "/")): v for k, v in packages.items()}
 
     @classmethod
     def group_by_module(cls, classes: list[Class]) -> dict[Path, list[Class]]:
         """Group the given list of classes by the target module directory."""
-        return group_by(classes, lambda x: module_path(x.target_module))
+        cwd = Path.cwd()
+        modules = group_by(classes, lambda x: x.target_module)
+        return {cwd.joinpath(k.replace(".", "/")): v for k, v in modules.items()}
 
     def render_header(self) -> str:
         """Generate a header for the writer to prepend on the output files."""

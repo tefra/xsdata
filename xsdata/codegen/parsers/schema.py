@@ -11,8 +11,6 @@ from xsdata.models import xsd
 from xsdata.models.enums import FormType, Mode, Namespace
 from xsdata.models.mixins import ElementBase
 
-OPEN_CONTENT_ELEMENT = xsd.ComplexType | xsd.Restriction | xsd.Extension
-
 
 @dataclass
 class SchemaParser(UserXmlParser):
@@ -250,11 +248,6 @@ class SchemaParser(UserXmlParser):
         Args:
             obj: The xsd schema instance
         """
-        if self.element_form:
-            obj.element_form_default = FormType(self.element_form)
-        if self.attribute_form:
-            obj.attribute_form_default = FormType(self.attribute_form)
-
         for child_element in obj.elements:
             child_element.form = FormType.QUALIFIED
 

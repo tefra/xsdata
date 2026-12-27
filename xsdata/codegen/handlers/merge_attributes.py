@@ -49,7 +49,7 @@ class MergeAttributes(HandlerInterface):
         for attr in target.attrs:
             existing = result.setdefault(attr, attr)
 
-            if existing is not attr and not (attr.is_attribute or attr.is_enumeration):
+            if existing is not attr and not attr.is_attribute:
                 existing.help = existing.help or attr.help
 
                 e_res = existing.restrictions

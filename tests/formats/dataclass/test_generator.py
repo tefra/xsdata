@@ -1,5 +1,6 @@
 import random
 import tempfile
+from contextlib import chdir
 from pathlib import Path
 from unittest import mock
 
@@ -68,6 +69,19 @@ class DataclassGeneratorTests(FactoryTestCase):
         )
         mock_render_module.assert_has_calls([mock.call(mock.ANY, [x]) for x in classes])
         mock_validate_imports.assert_called_once()
+
+    @mock.patch.object(DataclassGenerator, "ruff_code")
+    @mock.patch.object(DataclassGenerator, "validate_imports")
+    def test_render_from_different_folders(self, *args) -> None:
+        classes = [ClassFactory.create(package="foo", module="tests")]
+
+        for _ in range(2):
+            with tempfile.TemporaryDirectory() as folder, chdir(folder):
+                cwd = Path.cwd()
+                actual = [out.path for out in self.generator.render(classes)]
+
+            expected = [cwd.joinpath("foo/__init__.py"), cwd.joinpath("foo/tests.py")]
+            self.assertEqual(expected, actual)
 
     def test_render_package(self) -> None:
         classes = [

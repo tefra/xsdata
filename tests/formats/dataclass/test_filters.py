@@ -1136,6 +1136,7 @@ class FiltersTests(FactoryTestCase):
         config.conventions.class_name.case = NameCase.CAMEL
         config.conventions.field_name.safe_prefix = "safe_field"
         config.conventions.field_name.case = NameCase.PASCAL
+        config.conventions.constant_name.safe_prefix = "safe_constant"
         config.conventions.module_name.safe_prefix = "safe_module"
         config.conventions.module_name.case = NameCase.SNAKE
         config.substitutions.substitution.append(
@@ -1164,6 +1165,8 @@ class FiltersTests(FactoryTestCase):
 
         self.assertEqual("cAb", filters.class_name("cAB"))
         self.assertEqual("CAb", filters.field_name("cAB", "cls"))
+        self.assertEqual("SafeField1", filters.field_name("1", "cls"))
+        self.assertEqual("SAFE_CONSTANT_1", filters.constant_name("1", "cls"))
         self.assertEqual("cAB", filters.package_name("cAB"))
         self.assertEqual("c_ab", filters.module_name("cAB"))
 

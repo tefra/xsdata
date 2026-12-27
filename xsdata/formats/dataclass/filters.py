@@ -329,7 +329,7 @@ class Filters:
         Returns:
             The final constant name
         """
-        prefix = self.field_safe_prefix
+        prefix = self.constant_safe_prefix
         name = self.apply_substitutions(name, ObjectType.FIELD)
         name = self.safe_name(name, prefix, self.constant_case, class_name=class_name)
         return self.apply_substitutions(name, ObjectType.FIELD)

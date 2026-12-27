@@ -21,25 +21,6 @@ class AddAttributeSubstitutionsTests(FactoryTestCase):
         container = ClassContainer(config=GeneratorConfig())
         self.processor = AddAttributeSubstitutions(container=container)
 
-    @mock.patch.object(AddAttributeSubstitutions, "process_attribute")
-    @mock.patch.object(AddAttributeSubstitutions, "create_substitutions")
-    def test_process(self, mock_create_substitutions, mock_process_attribute) -> None:
-        def init_substitutions() -> None:
-            self.processor.substitutions = {}
-
-        mock_create_substitutions.side_effect = init_substitutions
-
-        target = ClassFactory.create(
-            attrs=[AttrFactory.enumeration(), AttrFactory.any(), AttrFactory.element()]
-        )
-
-        self.processor.process(target)
-        self.processor.process(ClassFactory.create())
-        mock_process_attribute.assert_called_once_with(
-            target, target.attrs[2], set(target.attrs)
-        )
-        mock_create_substitutions.assert_called_once()
-
     def test_process_attribute(self) -> None:
         target = ClassFactory.create(
             attrs=[

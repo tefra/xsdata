@@ -132,19 +132,6 @@ class ConverterFactoryTests(unittest.TestCase):
         converter.unregister_converter(MinusOneInt)
 
 
-class StrConverterTests(unittest.TestCase):
-    def setUp(self) -> None:
-        self.converter = converter.type_converter(str)
-
-    def test_deserialize(self) -> None:
-        self.assertEqual("a", self.converter.deserialize("a"))
-        self.assertEqual("1", self.converter.deserialize(1))
-
-    def test_serialize(self) -> None:
-        self.assertEqual("a", self.converter.serialize("a"))
-        self.assertEqual("1", self.converter.serialize(1))
-
-
 class StringConverterTests(unittest.TestCase):
     def setUp(self) -> None:
         self.converter = converter.type_converter(str)

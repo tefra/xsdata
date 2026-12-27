@@ -10,7 +10,7 @@ from xsdata.utils.testing import (
 )
 
 
-class ResetAttributeSequencesTests(FactoryTestCase):
+class ResetAttributeSequenceNumbersTests(FactoryTestCase):
     def setUp(self) -> None:
         super().setUp()
 

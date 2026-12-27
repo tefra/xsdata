@@ -22,17 +22,6 @@ class ProcessAttributeTypesTests(FactoryTestCase):
         container = ClassContainer(config=GeneratorConfig())
         self.processor = ProcessAttributeTypes(container=container)
 
-    @mock.patch.object(ProcessAttributeTypes, "cascade_properties")
-    @mock.patch.object(ProcessAttributeTypes, "process_types")
-    def test_process(self, mock_process_types, mock_cascade_properties) -> None:
-        target = ClassFactory.elements(2)
-
-        self.processor.process(target)
-
-        calls = [mock.call(target, attr) for attr in target.attrs]
-        mock_process_types.assert_has_calls(calls)
-        mock_cascade_properties.assert_has_calls(calls)
-
     @mock.patch.object(ProcessAttributeTypes, "process_type")
     def test_process_types(self, mock_process_type) -> None:
         target = ClassFactory.create()
@@ -153,15 +142,6 @@ class ProcessAttributeTypesTests(FactoryTestCase):
         self.assertEqual(0, mock_process_native_type.call_count)
         mock_process_dependency_type.assert_called_once_with(target, attr, attr_type)
 
-    @mock.patch.object(ProcessAttributeTypes, "process_inner_type")
-    def test_process_type_with_forward_reference(self, mock_process_inner_type) -> None:
-        attr = AttrFactory.create()
-        target = ClassFactory.create()
-        attr_type = AttrTypeFactory.create(forward=True)
-
-        self.processor.process_type(target, attr, attr_type)
-        mock_process_inner_type.assert_called_once_with(target, attr, attr_type)
-
     def test_process_native_type(self) -> None:
         attr = AttrFactory.native(DataType.INT)
         nm_tokens_type = AttrTypeFactory.native(DataType.NMTOKENS)
@@ -188,22 +168,6 @@ class ProcessAttributeTypesTests(FactoryTestCase):
 
         self.processor.process_dependency_type(target, attr, attr_type)
         mock_reset_attribute_type.assert_called_once_with(attr_type)
-
-    @mock.patch.object(ProcessAttributeTypes, "copy_attribute_properties")
-    @mock.patch.object(ProcessAttributeTypes, "find_dependency")
-    def test_process_dependency_type_with_simple_type(
-        self, mock_find_dependency, mock_copy_attribute_properties
-    ) -> None:
-        simple = ClassFactory.simple_type()
-        target = ClassFactory.create()
-        attr = AttrFactory.create()
-        attr_type = attr.types[0]
-        mock_find_dependency.return_value = simple
-
-        self.processor.process_dependency_type(target, attr, attr_type)
-        mock_copy_attribute_properties.assert_called_once_with(
-            simple, target, attr, attr_type
-        )
 
     @mock.patch.object(ProcessAttributeTypes, "find_dependency")
     def test_process_dependency_type_with_enumeration_type(

@@ -4,7 +4,7 @@ from xsdata.formats.dataclass.models.generics import AnyElement
 from xsdata.models.xsd import Annotation, AnnotationBase, Documentation
 
 
-class AnnotationBaseTest(TestCase):
+class AnnotationBaseTests(TestCase):
     def test_property_display_help(self) -> None:
         base = AnnotationBase()
         self.assertIsNone(base.display_help)

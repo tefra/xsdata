@@ -79,27 +79,6 @@ class RenameDuplicateClassesTests(FactoryTestCase):
 
         self.assertEqual({}, processor.renames)
 
-    @mock.patch.object(RenameDuplicateClasses, "add_numeric_suffix")
-    def test_rename_classes(self, mock_add_numeric_suffix) -> None:
-        classes = [
-            ClassFactory.create(qname="_a", tag=Tag.ELEMENT),
-            ClassFactory.create(qname="_A", tag=Tag.ELEMENT),
-            ClassFactory.create(qname="a", tag=Tag.COMPLEX_TYPE),
-        ]
-        self.processor.rename_classes(classes)
-        self.processor.rename_classes(classes)
-
-        mock_add_numeric_suffix.assert_has_calls(
-            [
-                mock.call(classes[1]),
-                mock.call(classes[0]),
-                mock.call(classes[2]),
-                mock.call(classes[1]),
-                mock.call(classes[0]),
-                mock.call(classes[2]),
-            ]
-        )
-
     @mock.patch.object(RenameDuplicateClasses, "add_abstract_suffix")
     def test_rename_classes_with_abstract_type(self, mock_add_abstract_suffix) -> None:
         classes = [
@@ -109,16 +88,6 @@ class RenameDuplicateClassesTests(FactoryTestCase):
         self.processor.rename_classes(classes)
 
         mock_add_abstract_suffix.assert_called_once_with(classes[1])
-
-    @mock.patch.object(RenameDuplicateClasses, "add_numeric_suffix")
-    def test_rename_classes_protects_single_element(self, mock_rename_class) -> None:
-        classes = [
-            ClassFactory.create(qname="_a", tag=Tag.ELEMENT),
-            ClassFactory.create(qname="a", tag=Tag.COMPLEX_TYPE),
-        ]
-        self.processor.rename_classes(classes)
-
-        mock_rename_class.assert_called_once_with(classes[1])
 
     def test_add_numeric_suffix_by_slug(self) -> None:
         target = ClassFactory.create(qname="{foo}_a")

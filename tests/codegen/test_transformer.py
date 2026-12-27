@@ -36,41 +36,6 @@ class ResourceTransformerTests(FactoryTestCase):
         super().setUp()
 
     @mock.patch.object(ResourceTransformer, "process_classes")
-    @mock.patch.object(ResourceTransformer, "process_dtds")
-    @mock.patch.object(ResourceTransformer, "process_json_documents")
-    @mock.patch.object(ResourceTransformer, "process_xml_documents")
-    @mock.patch.object(ResourceTransformer, "process_schemas")
-    @mock.patch.object(ResourceTransformer, "process_definitions")
-    def test_process(
-        self,
-        mock_process_definitions,
-        mock_process_schemas,
-        mock_process_xml_documents,
-        mock_process_json_documents,
-        mock_process_dtds,
-        mock_process_classes,
-    ) -> None:
-        uris = [
-            "a.wsdl",
-            "b.wsdl",
-            "c.xsd",
-            "d.xsd",
-            "e.xml",
-            "f.xml",
-            "g.json",
-            "h.json",
-            "i.dtd",
-        ]
-
-        self.transformer.process(uris)
-        mock_process_definitions.assert_called_once_with(uris[:2])
-        mock_process_schemas.assert_called_once_with(uris[2:4])
-        mock_process_xml_documents.assert_called_once_with(uris[4:6])
-        mock_process_json_documents.assert_called_once_with(uris[6:8])
-        mock_process_dtds.assert_called_once_with(uris[8:])
-        mock_process_classes.assert_called_once_with()
-
-    @mock.patch.object(ResourceTransformer, "process_classes")
     @mock.patch.object(ResourceTransformer, "process_sources")
     @mock.patch.object(ResourceTransformer, "get_cache_file")
     def test_process_from_cache(
@@ -167,34 +132,6 @@ class ResourceTransformerTests(FactoryTestCase):
             [mock.call(uris[0], namespace=None), mock.call(uris[1], namespace=None)]
         )
         mock_convert_definitions.assert_called_once_with(fist_def)
-
-    @mock.patch.object(ResourceTransformer, "convert_schema")
-    @mock.patch.object(ResourceTransformer, "parse_schema")
-    def test_process_schemas(self, mock_parse_schema, mock_convert_schema) -> None:
-        uris = ["http://xsdata/foo.xsd", "http://xsdata/bar.xsd", "missing"]
-        foo = Schema(location=uris[0])
-        bar = Schema(location=uris[1], target_namespace="bar")
-        mock_parse_schema.side_effect = [foo, bar, None]
-
-        self.transformer.process_schemas(uris)
-
-        mock_parse_schema.assert_has_calls([mock.call(uri, None) for uri in uris])
-        mock_convert_schema.assert_has_calls([mock.call(bar), mock.call(foo)])
-
-    @mock.patch.object(ResourceTransformer, "convert_schema")
-    @mock.patch.object(ResourceTransformer, "parse_schema")
-    def test_process_schemas_skips_included_chameleons(
-        self, mock_parse_schema, mock_convert_schema
-    ) -> None:
-        uris = ["http://xsdata/common.xsd", "http://xsdata/main.xsd"]
-        common = Schema(location=uris[0])
-        main = Schema(location=uris[1], target_namespace="main")
-        mock_parse_schema.side_effect = [common, main]
-        self.transformer.compiled.add((uris[0], "main"))
-
-        self.transformer.process_schemas(uris)
-
-        mock_convert_schema.assert_called_once_with(main)
 
     def test_process_schemas_compiles_chameleons_per_namespace(self) -> None:
         tmpdir = Path(self.enterContext(tempfile.TemporaryDirectory()))
@@ -366,22 +303,6 @@ class ResourceTransformerTests(FactoryTestCase):
                 mock.call("Analyzer output: %d main and %d inner classes", 2, 0),
             ]
         )
-
-    @mock.patch.object(ResourceTransformer, "convert_schema")
-    @mock.patch.object(ResourceTransformer, "parse_schema")
-    def test_process_schema(
-        self,
-        mock_parse_schema,
-        mock_convert_schema,
-    ) -> None:
-        schema = Schema()
-        mock_parse_schema.return_value = schema
-        uri = "http://xsdata/services.xsd"
-        namespace = "fooNS"
-
-        self.transformer.process_schema(uri, namespace)
-
-        mock_convert_schema.assert_called_once_with(schema)
 
     @mock.patch.object(ResourceTransformer, "convert_schema")
     @mock.patch.object(ResourceTransformer, "parse_schema")

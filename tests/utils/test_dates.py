@@ -10,7 +10,7 @@ from xsdata.utils.dates import (
 )
 
 
-class DatesUtilsTests(TestCase):
+class DatesTests(TestCase):
     def test_parse_date_args(self) -> None:
         args = parse_date_args("2002-01-02T12:14:30-01:22", "%Y-%m-%dT%H:%M:%S%z")
 

@@ -5,7 +5,7 @@ from requests import HTTPError, Response, Session
 from xsdata.formats.dataclass.transports import DefaultTransport
 
 
-class DefaultTransportTest(TestCase):
+class DefaultTransportTests(TestCase):
     @mock.patch.object(Response, "content", new_callable=mock.PropertyMock)
     @mock.patch.object(Response, "raise_for_status")
     @mock.patch.object(Session, "get")

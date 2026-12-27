@@ -15,7 +15,7 @@ from xsdata.utils.testing import (
 )
 
 
-class DependenciesResolverTest(FactoryTestCase):
+class DependenciesResolverTests(FactoryTestCase):
     def setUp(self) -> None:
         super().setUp()
         self.resolver = DependenciesResolver({})

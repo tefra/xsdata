@@ -3,7 +3,7 @@ from unittest import TestCase
 from xsdata.formats.dataclass.parsers.nodes import SkipNode
 
 
-class SKipNodeTests(TestCase):
+class SkipNodeTests(TestCase):
     def test_child(self) -> None:
         node = SkipNode()
         actual = node.child("foo", {}, {}, 1)

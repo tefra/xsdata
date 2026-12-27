@@ -22,7 +22,7 @@ from xsdata.models.datatype import XmlDateTime
 from xsdata.utils.testing import XmlMetaFactory, XmlVarFactory
 
 
-class XmlValTests(TestCase):
+class XmlVarTests(TestCase):
     def setUp(self) -> None:
         self.context = XmlContext()
 

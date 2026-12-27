@@ -2,7 +2,6 @@ import io
 import tempfile
 from pathlib import Path
 from unittest import TestCase, mock
-from urllib.request import urlopen
 
 from tests import fixtures_dir
 from xsdata.codegen.parsers import DtdParser
@@ -21,23 +20,51 @@ class DownloaderTests(TestCase):
         path = fixtures_dir.joinpath("books/schema.xsd")
         content = path.read_bytes()
         uri = path.as_uri()
+        location = "http://a.com/schema.xsd"
 
-        self.downloader.wget(uri)
-        self.downloader.wget(uri)  # once
-        mock_write_file.assert_called_once_with(uri, None, content.decode())
+        self.downloader.wget(uri, location)
+        self.downloader.wget(uri, location)  # once
+        mock_write_file.assert_called_once_with(uri, location, content.decode())
 
+    @mock.patch("xsdata.codegen.opener.open")
     @mock.patch.object(Downloader, "write_file")
-    def test_wget_with_definitions(self, mock_write_file) -> None:
-        wsdl = fixtures_dir.joinpath("hello/hello.wsdl").as_uri()
-        xsd = fixtures_dir.joinpath("hello/hello.xsd").as_uri()
+    def test_wget_with_definitions(self, mock_write_file, mock_open) -> None:
+        wsdl = "http://a.com/hello.wsdl"
+        xsd = "http://a.com/hello.xsd"
+        files = {
+            wsdl: fixtures_dir.joinpath("hello/hello.wsdl").read_bytes(),
+            xsd: fixtures_dir.joinpath("hello/hello.xsd").read_bytes(),
+        }
+        mock_open.side_effect = lambda uri: io.BytesIO(files[uri])
 
         self.downloader.wget(wsdl)
         mock_write_file.assert_has_calls(
             [
-                mock.call(xsd, "hello.xsd", urlopen(xsd).read().decode()),
-                mock.call(wsdl, None, urlopen(wsdl).read().decode()),
+                mock.call(xsd, "hello.xsd", files[xsd].decode()),
+                mock.call(wsdl, None, files[wsdl].decode()),
             ]
         )
+
+    @mock.patch("xsdata.codegen.opener.open")
+    def test_wget_with_circular_imports(self, mock_open) -> None:
+        template = (
+            '<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">'
+            '<xs:import namespace="x" schemaLocation="{}"/></xs:schema>'
+        )
+        files = {
+            "http://a.com/one.xsd": template.format("http://b.com/x/two.xsd"),
+            "http://b.com/x/two.xsd": template.format("http://a.com/one.xsd"),
+        }
+        mock_open.side_effect = lambda uri: io.BytesIO(files[uri].encode())
+
+        with tempfile.TemporaryDirectory() as dir:
+            self.downloader.output = Path(dir)
+            self.downloader.wget("http://a.com/one.xsd")
+
+            one = Path(dir).joinpath("a.com/one.xsd").read_text()
+            two = Path(dir).joinpath("b.com/x/two.xsd").read_text()
+            self.assertEqual(template.format("../b.com/x/two.xsd"), one)
+            self.assertEqual(template.format("../../a.com/one.xsd"), two)
 
     @mock.patch("xsdata.codegen.opener.open")
     def test_wget_with_dtd(self, mock_open) -> None:

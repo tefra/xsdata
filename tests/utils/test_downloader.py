@@ -1,9 +1,11 @@
+import io
 import tempfile
 from pathlib import Path
 from unittest import TestCase, mock
 from urllib.request import urlopen
 
 from tests import fixtures_dir
+from xsdata.codegen.parsers import DtdParser
 from xsdata.models.xsd import Import, Schema
 from xsdata.utils.downloader import Downloader
 
@@ -36,6 +38,32 @@ class DownloaderTests(TestCase):
                 mock.call(wsdl, None, urlopen(wsdl).read().decode()),
             ]
         )
+
+    @mock.patch("xsdata.codegen.opener.open")
+    def test_wget_with_dtd(self, mock_open) -> None:
+        files = {
+            "http://a.com/dtd/main.dtd": (
+                b'<!ENTITY % one SYSTEM "mod/one.mod">%one;'
+                b"<!ENTITY % two PUBLIC 'two' 'http://b.com/two.mod'>%two;"
+            ),
+            "http://a.com/dtd/mod/one.mod": b"<!ELEMENT one EMPTY>",
+            "http://b.com/two.mod": (
+                b'<!ENTITY % three SYSTEM "http://a.com/dtd/three.mod">%three;'
+            ),
+            "http://a.com/dtd/three.mod": b"<!ELEMENT three EMPTY>",
+        }
+        mock_open.side_effect = lambda uri: io.BytesIO(files[uri])
+
+        with tempfile.TemporaryDirectory() as dir:
+            self.downloader.output = Path(dir)
+            self.downloader.wget("http://a.com/dtd/main.dtd")
+
+            main = Path(dir).joinpath("a.com/dtd/main.dtd").resolve()
+            dtd = DtdParser.parse(main.read_bytes(), main.as_uri())
+            self.assertEqual(["one", "three"], [el.name for el in dtd.elements])
+            self.assertIn("'../../b.com/two.mod'", main.read_text())
+            two = Path(dir).joinpath("b.com/two.mod").read_text()
+            self.assertIn('"../a.com/dtd/three.mod"', two)
 
     @mock.patch.object(Downloader, "wget")
     def test_wget_included(self, mock_wget) -> None:

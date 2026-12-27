@@ -1,6 +1,7 @@
 from collections.abc import Callable, Hashable
+from typing import TYPE_CHECKING
 
-from xsdata.codegen.mixins import ContainerHandlerInterface, ContainerInterface
+from xsdata.codegen.mixins import ContainerHandlerInterface
 from xsdata.codegen.models import (
     Attr,
     Class,
@@ -12,6 +13,9 @@ from xsdata.models.config import StructureStyle
 from xsdata.utils import collections, namespaces, text
 
 REQUIRE_UNIQUE_NAMES = (StructureStyle.SINGLE_PACKAGE, StructureStyle.CLUSTERS)
+
+if TYPE_CHECKING:
+    from xsdata.codegen.container import ClassContainer
 
 
 class RenameDuplicateClasses(ContainerHandlerInterface):
@@ -29,7 +33,7 @@ class RenameDuplicateClasses(ContainerHandlerInterface):
 
     __slots__ = ("renames", "reserved", "use_modules", "use_names")
 
-    def __init__(self, container: ContainerInterface):
+    def __init__(self, container: "ClassContainer"):
         """Initialize the rename duplicate class handler."""
         super().__init__(container)
 

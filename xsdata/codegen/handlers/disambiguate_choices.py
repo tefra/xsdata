@@ -1,13 +1,17 @@
 from collections import defaultdict
 from collections.abc import Iterator
+from typing import TYPE_CHECKING
 
-from xsdata.codegen.mixins import ContainerInterface, RelativeHandlerInterface
+from xsdata.codegen.mixins import RelativeHandlerInterface
 from xsdata.codegen.models import Attr, AttrType, Class, Extension, Restrictions, Status
 from xsdata.codegen.utils import ClassUtils
 from xsdata.models.enums import DataType, NamespaceType, Tag
 from xsdata.utils import collections, text
 from xsdata.utils.constants import DEFAULT_ATTR_NAME
 from xsdata.utils.namespaces import build_qname
+
+if TYPE_CHECKING:
+    from xsdata.codegen.container import ClassContainer
 
 
 class DisambiguateChoices(RelativeHandlerInterface):
@@ -27,7 +31,7 @@ class DisambiguateChoices(RelativeHandlerInterface):
 
     __slots__ = "unnest_classes"
 
-    def __init__(self, container: ContainerInterface):
+    def __init__(self, container: "ClassContainer"):
         """Initialize the class."""
         super().__init__(container)
         self.unnest_classes = container.config.output.unnest_classes

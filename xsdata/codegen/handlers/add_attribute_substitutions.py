@@ -1,11 +1,15 @@
 from collections import defaultdict
+from typing import TYPE_CHECKING
 
-from xsdata.codegen.mixins import ContainerInterface, RelativeHandlerInterface
+from xsdata.codegen.mixins import RelativeHandlerInterface
 from xsdata.codegen.models import Attr, AttrType, Class
 from xsdata.codegen.paths import CHOICE, ELEMENT
 from xsdata.codegen.utils import ClassUtils
 from xsdata.models.enums import Tag
 from xsdata.utils.ids import unique_id
+
+if TYPE_CHECKING:
+    from xsdata.codegen.container import ClassContainer
 
 
 class AddAttributeSubstitutions(RelativeHandlerInterface):
@@ -20,7 +24,7 @@ class AddAttributeSubstitutions(RelativeHandlerInterface):
 
     __slots__ = "substitutions"
 
-    def __init__(self, container: ContainerInterface):
+    def __init__(self, container: "ClassContainer"):
         """Initialize the class."""
         super().__init__(container)
         self.substitutions: dict[str, list[Attr]] | None = None

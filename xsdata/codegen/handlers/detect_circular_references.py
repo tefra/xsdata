@@ -1,8 +1,12 @@
+from typing import TYPE_CHECKING
+
 from xsdata.codegen.mixins import (
-    ContainerInterface,
     RelativeHandlerInterface,
 )
 from xsdata.codegen.models import AttrType, Class
+
+if TYPE_CHECKING:
+    from xsdata.codegen.container import ClassContainer
 
 
 class DetectCircularReferences(RelativeHandlerInterface):
@@ -17,7 +21,7 @@ class DetectCircularReferences(RelativeHandlerInterface):
 
     __slots__ = "referrers"
 
-    def __init__(self, container: ContainerInterface):
+    def __init__(self, container: "ClassContainer"):
         """Initialize the class."""
         super().__init__(container)
         self.referrers: dict[int, list[tuple[int, AttrType]]] = {}

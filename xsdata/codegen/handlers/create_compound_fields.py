@@ -1,6 +1,7 @@
 from collections import Counter
+from typing import TYPE_CHECKING
 
-from xsdata.codegen.mixins import ContainerInterface, RelativeHandlerInterface
+from xsdata.codegen.mixins import RelativeHandlerInterface
 from xsdata.codegen.models import (
     Attr,
     Class,
@@ -23,6 +24,9 @@ from xsdata.utils import collections
 from xsdata.utils.collections import group_by
 from xsdata.utils.ids import unique_id
 
+if TYPE_CHECKING:
+    from xsdata.codegen.container import ClassContainer
+
 
 class CreateCompoundFields(RelativeHandlerInterface):
     """Process attrs that belong in the same choice.
@@ -36,7 +40,7 @@ class CreateCompoundFields(RelativeHandlerInterface):
 
     __slots__ = "config"
 
-    def __init__(self, container: ContainerInterface):
+    def __init__(self, container: "ClassContainer"):
         """Initialize the class."""
         super().__init__(container)
         self.config = container.config.output.compound_fields

@@ -10,9 +10,9 @@ from tests import fixtures_dir
 from tests.fixtures.books import BookForm, Books
 from tests.fixtures.books.fixtures import books, events, events_default_ns
 from tests.fixtures.models import Paragraph
+from tests.formats.dataclass.parsers.record import RecordParser
 from xsdata.exceptions import ParserError, XmlHandlerError
 from xsdata.formats.dataclass.parsers import XmlParser
-from xsdata.formats.dataclass.parsers.bases import RecordParser
 from xsdata.formats.dataclass.parsers.handlers import XmlEventHandler
 from xsdata.formats.dataclass.parsers.handlers.native import get_base_url
 from xsdata.formats.dataclass.parsers.tree import TreeParser

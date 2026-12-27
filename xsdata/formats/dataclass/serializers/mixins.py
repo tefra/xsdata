@@ -665,7 +665,9 @@ class EventGenerator:
                 xsi_type,
             )
         # var elements/compound
-        meta = self.context.fetch(value.__class__, namespace)
+        meta = self.context.build(
+            value.__class__, namespace, globalns=self.config.globalns
+        )
         return self.convert_dataclass(writer, value, qname=meta.target_qname)
 
     def convert_value(
@@ -823,7 +825,9 @@ class EventGenerator:
             The nested object that is still to be written, if any.
         """
         if self.context.class_type.is_model(value.value):
-            meta = self.context.fetch(value.value.__class__)
+            meta = self.context.build(
+                value.value.__class__, globalns=self.config.globalns
+            )
             qname = value.qname
             xsi_type = self.real_xsi_type(qname, meta.target_qname)
 
@@ -899,7 +903,9 @@ class EventGenerator:
 
         clazz = var.clazz
         if clazz is None or self.context.is_derived(value, clazz):
-            meta = self.context.fetch(value.__class__, namespace)
+            meta = self.context.build(
+                value.__class__, namespace, globalns=self.config.globalns
+            )
             return self.real_xsi_type(var.qname, meta.target_qname)
 
         raise SerializerError(

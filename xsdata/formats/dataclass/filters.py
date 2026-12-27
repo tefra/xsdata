@@ -1015,7 +1015,8 @@ class Filters:
             names = [
                 name
                 for name, searches in types.items()
-                if any(search in output for search in searches)
+                if (name == "__module__" or name in output)
+                and any(search in output for search in searches)
             ]
 
             if len(names) == 1 and names[0] == "__module__":
@@ -1033,7 +1034,11 @@ class Filters:
 
     @classmethod
     def build_import_patterns(cls) -> dict[str, dict]:
-        """Build import search patterns."""
+        """Build import search patterns.
+
+        Every pattern must contain the name it imports, except for `__module__`,
+        otherwise the import is left out.
+        """
         type_patterns = cls.build_type_patterns
         return {
             "dataclasses": {"dataclass": ["@dataclass"], "field": [" = field("]},

@@ -949,6 +949,12 @@ class FiltersTests(FactoryTestCase):
         expected = "from __future__ import annotations\nimport attrs"
         self.assertEqual(expected, self.filters.default_imports(output))
 
+    def test_import_patterns_contain_the_name(self) -> None:
+        for types in self.filters.import_patterns.values():
+            for name, patterns in types.items():
+                for pattern in patterns:
+                    self.assertIn(name, pattern)
+
     def test_format_docstring_adds_period(self) -> None:
         result = self.filters.format_docstring('"""No period"""', level=1)
         self.assertEqual('"""\nNo period.\n"""', result)

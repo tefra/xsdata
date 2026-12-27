@@ -23,6 +23,7 @@ class XmlContext:
         attribute_name_generator: Default attribute name generator
         class_type: Default class type `dataclasses`
         models_package: Restrict auto locate to a specific package
+        globalns: Override the global python namespace of all models
 
     Attributes:
         cache: Internal cache for binding metadata instances
@@ -35,6 +36,7 @@ class XmlContext:
         "cache",
         "class_type",
         "element_name_generator",
+        "globalns",
         "models_package",
         "sys_modules",
         "xsi_cache",
@@ -46,6 +48,7 @@ class XmlContext:
         attribute_name_generator: Callable = return_input,
         class_type: str = "dataclasses",
         models_package: str | None = None,
+        globalns: dict[str, Callable] | None = None,
     ):
         """Initialize the context."""
         self.element_name_generator = element_name_generator
@@ -55,6 +58,7 @@ class XmlContext:
         self.cache: dict[type, XmlMeta] = {}
         self.xsi_cache: dict[str, list[type]] = defaultdict(list)
         self.models_package = models_package
+        self.globalns = globalns
         self.sys_modules = 0
 
     def reset(self) -> None:
@@ -72,7 +76,7 @@ class XmlContext:
             class_type=self.class_type,
             element_name_generator=self.element_name_generator,
             attribute_name_generator=self.attribute_name_generator,
-            globalns=globalns,
+            globalns=globalns or self.globalns,
         )
 
     def fetch(
@@ -244,7 +248,7 @@ class XmlContext:
         Args:
             clazz: A class type
             parent_ns: The inherited parent namespace
-            globalns: Override the global python namespace
+            globalns: Override the global python namespace of the context
 
         Returns:
             The class binding metadata instance.

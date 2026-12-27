@@ -16,6 +16,8 @@ class ClassTests(FactoryTestCase):
     def test_clone(self) -> None:
         outer = ClassFactory.create()
         inner = ClassFactory.elements(1)
+        inner.extensions.append(ExtensionFactory.reference("a"))
+        inner.content = {"a": [()]}
         nested = ClassFactory.create()
         inner.parent = outer
         nested.parent = inner
@@ -30,9 +32,21 @@ class ClassTests(FactoryTestCase):
         self.assertIsNot(inner.attrs[0].types[0], actual.attrs[0].types[0])
         self.assertIsNot(inner.attrs[0].restrictions, actual.attrs[0].restrictions)
         self.assertIsNot(nested, actual.inner[0])
+        self.assertIs(actual, actual.inner[0].parent)
+        self.assertIsNot(inner.content["a"], actual.content["a"])
+
+        source_ext, clone_ext = inner.extensions[0], actual.extensions[0]
+        self.assertEqual(source_ext, clone_ext)
+        self.assertIsNot(source_ext.type, clone_ext.type)
+        self.assertIsNot(source_ext.restrictions, clone_ext.restrictions)
+
+        for name, value in vars(inner).items():
+            if isinstance(value, (list, dict)):
+                self.assertIsNot(value, getattr(actual, name), name)
 
         refs = {inner.ref, nested.ref, actual.ref, actual.inner[0].ref}
         self.assertEqual(4, len(refs))
+        self.assertNotEqual(inner.ref, inner.clone().ref)
 
     def test_dependencies(self) -> None:
         obj = ClassFactory.create(

@@ -3,7 +3,7 @@ import operator
 import sys
 import unicodedata
 from collections.abc import Iterator
-from dataclasses import dataclass, field, fields, replace
+from dataclasses import dataclass, field, replace
 from enum import IntEnum
 from typing import Any, Optional, TypeVar
 
@@ -40,27 +40,25 @@ class CodegenModel:
     """Base codegen model."""
 
     def clone(self: T, **kwargs: Any) -> T:
-        """Return a deep cloned instance."""
-        clone = copy.deepcopy(self)
-        return replace(clone, **kwargs) if kwargs else clone
+        """Return a copy with the given values.
 
-    def swap(self, source: "CodegenModel") -> None:
+        The copy shares everything that `clone_nested` doesn't replace,
+        assign new values to those fields, never edit them in place.
+        """
+        clone = replace(self, **kwargs) if kwargs else copy.copy(self)
+        clone.clone_nested()
+        return clone
+
+    def clone_nested(self) -> None:
+        """Replace the nested models of a new copy with clones."""
+
+    def swap(self: T, source: T) -> None:
         """Swap the instance attributes from the source instance."""
-        for f in fields(self):
-            value = copy.deepcopy(getattr(source, f.name))
-            setattr(self, f.name, value)
-
-
-class FlatModel(CodegenModel):
-    """Base codegen model without nested models."""
-
-    def __deepcopy__(self: T, memo: dict) -> T:
-        """Return a copy that shares the lists, replace them, never edit them."""
-        return copy.copy(self)
+        vars(self).update(vars(source.clone()))
 
 
 @dataclass
-class Restrictions(FlatModel):
+class Restrictions(CodegenModel):
     """Class field validation restrictions.
 
     Args:
@@ -232,7 +230,7 @@ class Restrictions(FlatModel):
 
 
 @dataclass(unsafe_hash=True)
-class AttrType(FlatModel):
+class AttrType(CodegenModel):
     """Class field typing information.
 
     Args:
@@ -331,6 +329,12 @@ class Attr(CodegenModel):
 
         if text.alnum(self.name) == "":
             self.name = "_".join(unicodedata.name(char) for char in self.name)
+
+    def clone_nested(self) -> None:
+        """Replace the nested models of a new copy with clones."""
+        self.types = [tp.clone() for tp in self.types]
+        self.choices = [choice.clone() for choice in self.choices]
+        self.restrictions = self.restrictions.clone()
 
     @property
     def key(self) -> str:
@@ -489,6 +493,11 @@ class Extension(CodegenModel):
     type: AttrType
     restrictions: Restrictions = field(hash=False)
 
+    def clone_nested(self) -> None:
+        """Replace the nested models of a new copy with clones."""
+        self.type = self.type.clone()
+        self.restrictions = self.restrictions.clone()
+
 
 class Status(IntEnum):
     """Class process status enumeration."""
@@ -566,17 +575,15 @@ class Class(CodegenModel):
     accepts_nil: bool = field(default=False, compare=False)
     ref: int = field(default_factory=unique_id, init=False, compare=False, repr=False)
 
-    def clone(self, **kwargs: Any) -> "Class":
-        """Return a deep cloned instance, that shares the same parent."""
-        clone = copy.deepcopy(self, {id(self.parent): self.parent})
-        clone.renew_refs()
-        return replace(clone, **kwargs) if kwargs else clone
-
-    def renew_refs(self) -> None:
-        """Assign new reference numbers to this class and its inner classes."""
+    def clone_nested(self) -> None:
+        """Replace the nested models of a new copy with clones."""
         self.ref = unique_id()
-        for inner in self.inner:
-            inner.renew_refs()
+        self.substitutions = self.substitutions.copy()
+        self.extensions = [ext.clone() for ext in self.extensions]
+        self.attrs = [attr.clone() for attr in self.attrs]
+        self.inner = [inner.clone(parent=self) for inner in self.inner]
+        self.ns_map = self.ns_map.copy()
+        self.content = {key: places.copy() for key, places in self.content.items()}
 
     @property
     def name(self) -> str:

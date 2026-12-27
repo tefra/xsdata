@@ -25,7 +25,7 @@ class XmlContextTests(FactoryTestCase):
         actual = self.ctx.fetch(Artist, "foo")
         self.assertEqual(meta, actual)
         self.assertEqual(0, mock_find_subclass.call_count)
-        mock_build.assert_called_once_with(Artist, "foo")
+        mock_build.assert_called_once_with(Artist, "foo", None)
 
     @mock.patch.object(XmlContext, "find_subclass")
     @mock.patch.object(XmlContext, "build")

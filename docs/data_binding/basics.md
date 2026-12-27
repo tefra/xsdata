@@ -67,27 +67,6 @@ you want to use a parser/serializer.
 
 ```
 
-### Circular Imports
-
-Models that import each other can fence the imports with [typing.TYPE_CHECKING][]. Use
-the `globalns` argument to provide these types, to every parser and serializer that uses
-the context. It replaces the global namespace of the models, so it needs all the names
-in their string annotations.
-
-```python
->>> from tests.fixtures.typemapping.city import City
->>> from tests.fixtures.typemapping.house import House
->>> from tests.fixtures.typemapping.street import Street
->>>
->>> context = XmlContext(globalns={"City": City, "Street": Street, "House": House})
->>> parser = XmlParser(context=context)
->>> parser.from_string("<City><name>footown</name></City>", City)
-City(name='footown', streets=[])
-
-```
-
-See [globalns](#globalns) for the models, and to set it only for a serializer.
-
 ## NewType Annotations
 
 Fields annotated with `typing.NewType` use their underlying runtime type for XML and
@@ -246,6 +225,29 @@ xsdata.exceptions.ParserError: Root element `Foo` doesn't match `Person`
 **Type:** `bool`
 
 **Default:** `False`
+
+### `globalns`
+
+Same as the [globalns](#globalns_1) of the serializer, for parsing models that fence
+their imports with [typing.TYPE_CHECKING][].
+
+```python
+>>> from xsdata.formats.dataclass.parsers import XmlParser
+>>> from xsdata.formats.dataclass.parsers.config import ParserConfig
+>>> from tests.fixtures.typemapping.city import City
+>>> from tests.fixtures.typemapping.house import House
+>>> from tests.fixtures.typemapping.street import Street
+>>>
+>>> type_map = {"City": City, "Street": Street, "House": House}
+>>> parser = XmlParser(config=ParserConfig(globalns=type_map))
+>>> parser.from_string("<City><name>footown</name></City>", City)
+City(name='footown', streets=[])
+
+```
+
+**Type:** `dict[str, Callable] | None`
+
+**Default:** `None`
 
 ## Serializer Config
 

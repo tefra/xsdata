@@ -4,9 +4,9 @@ from tests.fixtures.typemapping.city import City
 from tests.fixtures.typemapping.house import House
 from tests.fixtures.typemapping.street import Street
 from tests.fixtures.typemapping.villa import Estate, Villa
-from xsdata.formats.dataclass.context import XmlContext
 from xsdata.formats.dataclass.models.generics import DerivedElement
 from xsdata.formats.dataclass.parsers import JsonParser, XmlParser
+from xsdata.formats.dataclass.parsers.config import ParserConfig
 from xsdata.formats.dataclass.serializers import (
     JsonSerializer,
     PycodeSerializer,
@@ -65,13 +65,31 @@ class TypeMappingTests(TestCase):
                 serializer = XmlSerializer(config=config)
                 self.assertEqual(expected, serializer.render(obj).strip())
 
-    def test_type_mapping_with_context(self) -> None:
-        villa = Villa(number=23, city=City(name="footown"))
+    def test_type_mapping_with_parsers(self) -> None:
+        city = City(name="footown")
+        villa = Villa(number=23, city=city)
         street = Street(name="foostreet", houses=[House(number=1), villa])
-        context = XmlContext(globalns={"City": City, "Street": Street, "House": House})
+        estate = Estate(home=city)
+        type_mapping = {"City": City, "Street": Street, "House": House}
+        serializer = XmlSerializer(config=SerializerConfig(globalns=type_mapping))
 
-        xml = XmlSerializer(context=context).render(street)
-        self.assertEqual(street, XmlParser(context=context).from_string(xml, Street))
+        for obj, fail_on_unexpected_root in (
+            (street, True),
+            (street, False),
+            (estate, False),
+        ):
+            with self.subTest(obj=obj, fail=fail_on_unexpected_root):
+                config = ParserConfig(
+                    globalns=type_mapping,
+                    fail_on_unexpected_root=fail_on_unexpected_root,
+                )
+                xml = serializer.render(obj)
+                parsed = XmlParser(config=config).from_string(xml, type(obj))
+                self.assertEqual(obj, parsed)
 
-        data = JsonSerializer(context=context).render(villa)
-        self.assertEqual(villa, JsonParser(context=context).from_string(data))
+        config = ParserConfig(globalns=type_mapping)
+        for obj, clazz in ((villa, Villa), (villa, None), (estate, Estate)):
+            with self.subTest(obj=obj, clazz=clazz):
+                data = JsonSerializer(config=serializer.config).render(obj)
+                parsed = JsonParser(config=config).from_string(data, clazz)
+                self.assertEqual(obj, parsed)

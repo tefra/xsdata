@@ -85,7 +85,9 @@ class UnionNode(XmlNode):
         if not self.context.class_type.is_model(candidate):
             return not self.attrs
 
-        meta = self.context.build(candidate, parent_ns=parent_ns)
+        meta = self.context.build(
+            candidate, parent_ns=parent_ns, globalns=self.config.globalns
+        )
         for qname, value in self.attrs.items():
             var = meta.find_attribute(qname)
             if not var or var.init:

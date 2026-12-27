@@ -107,7 +107,9 @@ class DictDecoder:
             raise ParserError("Document is empty, can not detect type")
 
         keys = data[0].keys() if isinstance(data, list) else data.keys()
-        clazz: type[T] | None = self.context.find_type_by_fields(set(keys))
+        clazz: type[T] | None = self.context.find_type_by_fields(
+            set(keys), self.config.globalns
+        )
 
         if clazz:
             return clazz
@@ -127,7 +129,7 @@ class DictDecoder:
         if data.keys() == self.context.class_type.derived_keys:
             return self.bind_derived_dataclass(data, clazz)
 
-        meta = self.context.build(clazz)
+        meta = self.context.build(clazz, globalns=self.config.globalns)
 
         params = {}
         for key, value in data.items():
@@ -262,7 +264,7 @@ class DictDecoder:
             if not self.context.class_type.is_model(clazz):
                 continue
 
-            if self.context.local_names_match(keys, clazz):
+            if self.context.local_names_match(keys, clazz, self.config.globalns):
                 # The first class wins a tie, more classes with
                 # the same fields can't beat it
                 meta = self.context.build(clazz)

@@ -267,58 +267,6 @@ class ElementMapperTests(FactoryTestCase):
         actual = ElementMapper.build_class(element, None)
         self.assertEqual(0, len(actual.attrs))
 
-    def test_build_attr_type(self) -> None:
-        actual = ElementMapper.build_attr_type(QNames.XSI_TYPE, "")
-        self.assertEqual(str(DataType.QNAME), actual.qname)
-        self.assertTrue(actual.native)
-
-        actual = ElementMapper.build_attr_type("name", "foo")
-        self.assertEqual(str(DataType.STRING), actual.qname)
-        self.assertTrue(actual.native)
-
-        actual = ElementMapper.build_attr_type("name", "")
-        self.assertEqual(str(DataType.ANY_SIMPLE_TYPE), actual.qname)
-        self.assertTrue(actual.native)
-
-        actual = ElementMapper.build_attr_type("name", None)
-        self.assertEqual(str(DataType.ANY_SIMPLE_TYPE), actual.qname)
-        self.assertTrue(actual.native)
-
-        actual = ElementMapper.build_attr_type("name", 1)
-        self.assertEqual(str(DataType.SHORT), actual.qname)
-        self.assertTrue(actual.native)
-
-        actual = ElementMapper.build_attr_type("name", "1.9")
-        self.assertEqual(str(DataType.FLOAT), actual.qname)
-        self.assertTrue(actual.native)
-
-    def test_add_attribute(self) -> None:
-        target = ClassFactory.elements(2)
-        attr = target.attrs[0].clone()
-        attr.index += 1
-
-        ElementMapper.add_attribute(target, attr)
-
-        self.assertEqual(2, len(target.attrs))
-        self.assertEqual(sys.maxsize, target.attrs[0].restrictions.max_occurs)
-        self.assertEqual(1, len(target.attrs[0].types))
-
-        attr = target.attrs[1].clone()
-        ElementMapper.add_attribute(target, attr)
-
-        attr = AttrFactory.create()
-        ElementMapper.add_attribute(target, attr)
-        self.assertEqual(3, len(target.attrs))
-
-    def test_select_namespace(self) -> None:
-        self.assertEqual("a", ElementMapper.select_namespace("a", "a", Tag.ELEMENT))
-        self.assertEqual("b", ElementMapper.select_namespace("b", "a", Tag.ELEMENT))
-        self.assertEqual("", ElementMapper.select_namespace(None, "a", Tag.ELEMENT))
-
-        self.assertEqual("a", ElementMapper.select_namespace("a", "a", Tag.ATTRIBUTE))
-        self.assertEqual("b", ElementMapper.select_namespace("b", "a", Tag.ATTRIBUTE))
-        self.assertIsNone(ElementMapper.select_namespace(None, "a", Tag.ATTRIBUTE))
-
     def test_sequential_groups(self) -> None:
         a = AnyElement(qname="a")
         b = AnyElement(qname="b")

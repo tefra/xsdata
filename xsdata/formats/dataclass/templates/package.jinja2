@@ -1,4 +1,9 @@
+{%- if lazy_imports and not lazy -%}
+from importlib import import_module
+from typing import TYPE_CHECKING
+{% else -%}
 {% include "imports.jinja2" %}
+{%- endif %}
 __all__ = [
 {%- for source, items in imports|groupby("source") -%}
 {%- for item in items %}
@@ -12,3 +17,27 @@ __all__ = [
 {%- endfor %}
 {%- endfor %}
 ]
+{%- if lazy_imports and not lazy %}
+
+if TYPE_CHECKING:
+{% filter indent(4, first=True) %}
+{%- include "imports.jinja2" %}
+{%- endfilter %}
+else:
+    _classes = {
+{%- for item in imports|sort(attribute="source,name") %}
+        "{{ (item.alias or item.name)|class_name }}": ("{{ item.source|import_module(module) }}", "{{ item.name|class_name }}"),
+{%- endfor %}
+    }
+
+    def __getattr__(name):
+        if name not in _classes:
+            raise AttributeError(
+                f"module {__name__!r} has no attribute {name!r}"
+            )
+
+        source, class_name = _classes[name]
+        value = getattr(import_module(source, __name__), class_name)
+        globals()[name] = value
+        return value
+{%- endif %}

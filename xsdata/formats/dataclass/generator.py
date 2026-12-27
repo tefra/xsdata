@@ -4,6 +4,7 @@ import subprocess
 import sys
 from collections.abc import Iterator
 from pathlib import Path
+from types import ModuleType
 
 from jinja2 import Environment, FileSystemLoader
 
@@ -94,6 +95,19 @@ class DataclassGenerator(AbstractGenerator):
         self.ruff_code(list(package_dirs))
         self.validate_imports()
 
+    def normalize_packages(self, classes: list[Class]) -> None:
+        """Normalize the classes module and package names.
+
+        Importing a module replaces the lazy import of a class with
+        the same name, so these modules get a suffix.
+        """
+        super().normalize_packages(classes)
+        if self.config.output.lazy_imports:
+            names = {self.filters.class_name(obj.name) for obj in classes}
+            for obj in classes:
+                if obj.module in names:
+                    obj.module = f"{obj.module}_{self.filters.module_safe_prefix}"
+
     def validate_imports(self) -> None:
         """Recursively import all generated packages.
 
@@ -101,15 +115,21 @@ class DataclassGenerator(AbstractGenerator):
             ImportError: On circular imports
         """
 
+        def load_lazy_imports(module: ModuleType) -> None:
+            if self.config.output.lazy_imports:
+                for name in (*vars(module), *getattr(module, "__all__", ())):
+                    getattr(module, name)
+
         def import_package(package_name: str) -> None:
             logger.debug(f"Importing: {package_name}")
             module = importlib.import_module(package_name)
+            load_lazy_imports(module)
             if hasattr(module, "__path__"):
                 for _, name, _ in pkgutil.walk_packages(
                     module.__path__, module.__name__ + "."
                 ):
                     logger.debug(f"Importing: {name}")
-                    importlib.import_module(name)
+                    load_lazy_imports(importlib.import_module(name))
 
         sys.path.insert(0, str(Path.cwd().absolute()))
         package = self.config.output.package
@@ -134,6 +154,8 @@ class DataclassGenerator(AbstractGenerator):
         return self.env.get_template(self.package_template).render(
             imports=imports,
             module=module,
+            lazy_imports=self.config.output.lazy_imports,
+            lazy=self.lazy_keyword(),
         )
 
     def render_module(
@@ -167,7 +189,13 @@ class DataclassGenerator(AbstractGenerator):
             module=module,
             imports=imports,
             namespace=module_namespace,
+            lazy=self.lazy_keyword(),
         )
+
+    def lazy_keyword(self) -> str:
+        """Return the prefix of the imports, python supports it since 3.15."""
+        supported = sys.version_info >= (3, 15)
+        return "lazy " if self.config.output.lazy_imports and supported else ""
 
     def render_classes(
         self,
@@ -243,6 +271,7 @@ class DataclassGenerator(AbstractGenerator):
             file_paths: A list of files/directories to format and check
         """
         ruff_config = Path(__file__).parent.joinpath("ruff.toml")
+        target = ["--config", "target-version='py315'"] if self.lazy_keyword() else []
         commands = [
             [
                 "ruff",
@@ -251,6 +280,7 @@ class DataclassGenerator(AbstractGenerator):
                 str(ruff_config),
                 "--config",
                 f"line-length={self.config.output.max_line_length}",
+                *target,
                 "--fix",
                 "--unsafe-fixes",
                 "--exit-zero",
@@ -263,6 +293,7 @@ class DataclassGenerator(AbstractGenerator):
                 str(ruff_config),
                 "--config",
                 f"line-length={self.config.output.max_line_length}",
+                *target,
                 *file_paths,
             ],
         ]

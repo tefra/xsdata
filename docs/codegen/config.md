@@ -270,6 +270,36 @@ See: https://xsdata.readthedocs.io/
 
 **CLI Option:** `--include-header / --no-include-header`
 
+### LazyImports
+
+By default, using one class of a generated package imports all of them. With this option
+every module is imported on first use, which makes big models start faster.
+
+The Python version that runs the generator decides how:
+
+- **3.15 and later:** all the imports of the generated classes are
+  [lazy imports](https://peps.python.org/pep-0810/). The generated code doesn't run on
+  Python 3.14 or older.
+- **Older versions:** only the `__init__.py` files import the classes lazily, the
+  modules still import each other. The generated code runs on any supported version.
+
+A module with the same name as a class gets the safe prefix of the module names as a
+suffix, for example `foo_mod.py`. This only happens with custom naming conventions.
+
+The parsers only find classes that are already imported. If your documents use
+`xsi:type`, wildcards or JSON with derived types, or if you parse without a target
+class, import all the classes first, once per generated package:
+
+```python
+from generated import *
+```
+
+Otherwise the parser fails, or returns an `AnyElement` for the elements of a wildcard.
+
+**Default Value:** `False`
+
+**CLI Option:** `--lazy-imports / --no-lazy-imports`
+
 ## Convention Settings
 
 Apply different naming convention per identifier.

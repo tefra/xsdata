@@ -221,6 +221,7 @@ class GeneratorOutput:
         unnest_classes: Move inner classes to upper level
         ignore_patterns: Ignore pattern restrictions
         include_header: Include a header with codegen information in the output
+        lazy_imports: Import the generated modules on first use
     """
 
     package: str = field(default="generated", metadata={"type": "Element"})
@@ -244,6 +245,7 @@ class GeneratorOutput:
     unnest_classes: bool = field(default=False, metadata={"type": "Element"})
     ignore_patterns: bool = field(default=False, metadata={"type": "Element"})
     include_header: bool = field(default=False, metadata={"type": "Element"})
+    lazy_imports: bool = field(default=False, metadata={"type": "Element"})
 
     def __post_init__(self):
         """Post initialization method."""

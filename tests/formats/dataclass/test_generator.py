@@ -1,4 +1,5 @@
 import random
+import sys
 import tempfile
 from contextlib import chdir
 from pathlib import Path
@@ -7,7 +8,7 @@ from unittest import mock
 from xsdata.codegen.exceptions import CodegenError
 from xsdata.codegen.resolver import DependenciesResolver
 from xsdata.formats.dataclass.generator import DataclassGenerator, bytecode_cache
-from xsdata.models.config import GeneratorConfig
+from xsdata.models.config import GeneratorConfig, NameCase
 from xsdata.utils.testing import ClassFactory, FactoryTestCase
 
 
@@ -110,6 +111,59 @@ class DataclassGeneratorTests(FactoryTestCase):
             "]"
         )
         self.assertEqual(expected, actual)
+
+    def test_normalize_packages_with_lazy_imports(self) -> None:
+        for lazy_imports, expected in (
+            (False, ["foo", "bar"]),
+            (True, ["foo_mod", "bar"]),
+        ):
+            with self.subTest(lazy_imports=lazy_imports):
+                config = GeneratorConfig()
+                config.conventions.class_name.case = NameCase.ORIGINAL
+                config.output.lazy_imports = lazy_imports
+                classes = [
+                    ClassFactory.create(qname="foo", package="a", module="foo"),
+                    ClassFactory.create(qname="Bar", package="a", module="bar"),
+                ]
+
+                DataclassGenerator(config).normalize_packages(classes)
+                self.assertEqual(expected, [obj.module for obj in classes])
+
+    def test_render_package_with_lazy_imports(self) -> None:
+        self.generator.config.output.lazy_imports = True
+        classes = [
+            ClassFactory.create(qname="a", package="foo", module="tests"),
+            ClassFactory.create(qname="a", package="foo", module="bar"),
+        ]
+
+        with mock.patch.object(sys, "version_info", (3, 15)):
+            actual = self.generator.render_package(classes, "foo")
+
+        names = '__all__ = [\n    "BarA",\n    "TestsA",\n]'
+        expected = (
+            "lazy from foo.bar import A as BarA\n"
+            "lazy from foo.tests import A as TestsA\n\n"
+            f"{names}"
+        )
+        self.assertEqual(expected, actual)
+
+        with mock.patch.object(sys, "version_info", (3, 14)):
+            actual = self.generator.render_package(classes, "foo")
+
+        self.assertNotIn("lazy from", actual)
+        self.assertIn(
+            "if TYPE_CHECKING:\n"
+            "    from foo.bar import A as BarA\n"
+            "    from foo.tests import A as TestsA\n",
+            actual,
+        )
+        self.assertIn(
+            "    _classes = {\n"
+            '        "BarA": ("foo.bar", "A"),\n'
+            '        "TestsA": ("foo.tests", "A"),\n'
+            "    }\n",
+            actual,
+        )
 
     def test_render_module(self) -> None:
         classes = [

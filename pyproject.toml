@@ -47,7 +47,7 @@ cli = [
     "click>=8.0.0",
     "jinja2>=3.0.0",
     "toposort>=1.9",
-    "ruff>=0.13.0"
+    "ruff>=0.15.6"
 ]
 docs = [
     "mkdocs<2",

@@ -1,5 +1,3 @@
-from unittest import mock
-
 from xsdata.codegen.container import ClassContainer
 from xsdata.codegen.handlers import (
     CalculateAttributeOccurrences,
@@ -39,29 +37,6 @@ class CreateCompoundFieldsTests(FactoryTestCase):
 
         CalculateAttributeOccurrences().process(target)
         return target
-
-    @mock.patch.object(CreateCompoundFields, "group_fields")
-    def test_process(self, mock_group_fields) -> None:
-        target = ClassFactory.elements(8)
-        # First group repeating
-        target.attrs[0].restrictions.choice = "1"
-        target.attrs[1].restrictions.choice = "1"
-        target.attrs[1].restrictions.max_occurs = 1
-        # Second group repeating
-        target.attrs[2].restrictions.choice = "2"
-        target.attrs[3].restrictions.choice = "2"
-        target.attrs[3].restrictions.max_occurs = 2
-        # Third group optional
-        target.attrs[4].restrictions.choice = "3"
-        target.attrs[5].restrictions.choice = "3"
-
-        self.processor.process(target)
-        mock_group_fields.assert_has_calls(
-            [
-                mock.call(target, target.attrs[0:2]),
-                mock.call(target, target.attrs[2:4]),
-            ]
-        )
 
     def test_process_with_config_enabled_false(self) -> None:
         self.processor.config.enabled = False

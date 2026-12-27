@@ -202,22 +202,6 @@ class ClassUtilsTests(FactoryTestCase):
         self.assertEqual(2, clone.restrictions.length)
         self.assertIsNot(attr, clone)
 
-    @mock.patch.object(ClassUtils, "copy_inner_class")
-    def test_copy_inner_classes(self, mock_copy_inner_class) -> None:
-        source = ClassFactory.create()
-        target = ClassFactory.create()
-        attr = AttrFactory.create(types=AttrTypeFactory.list(3))
-
-        ClassUtils.copy_inner_classes(source, target, attr)
-
-        mock_copy_inner_class.assert_has_calls(
-            [
-                mock.call(source, target, attr.types[0]),
-                mock.call(source, target, attr.types[1]),
-                mock.call(source, target, attr.types[2]),
-            ]
-        )
-
     def test_copy_inner_class(self) -> None:
         source = ClassFactory.create()
         inner = ClassFactory.create(

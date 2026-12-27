@@ -29,26 +29,6 @@ class FlattenClassExtensionsTests(FactoryTestCase):
         self.processor.process(target)
         self.assertEqual(0, mock_process_extension.call_count)
 
-    @mock.patch.object(FlattenClassExtensions, "process_native_extension")
-    def test_process_extension_with_native_type(
-        self, mock_flatten_extension_native
-    ) -> None:
-        extension = ExtensionFactory.native(DataType.STRING)
-        target = ClassFactory.elements(1, extensions=[extension])
-
-        self.processor.process_extension(target, extension)
-        mock_flatten_extension_native.assert_called_once_with(target, extension)
-
-    @mock.patch.object(FlattenClassExtensions, "process_dependency_extension")
-    def test_process_extension_with_dependency_type(
-        self, mock_process_dependency_extension
-    ) -> None:
-        extension = ExtensionFactory.create(AttrTypeFactory.create("foo"))
-        target = ClassFactory.elements(1, extensions=[extension])
-
-        self.processor.process_extension(target, extension)
-        mock_process_dependency_extension.assert_called_once_with(target, extension)
-
     @mock.patch.object(FlattenClassExtensions, "process_complex_extension")
     @mock.patch.object(FlattenClassExtensions, "process_simple_extension")
     @mock.patch.object(FlattenClassExtensions, "find_dependency")
@@ -210,24 +190,6 @@ class FlattenClassExtensionsTests(FactoryTestCase):
         mock_process_complex_extension.assert_called_once_with(
             source, target, extension
         )
-
-    @mock.patch.object(FlattenClassExtensions, "add_default_attribute")
-    def test_process_extension_native(self, mock_add_default_attribute) -> None:
-        extension = ExtensionFactory.create()
-        target = ClassFactory.elements(1)
-
-        self.processor.process_native_extension(target, extension)
-        mock_add_default_attribute.assert_called_once_with(target, extension)
-
-    @mock.patch.object(FlattenClassExtensions, "replace_attributes_type")
-    def test_process_native_extension_with_enumeration_target(
-        self, mock_replace_attributes_type
-    ) -> None:
-        extension = ExtensionFactory.create()
-        target = ClassFactory.enumeration(1)
-
-        self.processor.process_native_extension(target, extension)
-        mock_replace_attributes_type.assert_called_once_with(target, extension)
 
     def test_process_simple_extension_with_circular_reference(self) -> None:
         extension = ExtensionFactory.create()

@@ -12,6 +12,9 @@ class Foo(CodegenModel):
     class Bar(CodegenModel):
         foo: str
 
+    def clone_nested(self) -> None:
+        self.bar = [bar.clone() for bar in self.bar]
+
 
 class CodegenModelTests(unittest.TestCase):
     def test_clone(self) -> None:

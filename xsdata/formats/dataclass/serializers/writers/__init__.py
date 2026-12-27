@@ -4,6 +4,10 @@ from xsdata.formats.dataclass.serializers.writers.native import (
 )
 
 try:
+    # Python never postpones imports inside a try block, but it can postpone
+    # the ones of our own lxml modules
+    import lxml  # noqa: F401
+
     from xsdata.formats.dataclass.serializers.writers.lxml import LxmlEventWriter
 
     DEFAULT_XML_WRITER: type[XmlWriter] = LxmlEventWriter

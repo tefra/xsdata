@@ -142,8 +142,8 @@ jobs:
         with:
           python-version: '3.11'
           activate-environment: true
-          enable-cache: true
-          cache-dependency-glob: samples/requirements.txt
+          # Restoring the cache takes longer than the downloads it saves
+          enable-cache: false
       - name: Install dependencies
         run: uv pip install ./xsdata[lxml,cli] -r <(grep -v '^xsdata' samples/requirements.txt)
       - name: Build, test and mypy
@@ -191,7 +191,8 @@ jobs:
         with:
           python-version: '3.13'
           activate-environment: true
-          enable-cache: true
+          # Restoring the cache takes longer than the downloads it saves
+          enable-cache: false
       - name: Install dependencies
         run: uv pip install .[lxml,cli,test]
       - name: Benchmark
@@ -212,7 +213,8 @@ jobs:
         with:
           python-version: '3.11'
           activate-environment: true
-          enable-cache: true
+          # Restoring the cache takes longer than the downloads it saves
+          enable-cache: false
       - name: Install dependencies
         run: uv pip install -e .[test]
       - name: Verify

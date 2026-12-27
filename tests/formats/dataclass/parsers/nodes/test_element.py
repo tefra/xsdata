@@ -692,7 +692,7 @@ class ElementNodeTests(FactoryTestCase):
         self.assertIs(mock_ctx_fetch.return_value, actual.meta)
 
         mock_xsi_type.assert_called_once_with(attrs, ns_map)
-        mock_ctx_fetch.assert_called_once_with(var.clazz, namespace, xsi_type)
+        mock_ctx_fetch.assert_called_once_with(var.clazz, namespace, xsi_type, None)
 
     @mock.patch.object(ParserUtils, "xsi_type", return_value="foo")
     @mock.patch.object(XmlContext, "fetch")
@@ -720,7 +720,7 @@ class ElementNodeTests(FactoryTestCase):
         self.assertIs(mock_ctx_fetch.return_value, actual.meta)
 
         mock_xsi_type.assert_called_once_with(attrs, ns_map)
-        mock_ctx_fetch.assert_called_once_with(var.clazz, namespace, xsi_type)
+        mock_ctx_fetch.assert_called_once_with(var.clazz, namespace, xsi_type, None)
 
     @mock.patch.object(XmlContext, "fetch")
     def test_build_node_with_dataclass_var_validates_nillable(

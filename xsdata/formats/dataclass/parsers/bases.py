@@ -91,7 +91,9 @@ class NodeParser(PushParser):
                 child = item.child(qname, attrs, ns_map, len(objects))
         except IndexError:
             if clazz and self.config.fail_on_unexpected_root:
-                expected = self.context.build(clazz).qname
+                expected = self.context.build(
+                    clazz, globalns=self.config.globalns
+                ).qname
                 if expected != qname:
                     raise ParserError(
                         f"Root element `{qname}` doesn't match `{expected}`"
@@ -110,7 +112,9 @@ class NodeParser(PushParser):
             if clazz is None:
                 raise ParserError(f"No class found matching root: {qname}")
 
-            meta = self.context.fetch(clazz, xsi_type=xsi_type)
+            meta = self.context.fetch(
+                clazz, xsi_type=xsi_type, globalns=self.config.globalns
+            )
             if xsi_type is None or meta.qname == qname:
                 derived_factory = None
             else:

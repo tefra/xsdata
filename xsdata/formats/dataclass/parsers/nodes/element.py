@@ -761,7 +761,9 @@ class ElementNode(XmlNode):
             The next child element node instance, or None if the
             clazz doesn't match the starting element.
         """
-        meta = self.context.fetch(clazz, self.meta.namespace, xsi_type)
+        meta = self.context.fetch(
+            clazz, self.meta.namespace, xsi_type, self.config.globalns
+        )
         nillable = nillable or meta.nillable
 
         if xsi_nil and not nillable:

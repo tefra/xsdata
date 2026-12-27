@@ -24,6 +24,8 @@ class ParserConfig:
         fail_on_converter_warnings: Turn converter warnings to exceptions
         fail_on_unexpected_root: Fail if the root element name doesn't match
             the target class, xml only
+        globalns: Dictionary containing global variables to extend or
+            overwrite for typing
     """
 
     base_url: str | None = None
@@ -35,3 +37,4 @@ class ParserConfig:
     fail_on_unknown_attributes: bool = False
     fail_on_converter_warnings: bool = False
     fail_on_unexpected_root: bool = False
+    globalns: dict[str, Callable] | None = None

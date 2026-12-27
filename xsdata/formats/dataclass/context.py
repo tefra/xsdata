@@ -23,7 +23,6 @@ class XmlContext:
         attribute_name_generator: Default attribute name generator
         class_type: Default class type `dataclasses`
         models_package: Restrict auto locate to a specific package
-        globalns: Override the global python namespace of all models
 
     Attributes:
         cache: Internal cache for binding metadata instances
@@ -36,7 +35,6 @@ class XmlContext:
         "cache",
         "class_type",
         "element_name_generator",
-        "globalns",
         "models_package",
         "sys_modules",
         "xsi_cache",
@@ -48,7 +46,6 @@ class XmlContext:
         attribute_name_generator: Callable = return_input,
         class_type: str = "dataclasses",
         models_package: str | None = None,
-        globalns: dict[str, Callable] | None = None,
     ):
         """Initialize the context."""
         self.element_name_generator = element_name_generator
@@ -58,7 +55,6 @@ class XmlContext:
         self.cache: dict[type, XmlMeta] = {}
         self.xsi_cache: dict[str, list[type]] = defaultdict(list)
         self.models_package = models_package
-        self.globalns = globalns
         self.sys_modules = 0
 
     def reset(self) -> None:
@@ -76,7 +72,7 @@ class XmlContext:
             class_type=self.class_type,
             element_name_generator=self.element_name_generator,
             attribute_name_generator=self.attribute_name_generator,
-            globalns=globalns or self.globalns,
+            globalns=globalns,
         )
 
     def fetch(
@@ -84,6 +80,7 @@ class XmlContext:
         clazz: type,
         parent_ns: str | None = None,
         xsi_type: str | None = None,
+        globalns: dict[str, Callable] | None = None,
     ) -> XmlMeta:
         """Build the model metadata for the given class.
 
@@ -93,16 +90,17 @@ class XmlContext:
             xsi_type: if present it means that the given clazz is
                 derived and the lookup procedure needs to check and match a
                 dataclass model to the qualified name instead.
+            globalns: Override the global python namespace
 
         Returns:
             A xml meta instance
         """
-        meta = self.build(clazz, parent_ns)
+        meta = self.build(clazz, parent_ns, globalns)
         subclass = None
         if xsi_type and meta.target_qname != xsi_type:
             subclass = self.find_subclass(clazz, xsi_type)
 
-        return self.build(subclass, parent_ns) if subclass else meta
+        return self.build(subclass, parent_ns, globalns) if subclass else meta
 
     def build_xsi_cache(self) -> None:
         """Index all imported data classes by their xsi:type qualified name."""
@@ -183,11 +181,16 @@ class XmlContext:
         types: list[type] = self.find_types(qname)
         return types[-1] if types else None
 
-    def find_type_by_fields(self, field_names: set[str]) -> type[T] | None:
+    def find_type_by_fields(
+        self,
+        field_names: set[str],
+        globalns: dict[str, Callable] | None = None,
+    ) -> type[T] | None:
         """Find a data class that matches best the given list of field names.
 
         Args:
             field_names: A set of field names
+            globalns: Override the global python namespace
 
         Returns:
             The best matching class or None if no matches. The class must
@@ -203,7 +206,7 @@ class XmlContext:
             (clazz, get_field_diff(clazz))
             for types in self.xsi_cache.values()
             for clazz in types
-            if self.local_names_match(field_names, clazz)
+            if self.local_names_match(field_names, clazz, globalns)
         ]
 
         choices.sort(key=lambda x: (x[1], x[0].__name__))
@@ -248,7 +251,7 @@ class XmlContext:
         Args:
             clazz: A class type
             parent_ns: The inherited parent namespace
-            globalns: Override the global python namespace of the context
+            globalns: Override the global python namespace
 
         Returns:
             The class binding metadata instance.
@@ -275,7 +278,12 @@ class XmlContext:
                     if self.class_type.is_model(tp):
                         self.build_recursive(tp, meta.namespace)
 
-    def local_names_match(self, names: set[str], clazz: type) -> bool:
+    def local_names_match(
+        self,
+        names: set[str],
+        clazz: type,
+        globalns: dict[str, Callable] | None = None,
+    ) -> bool:
         """Check if the given field names match the given class type.
 
         Silently ignore, typing errors. These classes are from third
@@ -284,12 +292,14 @@ class XmlContext:
         Args:
             names: A set of field names
             clazz: The class type to inspect
+            globalns: Override the global python namespace
 
         Returns:
             Whether the class contains all the field names.
         """
         try:
-            return names <= self.build(clazz).get_field_names()
+            meta = self.build(clazz, globalns=globalns)
+            return names <= meta.get_field_names()
         except (XmlContextError, NameError, TypeError):
             # The dataclass includes unsupported typing annotations
             # Let's remove it from xsi_cache

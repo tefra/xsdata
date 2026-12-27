@@ -1,5 +1,5 @@
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Optional
+from typing import TYPE_CHECKING, Optional, Union
 
 from tests.fixtures.typemapping.house import House
 
@@ -14,6 +14,7 @@ class Villa(House):
 
 @dataclass
 class Estate:
+    home: Union["House", "City", None] = None
     wildcard: list[object] = field(default_factory=list, metadata={"type": "Wildcard"})
     compound: list[object] = field(
         default_factory=list,

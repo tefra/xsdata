@@ -3,6 +3,8 @@ from unittest import TestCase
 from tests.fixtures.typemapping.city import City
 from tests.fixtures.typemapping.house import House
 from tests.fixtures.typemapping.street import Street
+from tests.fixtures.typemapping.villa import Estate, Villa
+from xsdata.formats.dataclass.models.generics import DerivedElement
 from xsdata.formats.dataclass.serializers import (
     JsonSerializer,
     PycodeSerializer,
@@ -30,3 +32,33 @@ class TypeMappingTests(TestCase):
             json_serializer.render(model)
             xml_serializer.render(model)
             pycode_serializer.render(model)
+
+    def test_type_mapping_with_derived_types(self) -> None:
+        villa = Villa(number=23, city=City(name="footown"))
+        content = "<number>23</number><city><name>footown</name></city>"
+        xsi = 'xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:type="Villa"'
+        cases = (
+            (
+                Street(name="foostreet", houses=[villa]),
+                f"<Street><name>foostreet</name>"
+                f"<houses {xsi}>{content}</houses></Street>",
+            ),
+            (
+                Estate(wildcard=[DerivedElement(qname="home", value=villa)]),
+                f"<Estate><home {xsi}>{content}</home></Estate>",
+            ),
+            (
+                Estate(compound=[villa]),
+                f"<Estate><Villa>{content}</Villa></Estate>",
+            ),
+        )
+        config = SerializerConfig(
+            xml_declaration=False,
+            globalns={"City": City, "Street": Street, "House": House},
+        )
+
+        for obj, expected in cases:
+            with self.subTest(expected=expected):
+                # A new context, the metadata of the previous one is cached
+                serializer = XmlSerializer(config=config)
+                self.assertEqual(expected, serializer.render(obj).strip())

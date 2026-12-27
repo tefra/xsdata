@@ -13,7 +13,7 @@ from xsdata.utils.testing import (
 )
 
 
-class DisambiguateChoicesTest(FactoryTestCase):
+class DisambiguateChoicesTests(FactoryTestCase):
     maxDiff = None
 
     def setUp(self) -> None:

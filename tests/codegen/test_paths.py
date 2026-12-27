@@ -47,12 +47,13 @@ class PathsTests(TestCase):
         c = (sequence, choice, branch, ("e", 2, 1, 1))
         b2 = (sequence, choice, branch, ("e", 3, 0, 1))
         content = [a, b1, c, b2]
+        tree = paths.build_tree(content)
 
-        self.assertEqual((2, 2), paths.occurrences(content, [a]))
-        self.assertEqual((0, 3), paths.occurrences(content, [c]))
-        self.assertEqual((0, 3), paths.occurrences(content, [b1, b2]))
-        self.assertEqual((1, 6), paths.occurrences(content, [b1, c, b2]))
-        self.assertEqual((3, 8), paths.occurrences(content, content))
+        self.assertEqual((2, 2), paths.occurrences(tree, [a]))
+        self.assertEqual((0, 3), paths.occurrences(tree, [c]))
+        self.assertEqual((0, 3), paths.occurrences(tree, [b1, b2]))
+        self.assertEqual((1, 6), paths.occurrences(tree, [b1, c, b2]))
+        self.assertEqual((3, 8), paths.occurrences(tree, content))
 
     def test_occurrences_ignores_prohibited_options(self) -> None:
         choice = ("c", 1, 1, 1)
@@ -61,8 +62,11 @@ class PathsTests(TestCase):
             (choice, ("e", 1, 1, 1)),
             (choice, ("e", 2, 1, 1)),
         )
+        d = (choice, ("s", 2, 1, 1), ("e", 3, 0, 0))
+        tree = paths.build_tree([a, b, c])
 
-        self.assertEqual((1, 1), paths.occurrences([b], [b]))
-        self.assertEqual((1, 1), paths.occurrences([a, b], [b]))
-        self.assertEqual((1, 1), paths.occurrences([a, b, c], [b, c]))
-        self.assertEqual((0, 0), paths.occurrences([a], [a, a]))
+        self.assertEqual((1, 1), paths.occurrences(paths.build_tree([b]), [b]))
+        self.assertEqual((1, 1), paths.occurrences(paths.build_tree([a, b]), [b]))
+        self.assertEqual((1, 1), paths.occurrences(tree, [b, c]))
+        self.assertEqual((0, 0), paths.occurrences(paths.build_tree([a]), [a, a]))
+        self.assertEqual((1, 1), paths.occurrences(paths.build_tree([b, d]), [b]))

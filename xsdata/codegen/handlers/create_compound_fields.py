@@ -9,7 +9,8 @@ from xsdata.codegen.models import (
     get_restriction_sequence,
 )
 from xsdata.codegen.paths import (
-    Place,
+    Tree,
+    build_tree,
     occurrences,
     repetitions,
     steps_below,
@@ -158,7 +159,7 @@ class CreateCompoundFields(RelativeHandlerInterface):
             ]
             places = [p for x in clone.choices for p in target.content.get(x.key, ())]
             if places:
-                min_occurs, _ = occurrences(self.all_places(target), places)
+                min_occurs, _ = occurrences(self.build_tree(target), places)
                 clone.restrictions.min_occurs = min_occurs
                 clone.accepts_none = (
                     target.accepts_nil
@@ -358,7 +359,7 @@ class CreateCompoundFields(RelativeHandlerInterface):
         """
         places = [place for attr in attrs for place in attr.restrictions.places]
         if places:
-            return occurrences(cls.all_places(target), places)
+            return occurrences(cls.build_tree(target), places)
 
         # The mapper didn't provide any places
         return (
@@ -367,9 +368,9 @@ class CreateCompoundFields(RelativeHandlerInterface):
         )
 
     @classmethod
-    def all_places(cls, target: Class) -> list[Place]:
-        """Return the places of all the elements in the class content."""
-        return [place for places in target.content.values() for place in places]
+    def build_tree(cls, target: Class) -> Tree:
+        """Return the tree with all the elements in the class content."""
+        return build_tree([x for places in target.content.values() for x in places])
 
     def choose_name(
         self,

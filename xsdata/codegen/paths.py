@@ -15,6 +15,7 @@ ELEMENT = "e"
 
 Step = tuple[str, int, int, int]
 Place = tuple[Step, ...]
+Tree = dict[Step, "Tree"]
 
 
 def repetitions(steps: Place) -> int:
@@ -43,56 +44,65 @@ def is_exclusive(first: Place, second: Place) -> bool:
     return first[:-1] != second[:-1] and bool(shared) and shared[-1][0] == CHOICE
 
 
-def occurrences(content: list[Place], selected: list[Place]) -> tuple[int, int]:
+def build_tree(places: list[Place]) -> Tree:
+    """Merge the places of a class into a tree, without the prohibited ones."""
+    tree: Tree = {}
+    for place in places:
+        if repetitions(place) == 0:
+            continue
+
+        node = tree
+        for step in place:
+            node = node.setdefault(step, {})
+
+    return tree
+
+
+def occurrences(tree: Tree, selected: list[Place]) -> tuple[int, int]:
     """Count how many of the selected elements the content can have.
 
     Args:
-        content: All the places of a class
+        tree: The tree with all the places of a class
         selected: The places to count
 
     Returns:
         The min and max occurrences.
     """
     if len(selected) > 1:
-        return _count(content, selected, 0, SEQUENCE)
+        return _count(tree, selected, 0, SEQUENCE)
 
     (place,) = selected
     low = math.prod([step[2] for step in place])
-    if low and _has_alternative(content, place):
+    if low and _has_alternative(tree, place):
         low = 0
 
     return low, repetitions(place)
 
 
-def _has_alternative(content: list[Place], place: Place) -> bool:
+def _has_alternative(tree: Tree, place: Place) -> bool:
     """Return whether a choice of the place has more options."""
-    return any(
-        other[: depth + 1] == place[: depth + 1]
-        and other[depth + 1] != place[depth + 1]
-        and repetitions(other) > 0
-        for depth, step in enumerate(place)
-        if step[0] == CHOICE
-        for other in content
-    )
+    for step in place:
+        tree = tree[step]
+        if step[0] == CHOICE and len(tree) > 1:
+            return True
+
+    return False
 
 
 def _count(
-    places: list[Place], selected: list[Place], depth: int, container: str
+    tree: Tree, selected: list[Place], depth: int, container: str
 ) -> tuple[int, int]:
-    children: dict[Step, list[Place]] = {}
-    for place in places:
-        children.setdefault(place[depth], []).append(place)
+    matches: dict[Step, list[Place]] = {}
+    for place in selected:
+        matches.setdefault(place[depth], []).append(place)
 
     ranges = []
-    for step, inner in children.items():
+    for step, inner in tree.items():
         name, _index, mi, ma = step
-        if ma == 0:
-            continue
-        matches = [place for place in selected if place[depth] == step]
-        if not matches or name == ELEMENT:
-            low = high = int(bool(matches))
+        if step not in matches or name == ELEMENT:
+            low = high = int(step in matches)
         else:
-            low, high = _count(inner, matches, depth + 1, name)
+            low, high = _count(inner, matches[step], depth + 1, name)
         ranges.append((low * mi, high * ma))
 
     if not ranges:

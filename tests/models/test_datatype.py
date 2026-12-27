@@ -1,6 +1,7 @@
 from datetime import UTC, date, datetime, time, timedelta, timezone
 from itertools import pairwise
-from unittest import TestCase
+from unittest import TestCase, mock
+from zoneinfo import ZoneInfo
 
 from xsdata.models.datatype import XmlDate, XmlDateTime, XmlDuration, XmlPeriod, XmlTime
 
@@ -432,17 +433,50 @@ class XmlTimeTests(TestCase):
             XmlTime.now().replace(fractional_second=0, second=0, minute=1),
         )
 
-        now = datetime.now(tz=UTC).replace(microsecond=0, second=0, minute=1)
-        self.assertEqual(
-            XmlTime.from_time(now.time()),
-            XmlTime.utcnow().replace(fractional_second=0, second=0, minute=1),
+    def test_now_with_timezone(self) -> None:
+        cases = (
+            (None, "12:01:02.123456", None),
+            (UTC, "12:01:02.123456Z", 0),
+            (timezone(timedelta(hours=8)), "12:01:02.123456+08:00", 480),
+            (timezone(timedelta(minutes=-330)), "12:01:02.123456-05:30", -330),
         )
+        for tz, expected, offset in cases:
+            with self.subTest(tz=tz):
+                now = datetime(2026, 1, 15, 12, 1, 2, 123456, tzinfo=tz)
+                with mock.patch("xsdata.models.datatype.datetime.datetime") as dt:
+                    dt.now.side_effect = lambda tz=None, current=now: current.replace(
+                        tzinfo=tz
+                    )
+                    actual = XmlTime.now(tz)
 
-        now = datetime.now(UTC).replace(microsecond=0, second=0, minute=1)
-        self.assertEqual(
-            XmlTime.from_time(now.time()),
-            XmlTime.utcnow().replace(fractional_second=0, second=0, minute=1),
-        )
+                self.assertEqual(expected, str(actual))
+                self.assertEqual(offset, actual.offset)
+                self.assertEqual(now.timetz(), actual.to_time())
+                self.assertEqual(XmlTime.from_string(expected), actual)
+
+    def test_now_with_daylight_saving_timezone(self) -> None:
+        tz = ZoneInfo("Europe/Athens")
+        for month, offset in ((1, 120), (7, 180)):
+            with self.subTest(month=month):
+                now = datetime(2026, month, 15, 12, 1, 2, tzinfo=tz)
+                with mock.patch("xsdata.models.datatype.datetime.datetime") as dt:
+                    dt.now.side_effect = lambda tz=None, current=now: current.replace(
+                        tzinfo=tz
+                    )
+                    actual = XmlTime.now(tz)
+
+                self.assertEqual(offset, actual.offset)
+                self.assertEqual(now.utcoffset(), actual.to_time().utcoffset())
+
+    def test_utcnow(self) -> None:
+        now = datetime(2026, 1, 15, 12, 1, 2, tzinfo=UTC)
+        with mock.patch("xsdata.models.datatype.datetime.datetime") as dt:
+            dt.now.side_effect = lambda tz=None: now.replace(tzinfo=tz)
+            actual = XmlTime.utcnow()
+
+        self.assertEqual("12:01:02Z", str(actual))
+        self.assertEqual(0, actual.offset)
+        self.assertEqual(now.timetz(), actual.to_time())
 
     def test_comparisons(self) -> None:
         a = XmlTime.from_string("12:00:00Z")

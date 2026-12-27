@@ -156,7 +156,11 @@ class UnionNode(XmlNode):
         obj = None
         max_score = -1.0
         parent_namespace = target_uri(qname)
-        config = replace(self.config, fail_on_converter_warnings=True)
+        config = replace(
+            self.config,
+            fail_on_converter_warnings=True,
+            fail_on_unexpected_root=False,
+        )
 
         for candidate in self.candidates:
             result: Any = None

@@ -6,30 +6,16 @@ from lxml import etree
 
 from tests import fixtures_dir
 from tests.fixtures.books import BookForm, Books
-from tests.fixtures.books.fixtures import books, events, events_default_ns
+from tests.fixtures.books.fixtures import books
 from tests.fixtures.models import Paragraph
-from tests.formats.dataclass.parsers.record import RecordParser
-from xsdata.exceptions import ParserError, XmlHandlerError
+from tests.formats.dataclass.parsers.handlers.cases import EventHandlerCases
 from xsdata.formats.dataclass.parsers import XmlParser
 from xsdata.formats.dataclass.parsers.config import ParserConfig
 from xsdata.formats.dataclass.parsers.handlers import LxmlEventHandler
 
 
-class LxmlEventHandlerTests(TestCase):
-    def setUp(self) -> None:
-        self.parser = RecordParser(handler=LxmlEventHandler)
-
-    def test_parse(self) -> None:
-        path = fixtures_dir.joinpath("books/books.xml")
-        self.assertEqual(books, self.parser.from_path(path, Books))
-        self.assertEqual({"brk": "urn:books"}, self.parser.ns_map)
-        self.assertEqual(events, self.parser.events)
-
-    def test_parse_with_default_ns(self) -> None:
-        path = fixtures_dir.joinpath("books/books_default_ns.xml")
-        self.assertEqual(books, self.parser.from_path(path, Books))
-        self.assertEqual({None: "urn:books"}, self.parser.ns_map)
-        self.assertEqual(events_default_ns, self.parser.events)
+class LxmlEventHandlerTests(EventHandlerCases, TestCase):
+    handler = LxmlEventHandler
 
     def test_parse_with_element_or_tree(self) -> None:
         path = fixtures_dir.joinpath("books/books.xml")
@@ -78,31 +64,6 @@ class LxmlEventHandlerTests(TestCase):
             self.parser.config.resolve_entities = True
             result = self.parser.from_string(xml, Books)
             self.assertEqual("leaked", result.book[0].title)
-
-    def test_parse_context_with_unhandled_event(self) -> None:
-        handler = LxmlEventHandler(clazz=Books, parser=self.parser)
-
-        with self.assertRaises(XmlHandlerError) as cm:
-            handler.process_context([("reverse", "")], {})
-
-        self.assertEqual("Unhandled event: `reverse`.", str(cm.exception))
-
-    def test_parse_context_without_events(self) -> None:
-        handler = LxmlEventHandler(parser=self.parser, clazz=Books)
-
-        self.assertIsNone(handler.process_context([], {}))
-
-    def test_parse_with_xml_syntax_error(self) -> None:
-        with self.assertRaises(ParserError):
-            self.parser.from_string("<", Books)
-
-    def test_parse_with_tail_split_between_chunks(self) -> None:
-        # The parser reads up to 32 KB at a time, the chunk ends at "the wh"
-        text = "a" * (32768 - len("<p><split/>the wh"))
-        xml = f"<p>{text}<split/>the whole tail</p>"
-        obj = XmlParser(handler=LxmlEventHandler).from_string(xml, Paragraph)
-
-        self.assertEqual("the whole tail", obj.content[1].tail)
 
     def test_parse_with_comments_and_processing_instructions(self) -> None:
         xml = "<p>a<!-- b -->c<?d e?>f<br/>g<?h?>i<!-- j -->k</p>"

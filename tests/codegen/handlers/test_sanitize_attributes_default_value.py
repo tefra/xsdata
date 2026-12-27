@@ -304,20 +304,6 @@ class SanitizeAttributesDefaultValueTests(FactoryTestCase):
         self.assertFalse(self.processor.is_valid_enum_type(enumeration, attr))
         self.assertEqual("3", attr.default)
 
-    def test_find_inner_type(self) -> None:
-        target = ClassFactory.create()
-        other = ClassFactory.create(qname="foo")
-        foo = ClassFactory.create(qname="foo")
-        attr_type = AttrTypeFactory.create("foo", reference=foo.ref)
-        self.processor.container.extend([other, foo])
-
-        self.assertIs(foo, self.processor.find_inner_type(target, attr_type))
-
-        attr_type = AttrTypeFactory.create("bar", forward=True)
-        bar = ClassFactory.create(qname="bar")
-        target.inner.append(bar)
-        self.assertIs(bar, self.processor.find_inner_type(target, attr_type))
-
     def test_reset_attribute_types(self) -> None:
         attr = AttrFactory.create(
             types=[

@@ -1,7 +1,7 @@
 import abc
 from collections.abc import Callable, Iterator
 
-from xsdata.codegen.models import Attr, Class
+from xsdata.codegen.models import Attr, AttrType, Class
 from xsdata.models.config import GeneratorConfig
 from xsdata.utils.constants import return_true
 
@@ -144,6 +144,24 @@ class RelativeHandlerInterface(HandlerInterface, abc.ABC):
     def __init__(self, container: ContainerInterface):
         """Initialize the class."""
         self.container = container
+
+    def find_source(self, target: Class, tp: AttrType) -> Class:
+        """Return the class instance the attr type refers to.
+
+        Args:
+            target: The class the attr type belongs to
+            tp: The attr type instance
+
+        Returns:
+            The class instance.
+        """
+        if tp.circular:
+            return target
+
+        if tp.forward:
+            return self.container.find_inner(target, tp.qname)
+
+        return self.container.first(tp.qname, lambda x: x.ref == tp.reference)
 
     def base_attrs(self, target: Class) -> list[Attr]:
         """Return a list of all parent attrs recursively.

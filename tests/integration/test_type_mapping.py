@@ -4,7 +4,9 @@ from tests.fixtures.typemapping.city import City
 from tests.fixtures.typemapping.house import House
 from tests.fixtures.typemapping.street import Street
 from tests.fixtures.typemapping.villa import Estate, Villa
+from xsdata.formats.dataclass.context import XmlContext
 from xsdata.formats.dataclass.models.generics import DerivedElement
+from xsdata.formats.dataclass.parsers import JsonParser, XmlParser
 from xsdata.formats.dataclass.serializers import (
     JsonSerializer,
     PycodeSerializer,
@@ -62,3 +64,14 @@ class TypeMappingTests(TestCase):
                 # A new context, the metadata of the previous one is cached
                 serializer = XmlSerializer(config=config)
                 self.assertEqual(expected, serializer.render(obj).strip())
+
+    def test_type_mapping_with_context(self) -> None:
+        villa = Villa(number=23, city=City(name="footown"))
+        street = Street(name="foostreet", houses=[House(number=1), villa])
+        context = XmlContext(globalns={"City": City, "Street": Street, "House": House})
+
+        xml = XmlSerializer(context=context).render(street)
+        self.assertEqual(street, XmlParser(context=context).from_string(xml, Street))
+
+        data = JsonSerializer(context=context).render(villa)
+        self.assertEqual(villa, JsonParser(context=context).from_string(data))

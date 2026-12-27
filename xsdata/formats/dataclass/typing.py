@@ -145,21 +145,13 @@ def filter_ellipsis(args: tuple[Any, ...]) -> tuple[Any]:
 
 
 def evaluate_text(annotation: Any, tokens: bool = False) -> Result:
-    """Run exactly the same validations with attribute."""
-    return evaluate_attribute(annotation, tokens)
-
-
-def evaluate_attribute(annotation: Any, tokens: bool = False) -> Result:
-    """Validate annotations for an XML attribute."""
+    """Validate annotations for an XML text or attribute."""
     types = (annotation,)
     origin = get_origin(annotation)
     args = get_args(annotation)
     tokens_factory = None
 
-    if origin in UNION_TYPES:
-        optional = NONE_TYPE in args
-    else:
-        optional = False
+    optional = origin in UNION_TYPES and NONE_TYPE in args
 
     if tokens:
         origin, args, types = analyze_optional_origin(origin, args, types)
@@ -218,11 +210,7 @@ def evaluate_element(annotation: Any, tokens: bool = False) -> Result:
     args = get_args(annotation)
     tokens_factory = factory = None
 
-    # Compute optional status from original annotation before any processing
-    if origin in UNION_TYPES:
-        optional = NONE_TYPE in args
-    else:
-        optional = False
+    optional = origin in UNION_TYPES and NONE_TYPE in args
 
     origin, args, types = analyze_optional_origin(origin, args, types)
 
@@ -235,9 +223,7 @@ def evaluate_element(annotation: Any, tokens: bool = False) -> Result:
         )
 
     if origin in ITERABLE_TYPES:
-        args = tuple(arg for arg in args if arg is not Ellipsis)
-        if len(args) != 1:
-            raise TypeError
+        args = analyze_token_args(origin, args)
 
         if tokens_factory:
             factory = tokens_factory
@@ -281,20 +267,15 @@ def evaluate_elements(annotation: Any, **_: Any) -> Result:
 def evaluate_wildcard(annotation: Any, **_: Any) -> Result:
     """Validate annotations for an XML wildcard."""
     origin = get_origin(annotation)
+    args = get_args(annotation)
+    optional = origin in UNION_TYPES and NONE_TYPE in args
     factory = None
-
-    # Compute optional status from original annotation
-    if origin in UNION_TYPES:
-        args = get_args(annotation)
-        optional = NONE_TYPE in args
-    else:
-        optional = False
 
     if origin in UNION_TYPES:
         types = filter_none_type(args)
     elif origin in ITERABLE_TYPES:
         factory = list if origin in LIST_CONTAINERS else origin
-        types = filter_ellipsis(get_args(annotation))
+        types = filter_ellipsis(args)
     elif origin is None:
         types = (annotation,)
     else:

@@ -379,13 +379,7 @@ class ElementNode(XmlNode):
         """
         value = self.prepare_generic_value(qname, value)
 
-        if var.list_element:
-            items = params.get(var.name)
-            if items is None:
-                params[var.name] = PendingCollection([value], var.factory)
-            else:
-                items.append(value)
-        elif var.name in params:
+        if not self.bind_var(params, var, value):
             previous = params[var.name]
             factory = self.context.class_type.any_element
 
@@ -393,8 +387,6 @@ class ElementNode(XmlNode):
                 params[var.name] = factory(children=[previous])
 
             params[var.name].children.append(value)
-        else:
-            params[var.name] = value
 
         return True
 

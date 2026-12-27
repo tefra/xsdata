@@ -4,18 +4,18 @@ from typing import ForwardRef, List, NewType, Optional, get_args  # noqa: UP035
 import pytest
 
 from tests.formats.dataclass.cases import (
-    attribute,
     attributes,
     element,
     elements,
+    text,
     wildcard,
 )
 from xsdata.formats.dataclass.typing import (
     evaluate,
-    evaluate_attribute,
     evaluate_attributes,
     evaluate_element,
     evaluate_elements,
+    evaluate_text,
     evaluate_wildcard,
 )
 
@@ -58,22 +58,22 @@ def test_evaluate_rejects_recursive_newtypes(supertype) -> None:
         evaluate(alias, {"Alias": alias})
 
 
-@pytest.mark.parametrize("case,expected", attribute.tokens)
-def test_evaluate_attribute_with_tokens(case, expected) -> None:
+@pytest.mark.parametrize("case,expected", text.tokens)
+def test_evaluate_text_with_tokens(case, expected) -> None:
     if expected:
-        assert expected == evaluate_attribute(case, tokens=True)
+        assert expected == evaluate_text(case, tokens=True)
     else:
         with pytest.raises(TypeError):
-            evaluate_attribute(case, tokens=True)
+            evaluate_text(case, tokens=True)
 
 
-@pytest.mark.parametrize("case,expected", attribute.not_tokens)
-def test_evaluate_attribute_without_tokens(case, expected) -> None:
+@pytest.mark.parametrize("case,expected", text.not_tokens)
+def test_evaluate_text_without_tokens(case, expected) -> None:
     if expected:
-        assert expected == evaluate_attribute(case, tokens=False)
+        assert expected == evaluate_text(case, tokens=False)
     else:
         with pytest.raises(TypeError):
-            evaluate_attribute(case, tokens=False)
+            evaluate_text(case, tokens=False)
 
 
 @pytest.mark.parametrize("case,expected", attributes.cases)

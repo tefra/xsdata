@@ -15,7 +15,6 @@ from xsdata.formats.dataclass.compat import ClassType
 from xsdata.formats.dataclass.models.elements import XmlMeta, XmlType, XmlVar
 from xsdata.formats.dataclass.typing import (
     evaluate,
-    evaluate_attribute,
     evaluate_attributes,
     evaluate_element,
     evaluate_elements,
@@ -32,7 +31,7 @@ evaluations: dict[str, Callable] = {
     XmlType.ELEMENT: evaluate_element,
     XmlType.ELEMENTS: evaluate_elements,
     XmlType.WILDCARD: evaluate_wildcard,
-    XmlType.ATTRIBUTE: evaluate_attribute,
+    XmlType.ATTRIBUTE: evaluate_text,
     XmlType.ATTRIBUTES: evaluate_attributes,
 }
 

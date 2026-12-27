@@ -1,12 +1,17 @@
 from collections import defaultdict
 from collections.abc import Iterator
+from typing import TYPE_CHECKING
 
-from xsdata.codegen.mixins import ContainerInterface, RelativeHandlerInterface
+from xsdata.codegen.mixins import RelativeHandlerInterface
 from xsdata.codegen.models import Attr, AttrType, Class, Extension, Restrictions, Status
+from xsdata.codegen.utils import ClassUtils
 from xsdata.models.enums import DataType, NamespaceType, Tag
 from xsdata.utils import collections, text
 from xsdata.utils.constants import DEFAULT_ATTR_NAME
 from xsdata.utils.namespaces import build_qname
+
+if TYPE_CHECKING:
+    from xsdata.codegen.container import ClassContainer
 
 
 class DisambiguateChoices(RelativeHandlerInterface):
@@ -26,7 +31,7 @@ class DisambiguateChoices(RelativeHandlerInterface):
 
     __slots__ = "unnest_classes"
 
-    def __init__(self, container: ContainerInterface):
+    def __init__(self, container: "ClassContainer"):
         """Initialize the class."""
         super().__init__(container)
         self.unnest_classes = container.config.output.unnest_classes
@@ -201,7 +206,8 @@ class DisambiguateChoices(RelativeHandlerInterface):
         """
         name = choice.name
         if inner:
-            name = self.next_available_name(source, name)
+            reserved = {text.alnum(item.name) for item in source.inner}
+            name = ClassUtils.unique_name(name, reserved)
 
         return Class(
             qname=build_qname(choice.namespace, name),
@@ -212,29 +218,6 @@ class DisambiguateChoices(RelativeHandlerInterface):
             ns_map=source.ns_map,
             nillable=choice.restrictions.nillable or False,
         )
-
-    @classmethod
-    def next_available_name(cls, parent: Class, name: str) -> str:
-        """Find the next available name for an inner class.
-
-        Args:
-            parent: The parent class instance
-            name: The name of the inner class
-
-        Returns:
-            The next available class name by adding a integer suffix.
-        """
-        reserved = {text.alnum(inner.name) for inner in parent.inner}
-        index = 0
-        new_name = name
-        while True:
-            cmp = text.alnum(new_name)
-
-            if cmp not in reserved:
-                return new_name
-
-            index += 1
-            new_name = f"{name}_{index}"
 
     @classmethod
     def add_any_type_value(cls, reference: Class):

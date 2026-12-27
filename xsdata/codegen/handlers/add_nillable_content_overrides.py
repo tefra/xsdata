@@ -1,5 +1,5 @@
 from xsdata.codegen.mixins import RelativeHandlerInterface
-from xsdata.codegen.models import Attr, AttrType, Class
+from xsdata.codegen.models import Attr, Class
 from xsdata.formats.dataclass.models.elements import XmlType
 
 
@@ -36,16 +36,6 @@ class AddNillableContentOverrides(RelativeHandlerInterface):
                         if source.is_complex_type:
                             self.accept_nil_text(source)
                             self.accept_nil_elements(source)
-
-    def find_source(self, target: Class, tp: AttrType) -> Class:
-        """Return the class instance the attr type refers to."""
-        if tp.circular:
-            return target
-
-        if tp.forward:
-            return self.container.find_inner(target, tp.qname)
-
-        return self.container.first(tp.qname, lambda x: x.ref == tp.reference)
 
     def accept_nil_text(self, target: Class) -> None:
         """Mark the text attr as nillable or override the inherited one.

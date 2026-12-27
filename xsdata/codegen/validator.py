@@ -1,10 +1,14 @@
-from xsdata.codegen.mixins import ContainerInterface
+from typing import TYPE_CHECKING
+
 from xsdata.codegen.models import Attr, Class, Extension, get_tag
 from xsdata.codegen.utils import ClassUtils
 from xsdata.logger import logger
 from xsdata.models.enums import Tag
 from xsdata.utils import collections
 from xsdata.utils.collections import group_by
+
+if TYPE_CHECKING:
+    from xsdata.codegen.container import ClassContainer
 
 
 class ClassValidator:
@@ -16,7 +20,7 @@ class ClassValidator:
 
     __slots__ = "container"
 
-    def __init__(self, container: ContainerInterface):
+    def __init__(self, container: "ClassContainer"):
         """Initialize the class validator."""
         self.container = container
 

@@ -30,7 +30,6 @@ from xsdata.codegen.handlers import (
     ValidateAttributesOverrides,
     ValidateReferences,
 )
-from xsdata.codegen.mixins import ContainerInterface
 from xsdata.codegen.models import Class, Status
 from xsdata.codegen.stopwatch import stopwatch
 from xsdata.codegen.utils import ClassUtils
@@ -51,7 +50,7 @@ class Steps:
     FINALIZE = 60
 
 
-class ClassContainer(ContainerInterface):
+class ClassContainer:
     """A class list wrapper with an easy access api.
 
     Args:
@@ -63,7 +62,7 @@ class ClassContainer(ContainerInterface):
         step: The current process step
     """
 
-    __slots__ = ("processors", "step")
+    __slots__ = ("config", "data", "processors", "step")
 
     def __init__(self, config: GeneratorConfig):
         """Initialize the container and all the class processors.
@@ -74,7 +73,8 @@ class ClassContainer(ContainerInterface):
         Args:
             config: The generator configuration instance
         """
-        super().__init__(config)
+        self.config = config
+        self.data: dict[str, list[Class]] = {}
         self.step: int = 0
         self.processors: dict[int, list] = {
             Steps.UNGROUP: [

@@ -75,19 +75,11 @@ class CreateWrapperFields(RelativeHandlerInterface):
             A tuple of whether the source attr is inner and the source attr.
         """
         tp = attr.types[0]
-        inner = False
-        if tp.forward:
-            source = self.container.find_inner(parent, tp.qname)
-            inner = True
-        else:
-            source = self.container.first(
-                tp.qname, condition=lambda x: x.ref == tp.reference
-            )
-
+        source = self.find_source(parent, tp)
         if self.validate_source(source, attr.namespace):
-            return inner, source.attrs[0]
+            return tp.forward, source.attrs[0]
 
-        return inner, None
+        return tp.forward, None
 
     @classmethod
     def validate_attr(cls, attr: Attr) -> bool:

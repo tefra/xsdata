@@ -1,9 +1,13 @@
 from collections import defaultdict
+from typing import TYPE_CHECKING
 
-from xsdata.codegen.mixins import ContainerHandlerInterface, ContainerInterface
+from xsdata.codegen.mixins import ContainerHandlerInterface
 from xsdata.codegen.models import (
     Class,
 )
+
+if TYPE_CHECKING:
+    from xsdata.codegen.container import ClassContainer
 
 
 class MergeDuplicateClasses(ContainerHandlerInterface):
@@ -18,7 +22,7 @@ class MergeDuplicateClasses(ContainerHandlerInterface):
 
     __slots__ = ("merges",)
 
-    def __init__(self, container: ContainerInterface):
+    def __init__(self, container: "ClassContainer"):
         """Initialize the rename duplicate class handler."""
         super().__init__(container)
 

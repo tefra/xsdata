@@ -395,11 +395,9 @@ class Any(AnnotationBase):
 
     def get_restrictions(self) -> dict[str, Anything]:
         """Return the restrictions dictionary of this element."""
-        max_occurs = sys.maxsize if self.max_occurs == "unbounded" else self.max_occurs
-
         return {
             "min_occurs": 0,
-            "max_occurs": max_occurs,
+            "max_occurs": self.max_occurs,
             "process_contents": self.process_contents.value,
         }
 

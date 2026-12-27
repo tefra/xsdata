@@ -1,6 +1,6 @@
 from collections.abc import Callable
 
-from xsdata.codegen.mixins import ContainerInterface, RelativeHandlerInterface
+from xsdata.codegen.mixins import RelativeHandlerInterface
 from xsdata.codegen.models import Attr, AttrType, Class
 from xsdata.codegen.utils import ClassUtils
 from xsdata.logger import logger
@@ -13,17 +13,9 @@ class ProcessAttributeTypes(RelativeHandlerInterface):
 
     Args:
         container: The container instance
-
-    Attributes:
-        dependencies: Class qname dependencies mapping
     """
 
-    __slots__ = "dependencies"
-
-    def __init__(self, container: ContainerInterface):
-        """Initialize the class."""
-        super().__init__(container)
-        self.dependencies: dict = {}
+    __slots__ = ()
 
     def process(self, target: Class) -> None:
         """Process the given class attrs and their types.

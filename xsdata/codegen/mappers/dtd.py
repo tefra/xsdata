@@ -106,20 +106,10 @@ class DtdMapper:
             default: The default attribute type
             default_value: The default value
         """
+        attr.restrictions.min_occurs = int(default == DtdAttributeDefault.REQUIRED)
         attr.restrictions.max_occurs = 1
-        if default == DtdAttributeDefault.REQUIRED:
-            attr.restrictions.min_occurs = 1
-        elif default == DtdAttributeDefault.IMPLIED:
-            attr.restrictions.min_occurs = 0
-        elif default == DtdAttributeDefault.FIXED:
-            attr.fixed = True
-            attr.restrictions.min_occurs = 0
-            attr.default = default_value
-        elif default_value is not None:
-            attr.restrictions.min_occurs = 0
-            attr.default = default_value
-        else:
-            attr.restrictions.min_occurs = 0
+        attr.fixed = default == DtdAttributeDefault.FIXED
+        attr.default = default_value
 
     @classmethod
     def build_attribute_type(cls, target: Class, attribute: DtdAttribute) -> AttrType:
@@ -287,7 +277,7 @@ class DtdMapper:
         """
         types = AttrType(qname=name, native=False)
         attr = Attr(
-            name=name, tag=Tag.ELEMENT, types=[types], restrictions=restrictions.clone()
+            name=name, tag=Tag.ELEMENT, types=[types], restrictions=restrictions
         )
         attr.index = len(target.attrs)
         target.attrs.append(attr)
@@ -305,7 +295,7 @@ class DtdMapper:
             name=DEFAULT_ATTR_NAME,
             tag=Tag.EXTENSION,
             types=[types],
-            restrictions=restrictions.clone(),
+            restrictions=restrictions,
         )
         attr.index = len(target.attrs)
         target.attrs.append(attr)

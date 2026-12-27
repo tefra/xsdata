@@ -77,13 +77,21 @@ class ClassUtils:
         Returns:
             The bool result.
         """
+        return not any(cls.find_forward_types(target, inner.qname))
+
+    @classmethod
+    def find_forward_types(cls, target: Class, qname: str) -> Iterator[AttrType]:
+        """Find the attr and choice types that refer to an inner class.
+
+        Args:
+            target: The target class instance
+            qname: The qualified name of the inner class
+        """
         for attr in target.attrs:
             for source in (attr, *attr.choices):
-                for attr_type in source.types:
-                    if attr_type.forward and attr_type.qname == inner.qname:
-                        return False
-
-        return True
+                for tp in source.types:
+                    if tp.forward and tp.qname == qname:
+                        yield tp
 
     @classmethod
     def copy_attributes(cls, source: Class, target: Class, extension: Extension):

@@ -172,9 +172,8 @@ class FlattenClassExtensions(RelativeHandlerInterface):
 
         Cases:
             1. If target is source: drop the extension.
-            2. If source is enumeration and target isn't create default value attribute.
-            3. If both source and target are enumerations copy all attributes.
-            4. If target is enumeration: drop the extension.
+            2. If source is enumeration: create default value attribute.
+            3. Otherwise copy all attributes.
 
         Args:
             source: The source class instance
@@ -183,12 +182,10 @@ class FlattenClassExtensions(RelativeHandlerInterface):
         """
         if source is target:
             target.extensions.remove(ext)
-        elif source.is_enumeration and not target.is_enumeration:
+        elif source.is_enumeration:
             cls.add_default_attribute(target, ext)
-        elif source.is_enumeration == target.is_enumeration:
+        else:
             ClassUtils.copy_attributes(source, target, ext)
-        else:  # this is an enumeration
-            target.extensions.remove(ext)
 
     @classmethod
     def process_complex_extension(cls, source: Class, target: Class, ext: Extension):
@@ -266,9 +263,8 @@ class FlattenClassExtensions(RelativeHandlerInterface):
 
         Rules:
             1. Source doesn't have a parent class
-            2. Source class is a simple type
-            3. Source class has a suffix attr and target has its own attrs
-            4. Target class has a suffix attr
+            2. Source class has a suffix attr and target has its own attrs
+            3. Target class has a suffix attr
 
         Args:
             source: The source class instance
@@ -276,11 +272,7 @@ class FlattenClassExtensions(RelativeHandlerInterface):
         """
         return bool(
             not source.extensions
-            and (
-                not source.is_complex_type
-                or target.has_suffix_attr
-                or (source.has_suffix_attr and target.attrs)
-            )
+            and (target.has_suffix_attr or (source.has_suffix_attr and target.attrs))
         )
 
     @classmethod

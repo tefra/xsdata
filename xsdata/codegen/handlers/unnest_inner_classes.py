@@ -105,9 +105,6 @@ class UnnestInnerClasses(RelativeHandlerInterface):
         new_qname = build_qname(target.target_namespace, "_".join(name_parts))
 
         target.qname = new_qname
-
-        assert target.parent is not None
-
         target.parent.inner.remove(target)
         target.parent = None
         target.local_type = True

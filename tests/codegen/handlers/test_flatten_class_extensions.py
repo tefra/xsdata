@@ -247,31 +247,6 @@ class FlattenClassExtensionsTests(FactoryTestCase):
         mock_add_default_attribute.assert_called_once_with(target, extension)
 
     @mock.patch.object(ClassUtils, "copy_attributes")
-    @mock.patch.object(FlattenClassExtensions, "add_default_attribute")
-    def test_process_simple_extension_when_target_is_enumeration_and_source_is_not(
-        self, mock_add_default_attribute, mock_copy_attributes
-    ) -> None:
-        extension = ExtensionFactory.create()
-        source = ClassFactory.elements(2)
-        target = ClassFactory.enumeration(1, extensions=[extension])
-
-        self.processor.process_simple_extension(source, target, extension)
-        self.assertEqual(0, mock_add_default_attribute.call_count)
-        self.assertEqual(0, mock_copy_attributes.call_count)
-        self.assertEqual(0, len(target.extensions))
-
-    @mock.patch.object(ClassUtils, "copy_attributes")
-    def test_process_simple_extension_when_source_and_target_are_enumerations(
-        self, mock_copy_attributes
-    ) -> None:
-        source = ClassFactory.enumeration(2)
-        target = ClassFactory.enumeration(1)
-        extension = ExtensionFactory.create()
-
-        self.processor.process_simple_extension(source, target, extension)
-        mock_copy_attributes.assert_called_once_with(source, target, extension)
-
-    @mock.patch.object(ClassUtils, "copy_attributes")
     def test_process_simple_extension_when_source_and_target_are_not_enumerations(
         self, mock_copy_attributes
     ) -> None:
@@ -407,11 +382,6 @@ class FlattenClassExtensionsTests(FactoryTestCase):
         source = ClassFactory.create()
         target = ClassFactory.elements(1)
         target.attrs[0].index = sys.maxsize
-        self.assertTrue(self.processor.should_flatten_extension(source, target))
-
-        # Source is a simple type
-        source = ClassFactory.simple_type()
-        target = ClassFactory.elements(1)
         self.assertTrue(self.processor.should_flatten_extension(source, target))
 
     def test_replace_attributes_type(self) -> None:

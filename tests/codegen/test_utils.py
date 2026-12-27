@@ -72,6 +72,39 @@ class ClassUtilsTests(FactoryTestCase):
         target.attrs = [compound]
         self.assertFalse(ClassUtils.is_orphan_inner(target, inner))
 
+    def test_find_forward_types_with_attr_choices(self) -> None:
+        choices = [
+            AttrFactory.create(
+                types=[
+                    AttrTypeFactory.create("bar", forward=True),
+                    AttrTypeFactory.create("foo", forward=True),
+                ]
+            ),
+            AttrFactory.reference("foo"),
+            AttrFactory.reference("foo", forward=True),
+            AttrFactory.reference("bar", forward=True),
+        ]
+        choice = AttrFactory.create(
+            name="attr_B_Or_attr_C",
+            tag="Choice",
+            index=0,
+            types=[AttrTypeFactory.native(DataType.ANY_TYPE)],
+            choices=choices,
+        )
+        target = ClassFactory.create()
+        target.attrs.append(choice)
+
+        result = ClassUtils.find_forward_types(target, "foo")
+
+        self.assertEqual(choices[0].types[1], next(result))
+        self.assertEqual(choices[2].types[0], next(result))
+        self.assertIsNone(next(result, None))
+
+        result = ClassUtils.find_forward_types(target, "bar")
+        self.assertEqual(choices[0].types[0], next(result))
+        self.assertEqual(choices[3].types[0], next(result))
+        self.assertIsNone(next(result, None))
+
     @mock.patch.object(ClassUtils, "copy_inner_classes")
     @mock.patch.object(ClassUtils, "clone_attribute")
     def test_copy_attributes(

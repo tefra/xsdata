@@ -1,6 +1,7 @@
 from collections.abc import Callable, Hashable
+from typing import TYPE_CHECKING
 
-from xsdata.codegen.mixins import ContainerHandlerInterface, ContainerInterface
+from xsdata.codegen.mixins import ContainerHandlerInterface
 from xsdata.codegen.models import (
     Attr,
     Class,
@@ -12,6 +13,9 @@ from xsdata.models.config import StructureStyle
 from xsdata.utils import collections, namespaces, text
 
 REQUIRE_UNIQUE_NAMES = (StructureStyle.SINGLE_PACKAGE, StructureStyle.CLUSTERS)
+
+if TYPE_CHECKING:
+    from xsdata.codegen.container import ClassContainer
 
 
 class RenameDuplicateClasses(ContainerHandlerInterface):
@@ -27,16 +31,15 @@ class RenameDuplicateClasses(ContainerHandlerInterface):
         reserved: The reserved class names or qualified names
     """
 
-    __slots__ = ("merges", "renames", "reserved", "use_modules", "use_names")
+    __slots__ = ("renames", "reserved", "use_modules", "use_names")
 
-    def __init__(self, container: ContainerInterface):
+    def __init__(self, container: "ClassContainer"):
         """Initialize the rename duplicate class handler."""
         super().__init__(container)
 
         self.use_names = self.should_use_names()
         self.use_modules = self.should_use_modules()
         self.renames: dict[int, str] = {}
-        self.merges: dict[int, int] = {}
         self.reserved: set[str | tuple[str | None, str]] = set()
 
     def run(self) -> None:
@@ -47,7 +50,7 @@ class RenameDuplicateClasses(ContainerHandlerInterface):
         if self.use_modules:
             self.rename_groups(lambda x: (x.location, text.alnum(x.name)))
 
-        if self.renames or self.merges:
+        if self.renames:
             for target in self.container:
                 self.update_references(target)
 

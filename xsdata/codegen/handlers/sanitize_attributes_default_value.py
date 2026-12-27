@@ -97,7 +97,7 @@ class SanitizeAttributesDefaultValue(RelativeHandlerInterface):
         .
         """
         for tp in attr.user_types:
-            source = self.find_inner_type(target, tp)
+            source = self.find_source(target, tp)
             if self.is_valid_inner_type(source, attr, tp):
                 return True
 
@@ -109,24 +109,7 @@ class SanitizeAttributesDefaultValue(RelativeHandlerInterface):
     def has_complex_type(self, target: Class, attr: Attr) -> bool:
         """Return whether any of the attr types is a complex type."""
         return any(
-            self.find_inner_type(target, tp).is_complex_type for tp in attr.user_types
-        )
-
-    def find_inner_type(self, target: Class, attr_type: AttrType) -> Class:
-        """Find the inner class for the given attr type.
-
-        Args:
-            target: The target class instance
-            attr_type: The attr type instance
-
-        Returns:
-            The inner class instance.
-        """
-        if attr_type.forward:
-            return self.container.find_inner(target, attr_type.qname)
-
-        return self.container.first(
-            attr_type.qname, condition=lambda x: x.ref == attr_type.reference
+            self.find_source(target, tp).is_complex_type for tp in attr.user_types
         )
 
     @classmethod

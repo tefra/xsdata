@@ -1,7 +1,6 @@
-from collections.abc import Iterator
-
 from xsdata.codegen.mixins import HandlerInterface
-from xsdata.codegen.models import AttrType, Class
+from xsdata.codegen.models import Class
+from xsdata.codegen.utils import ClassUtils
 from xsdata.models.enums import DataType
 from xsdata.utils import collections
 from xsdata.utils.namespaces import build_qname
@@ -47,7 +46,7 @@ class VacuumInnerClasses(HandlerInterface):
         """
         target.inner.remove(inner)
 
-        for attr_type in cls.find_attr_types(target, inner.qname):
+        for attr_type in ClassUtils.find_forward_types(target, inner.qname):
             attr_type.circular = False
             attr_type.forward = False
 
@@ -75,23 +74,5 @@ class VacuumInnerClasses(HandlerInterface):
         old_qname = inner.qname
         inner.qname = build_qname(namespace, f"{inner.name}_Inner")
 
-        for attr_type in cls.find_attr_types(target, old_qname):
+        for attr_type in ClassUtils.find_forward_types(target, old_qname):
             attr_type.qname = inner.qname
-
-    @classmethod
-    def find_attr_types(cls, target: Class, qname: str) -> Iterator[AttrType]:
-        """Find attr and choice types by the qualified name.
-
-        Args:
-            target: The target class instance
-            qname: The qualified name
-        """
-        for attr in target.attrs:
-            for attr_type in attr.types:
-                if attr_type.forward and attr_type.qname == qname:
-                    yield attr_type
-
-            for choice in attr.choices:
-                for choice_type in choice.types:
-                    if choice_type.forward and choice_type.qname == qname:
-                        yield choice_type

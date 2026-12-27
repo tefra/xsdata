@@ -67,7 +67,7 @@ class DictEncoder:
 
             return self.dict_factory(self.next_value(value))
 
-        if var and var.wrapper and not wrapped:
+        if var.wrapper and not wrapped:
             return self.dict_factory(((var.local_name, self.encode(value, var, True)),))
 
         if type(value) in collections.SCALAR_TYPES:

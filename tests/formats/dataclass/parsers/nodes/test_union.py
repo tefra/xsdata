@@ -121,6 +121,16 @@ class UnionNodeTests(TestCase):
             self.assertTrue(node.bind("item", None, None, objects))
             self.assertEqual([("item", expected)], objects)
 
+    def test_bind_ignores_fail_on_unexpected_root(self) -> None:
+        self.config.fail_on_unexpected_root = True
+        first = make_dataclass("First", [("x", int, attribute())])
+        second = make_dataclass("Second", [("y", int, attribute())])
+        node = self.create_node(first | second, attrs={"y": "1"})
+        objects = []
+
+        self.assertTrue(node.bind("item", None, None, objects))
+        self.assertEqual([("item", second(y=1))], objects)
+
     def test_bind_falsy_values(self) -> None:
         item = make_dataclass("Item", [("value", str)])
 

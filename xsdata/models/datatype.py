@@ -39,6 +39,34 @@ class DateFormat:
     G_YEAR_MONTH = "%Y-%m%z"
 
 
+def _compare(op: Callable) -> Callable[[Any, Any], bool]:
+    def compare(a: Any, b: Any) -> bool:
+        if not isinstance(b, a.__class__):
+            return NotImplemented
+
+        mixed = (a.offset is None) != (b.offset is None)
+        if mixed and op in (operator.eq, operator.ne):
+            # Values with and without an offset are ordered, but never equal
+            return op is operator.ne
+
+        return op(_timeline(a), _timeline(b))
+
+    return compare
+
+
+# Assign them all at once, mypy takes single assignments in a NamedTuple as fields
+# https://github.com/python/mypy/issues/8543
+_timeline_methods = (
+    lambda self: hash(_timeline(self)),
+    _compare(operator.eq),
+    _compare(operator.ne),
+    _compare(operator.lt),
+    _compare(operator.le),
+    _compare(operator.gt),
+    _compare(operator.ge),
+)
+
+
 class XmlDate(NamedTuple):
     """Concrete xs:date builtin type.
 
@@ -129,33 +157,7 @@ class XmlDate(NamedTuple):
 
         return f"{self.__class__.__qualname__}({', '.join(map(str, args))})"
 
-    def __hash__(self) -> int:
-        """Return the same hash for equal instances."""
-        return hash(_timeline(self))
-
-    def __eq__(self, other: Any) -> bool:
-        """Return self == other."""
-        return _cmp(self, other, operator.eq)
-
-    def __ne__(self, other: Any) -> bool:
-        """Return self != other."""
-        return _cmp(self, other, operator.ne)
-
-    def __lt__(self, other: Any) -> bool:
-        """Return self < other."""
-        return _cmp(self, other, operator.lt)
-
-    def __le__(self, other: Any) -> bool:
-        """Return self <= other."""
-        return _cmp(self, other, operator.le)
-
-    def __gt__(self, other: Any) -> bool:
-        """Return self > other."""
-        return _cmp(self, other, operator.gt)
-
-    def __ge__(self, other: Any) -> bool:
-        """Return self >= other."""
-        return _cmp(self, other, operator.ge)
+    __hash__, __eq__, __ne__, __lt__, __le__, __gt__, __ge__ = _timeline_methods  # type: ignore
 
 
 class XmlDateTime(NamedTuple):
@@ -321,33 +323,7 @@ class XmlDateTime(NamedTuple):
 
         return f"{self.__class__.__qualname__}({', '.join(map(str, args))})"
 
-    def __hash__(self) -> int:
-        """Return the same hash for equal instances."""
-        return hash(_timeline(self))
-
-    def __eq__(self, other: Any) -> bool:
-        """Return self == other."""
-        return _cmp(self, other, operator.eq)
-
-    def __ne__(self, other: Any) -> bool:
-        """Return self != other."""
-        return _cmp(self, other, operator.ne)
-
-    def __lt__(self, other: Any) -> bool:
-        """Return self < other."""
-        return _cmp(self, other, operator.lt)
-
-    def __le__(self, other: Any) -> bool:
-        """Return self <= other."""
-        return _cmp(self, other, operator.le)
-
-    def __gt__(self, other: Any) -> bool:
-        """Return self > other."""
-        return _cmp(self, other, operator.gt)
-
-    def __ge__(self, other: Any) -> bool:
-        """Return self >= other."""
-        return _cmp(self, other, operator.ge)
+    __hash__, __eq__, __ne__, __lt__, __le__, __gt__, __ge__ = _timeline_methods  # type: ignore
 
 
 class XmlTime(NamedTuple):
@@ -476,33 +452,7 @@ class XmlTime(NamedTuple):
 
         return f"{self.__class__.__qualname__}({', '.join(map(str, args))})"
 
-    def __hash__(self) -> int:
-        """Return the same hash for equal instances."""
-        return hash(_timeline(self))
-
-    def __eq__(self, other: Any) -> bool:
-        """Return self == other."""
-        return _cmp(self, other, operator.eq)
-
-    def __ne__(self, other: Any) -> bool:
-        """Return self != other."""
-        return _cmp(self, other, operator.ne)
-
-    def __lt__(self, other: Any) -> bool:
-        """Return self < other."""
-        return _cmp(self, other, operator.lt)
-
-    def __le__(self, other: Any) -> bool:
-        """Return self <= other."""
-        return _cmp(self, other, operator.le)
-
-    def __gt__(self, other: Any) -> bool:
-        """Return self > other."""
-        return _cmp(self, other, operator.gt)
-
-    def __ge__(self, other: Any) -> bool:
-        """Return self >= other."""
-        return _cmp(self, other, operator.ge)
+    __hash__, __eq__, __ne__, __lt__, __le__, __gt__, __ge__ = _timeline_methods  # type: ignore
 
 
 DurationType = XmlDate | XmlTime | XmlDateTime
@@ -533,17 +483,6 @@ def _timeline(value: DurationType) -> int:
 
     minutes = (days * 24 + hour) * 60 + value.minute - (value.offset or 0)
     return (minutes * 60 + value.second) * NS_SECOND + value.fractional_second
-
-
-def _cmp(a: DurationType, b: DurationType, op: Callable) -> bool:
-    if not isinstance(b, a.__class__):
-        return NotImplemented
-
-    if (a.offset is None) != (b.offset is None) and op in (operator.eq, operator.ne):
-        # Values with and without an offset are ordered, but never equal
-        return op is operator.ne
-
-    return op(_timeline(a), _timeline(b))
 
 
 class TimeInterval(NamedTuple):

@@ -164,7 +164,7 @@ class Filters:
 
         args.append("kw_only=True")
 
-        return f"@dataclass({', '.join(args)})" if args else "@dataclass"
+        return f"@dataclass({', '.join(args)})"
 
     def class_params(self, obj: Class) -> Iterator[tuple[str, str]]:
         """Yield the class variables with their docstring text."""

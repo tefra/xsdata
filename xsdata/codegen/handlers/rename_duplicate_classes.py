@@ -27,7 +27,7 @@ class RenameDuplicateClasses(ContainerHandlerInterface):
         reserved: The reserved class names or qualified names
     """
 
-    __slots__ = ("merges", "renames", "reserved", "use_modules", "use_names")
+    __slots__ = ("renames", "reserved", "use_modules", "use_names")
 
     def __init__(self, container: ContainerInterface):
         """Initialize the rename duplicate class handler."""
@@ -36,7 +36,6 @@ class RenameDuplicateClasses(ContainerHandlerInterface):
         self.use_names = self.should_use_names()
         self.use_modules = self.should_use_modules()
         self.renames: dict[int, str] = {}
-        self.merges: dict[int, int] = {}
         self.reserved: set[str | tuple[str | None, str]] = set()
 
     def run(self) -> None:
@@ -47,7 +46,7 @@ class RenameDuplicateClasses(ContainerHandlerInterface):
         if self.use_modules:
             self.rename_groups(lambda x: (x.location, text.alnum(x.name)))
 
-        if self.renames or self.merges:
+        if self.renames:
             for target in self.container:
                 self.update_references(target)
 

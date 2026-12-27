@@ -115,11 +115,6 @@ class ElementBase:
         return getattr(self, "ref", None) is not None
 
     @property
-    def is_wildcard(self) -> bool:
-        """Return whether this element is a wildcard element/attribute."""
-        return False
-
-    @property
     def prefix(self) -> str | None:
         """Return the namespace prefix for this element's type."""
         ref = getattr(self, "ref", None)

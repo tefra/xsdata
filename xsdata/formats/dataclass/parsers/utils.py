@@ -8,7 +8,7 @@ from xsdata.formats.converter import QNameConverter, converter
 from xsdata.formats.dataclass.models.elements import XmlMeta, XmlVar
 from xsdata.formats.dataclass.parsers.config import ParserConfig
 from xsdata.models.enums import QNames
-from xsdata.utils import collections, constants, text
+from xsdata.utils import collections, text
 from xsdata.utils.namespaces import build_qname, is_ncname
 
 
@@ -78,7 +78,7 @@ class ParserUtils:
             The bool value or None if it doesn't exist.
         """
         xsi_nil = attrs.get(QNames.XSI_NIL)
-        return xsi_nil.strip() in (constants.XML_TRUE, "1") if xsi_nil else None
+        return xsi_nil.strip() in ("true", "1") if xsi_nil else None
 
     @classmethod
     def parse_var(

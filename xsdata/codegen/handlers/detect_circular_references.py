@@ -15,7 +15,7 @@ class DetectCircularReferences(RelativeHandlerInterface):
         referrers: A map of class refs to the classes and types that refer to them
     """
 
-    __slots__ = "container", "referrers"
+    __slots__ = "referrers"
 
     def __init__(self, container: ContainerInterface):
         """Initialize the class."""

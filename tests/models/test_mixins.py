@@ -116,10 +116,6 @@ class ElementBaseTests(TestCase):
         element.ref = "foo"
         self.assertTrue(element.is_qualified)
 
-    def test_property_is_wildcard(self) -> None:
-        element = ElementBase()
-        self.assertFalse(element.is_wildcard)
-
     def test_property_prefix(self) -> None:
         element = ElementBase()
         self.assertIsNone(element.prefix)

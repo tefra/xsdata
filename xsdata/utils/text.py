@@ -180,9 +180,12 @@ def partial_escape(value: str) -> int:
     return len(value)
 
 
-__alnum_ascii__ = set(string.digits + string.ascii_letters)
+__not_alnum__ = bytes(
+    set(range(128)) - set((string.digits + string.ascii_letters).encode())
+)
 
 
 def alnum(value: str) -> str:
     """Return the ascii alphanumerical characters in lower case."""
-    return "".join(filter(__alnum_ascii__.__contains__, value)).lower()
+    ascii_value = value.encode("ascii", "ignore")
+    return ascii_value.translate(None, __not_alnum__).decode().lower()

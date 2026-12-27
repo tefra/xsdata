@@ -1,4 +1,5 @@
 import io
+import re
 from typing import Any
 
 from xsdata.exceptions import ParserError
@@ -15,6 +16,8 @@ from xsdata.models.dtd import (
     DtdElementType,
 )
 from xsdata.models.enums import Namespace
+
+INCLUDE_PATTERN = re.compile(rb"<!ENTITY\s+%\s+\S+\s+(SYSTEM|PUBLIC)\s")
 
 
 class DtdParser:
@@ -37,10 +40,14 @@ class DtdParser:
         try:
             from lxml import etree
 
-            # libxml2 needs the location to find the included files,
-            # but it can't fetch remote resources.
-            is_local = location.startswith("file:")
-            dtd = etree.DTD(location if is_local else io.BytesIO(source))
+            if location.startswith("file:"):
+                dtd = etree.DTD(location)
+            elif INCLUDE_PATTERN.search(source):
+                from xsdata.codegen.dtd_resolver import DtdResolver
+
+                dtd = DtdResolver(location, source).load()
+            else:
+                dtd = etree.DTD(io.BytesIO(source))
         except ImportError:
             raise ParserError("DtdParser requires lxml to run.")
 

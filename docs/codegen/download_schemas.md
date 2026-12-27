@@ -1,8 +1,9 @@
 # Download Schemas
 
 Generating from remote resources is not a great idea, the cli includes a command to
-download schemas and wsdl locally. The command will download any included schemas
-recursively, and mirror the host and path of each one under the output directory.
+download schemas, wsdl and dtd files locally. The command will download any included
+files recursively, and mirror the host and path of each one under the output directory.
+DTDs require `lxml`.
 
 ```console exec="1" source="console"
 $ xsdata download --help

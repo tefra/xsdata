@@ -40,6 +40,9 @@ class Downloader:
             input_stream = opener.open(uri).read()  # nosec
             if uri.endswith("wsdl"):
                 self.parse_definitions(uri, input_stream)
+            elif uri.endswith("dtd"):
+                self.wget_dtd(uri, input_stream)
+                return
             else:
                 self.parse_schema(uri, input_stream)
 
@@ -67,6 +70,26 @@ class Downloader:
                 schema_location = getattr(included, "schema_location", None)
                 self.wget(included.location, schema_location)
 
+    def wget_dtd(self, uri: str, content: bytes) -> None:
+        """Download the dtd and all the files it includes."""
+        from xsdata.codegen.dtd_resolver import DtdResolver
+
+        resolver = DtdResolver(uri, content)
+        resolver.load()
+
+        paths = {
+            location: self.build_path(location, None) for location in resolver.files
+        }
+        for location, source in resolver.files.items():
+            text = source.decode()
+            for included, path in paths.items():
+                relative = os.path.relpath(path, paths[location].parent)
+                replace = relative.replace("\\", "/")
+                text = text.replace(f'"{included}"', f'"{replace}"')
+                text = text.replace(f"'{included}'", f"'{replace}'")
+
+            self.write_file(location, None, text)
+
     def write_file(self, uri: str, location: str | None, content: str) -> None:
         """Write the downloaded uri to a local file.
 
@@ -79,6 +102,16 @@ class Downloader:
             location: The import location of the resource
             content: The raw content string
         """
+        file_path = self.build_path(uri, location)
+        content = self.adjust_imports(file_path.parent, content)
+        file_path.parent.mkdir(parents=True, exist_ok=True)
+        file_path.write_text(content, encoding="utf-8")
+
+        logger.info("Writing %s", file_path)
+        self.downloaded[uri] = file_path
+
+    def build_path(self, uri: str, location: str | None) -> Path:
+        """Mirror the host and path of the uri under the output directory."""
         if uri.startswith("file:"):
             # This happens for bundled schemas (xlink.xsd, xml.xsd)
             # which are intercepted by opener and returned as file://
@@ -96,12 +129,7 @@ class Downloader:
         if not file_path.resolve().is_relative_to(self.output.resolve()):
             raise ValueError(f"Refusing to write outside the output directory: {uri}")
 
-        content = self.adjust_imports(file_path.parent, content)
-        file_path.parent.mkdir(parents=True, exist_ok=True)
-        file_path.write_text(content, encoding="utf-8")
-
-        logger.info("Writing %s", file_path)
-        self.downloaded[uri] = file_path
+        return file_path
 
     def adjust_imports(self, path: Path, content: str) -> str:
         """Update the location of the imports to point to the downloaded files."""

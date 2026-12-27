@@ -91,7 +91,7 @@ def init_config(**kwargs: Any) -> None:
     help="Output directory, default cwd",
 )
 def download(source: str, output: str) -> None:
-    """Download a schema or a definition locally with all its dependencies."""
+    """Download a schema, a definition or a dtd locally with all its dependencies."""
     downloader = Downloader(output=Path(output).resolve())
     downloader.wget(source)
 

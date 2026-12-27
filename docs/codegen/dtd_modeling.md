@@ -12,8 +12,9 @@ $ pip install xsdata[lxml]
     Try removing the `DOCTYPE` wrapper if you are sure the rest of
     the definition is correct.
 
-Files that a local DTD includes are loaded relative to the DTD, and a missing one logs a
-warning. For a remote DTD that includes other files, download them all first.
+Files that a DTD includes are loaded relative to the DTD, and a missing one logs a
+warning. A remote DTD can only include `http(s)` files, use
+[`xsdata download`](download_schemas.md) to save them all locally.
 
 ## Example
 

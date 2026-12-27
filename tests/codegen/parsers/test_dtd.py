@@ -1,3 +1,4 @@
+import io
 from dataclasses import asdict
 from unittest import TestCase, mock
 
@@ -45,6 +46,16 @@ class DtdParserTests(TestCase):
         dtd = DtdParser.parse(b"<!ELEMENT a EMPTY>", "http://localhost/a.dtd")
 
         self.assertEqual(["a"], [el.name for el in dtd.elements])
+
+    @mock.patch("xsdata.codegen.opener.open")
+    def test_parse_remote_with_included_files(self, mock_open) -> None:
+        mock_open.return_value = io.BytesIO(b"<!ELEMENT a EMPTY>")
+        source = b'<!ENTITY % a SYSTEM "sub/a.mod">%a;<!ELEMENT root (a)>'
+
+        dtd = DtdParser.parse(source, "http://localhost/dtd/root.dtd")
+
+        self.assertEqual(["a", "root"], [el.name for el in dtd.elements])
+        mock_open.assert_called_once_with("http://localhost/dtd/sub/a.mod")
 
     def test_build_element(self) -> None:
         dtd = self.parse("dtd/complete_example.dtd")

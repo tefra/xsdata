@@ -205,6 +205,25 @@ Specify if the field value is a whitespace concatenated sequence.
 
 **Default:** `False`
 
+### `id`
+
+Specify if the field value is an `xs:ID`. The parser and the serializer ignore it, see
+[ID References](../data_binding/id_references.md) for how to use it.
+
+**Type:** `bool`
+
+**Default:** `False`
+
+### `idref`
+
+Specify if the field value is an `xs:IDREF`, or an `xs:IDREFS` together with `tokens`.
+The parser and the serializer ignore it, see
+[ID References](../data_binding/id_references.md) for how to use it.
+
+**Type:** `bool`
+
+**Default:** `False`
+
 ### `format`
 
 The field format option for types like datetime, or bytes.
@@ -325,6 +344,8 @@ Elements type represents repeatable choice elements. It's more commonly referred
 | empty_value     | str  | The value of the element when its content is empty.                |
 | wildcard        | bool | Wildcard element to match any xml string.                          |
 | tokens          | bool | Specify if the choice value is a whitespace concatenated sequence. |
+| id              | bool | Specify if the choice value is an `xs:ID`.                         |
+| idref           | bool | Specify if the choice value is an `xs:IDREF` or `xs:IDREFS`.       |
 | namespace       | str  | The namespace name of the XML element.                             |
 | format          | str  | The value format for types like datetime, or bytes.                |
 | default         | Any  | Default value.                                                     |

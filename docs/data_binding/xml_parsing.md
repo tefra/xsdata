@@ -108,6 +108,36 @@ Usaddress(name='Alice Smith', street='123 Maple Street', city='Mill Valley', sta
     The [xml.etree.ElementTree][] api doesn't preserve the namespace prefixes,
     the handler will auto generate new ones.
 
+!!! Warning
+
+    To save memory, the parser empties the elements of a tree while it reads them. If
+    you need the tree afterwards, parse a copy: `parser.parse(copy.deepcopy(tree), ...)`.
+
+## Big documents
+
+The parser returns the whole document as one object. To use less memory, let [`lxml`][]
+read the file and parse the records one by one.
+
+```python
+>>> from lxml import etree
+>>> from tests.fixtures.books.books import BookForm
+...
+>>> parser = XmlParser(handler=LxmlEventHandler)
+>>> for _, element in etree.iterparse("tests/fixtures/books/books.xml", tag="book"):
+...     book = parser.parse(element, BookForm)
+...     print(book.title)
+The First Book
+Becoming Somebody
+
+```
+
+- If the element has a namespace, add it to the tag, e.g. `{urn:books}book`.
+- Don't use a tag that can also appear inside its own records, the parser empties the
+  inner element before the outer one is read.
+
+To validate the records as well, see
+[the FAQ](../faq.md#why-are-invalid-documents-parsed-without-errors).
+
 ## Unknown target clazz
 
 It's optimal to provide the target class but completely optional. The parser can scan

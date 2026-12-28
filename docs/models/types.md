@@ -232,6 +232,29 @@ pattern.
 **XML Types:** [dateTime](https://www.w3.org/TR/xmlschema11-2/#dateTime),
 [dateTimeStamp](https://www.w3.org/TR/xmlschema11-2/#dateTimeStamp)
 
+`XmlDate`, `XmlDateTime` and `XmlTime` convert from and to the python types.
+
+```python
+>>> from datetime import datetime, timezone
+>>> from xsdata.models.datatype import XmlDate, XmlDateTime
+...
+>>> XmlDateTime.from_string("2024-01-31T10:00:00Z").to_datetime()
+datetime.datetime(2024, 1, 31, 10, 0, tzinfo=datetime.timezone.utc)
+>>> XmlDate.from_string("2024-01-31").to_date()
+datetime.date(2024, 1, 31)
+
+```
+
+The timezone is written only if the python object has one.
+
+```python
+>>> str(XmlDateTime.from_datetime(datetime(2024, 1, 31, 10)))
+'2024-01-31T10:00:00'
+>>> str(XmlDateTime.from_datetime(datetime(2024, 1, 31, 10, tzinfo=timezone.utc)))
+'2024-01-31T10:00:00Z'
+
+```
+
 ### XmlDuration
 
 **Python Type**: [xsdata.models.datatype.XmlDuration][]

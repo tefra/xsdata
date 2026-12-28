@@ -28,3 +28,90 @@ executionEnvironments = [
   { root = "." },
 ]
 ```
+
+## Why is there no class for a simple type or a group?
+
+The generated classes are as simple as possible. Only elements, complex types and
+enumerations become classes. Simple types are replaced by the python type they are based
+on, with their restrictions in the field metadata, and groups are copied into the
+classes that use them.
+
+## Why does my own subclass change the XML?
+
+A subclass doesn't inherit the `Meta` of a generated class, so the element name and the
+namespace are lost. When you assign it to a field of the parent type, it's also written
+with an `xsi:type`.
+
+To add your own methods, let the generated class extend yours instead, with the
+[extension settings](codegen/config.md#extension-settings).
+
+## Why does parsing fail with `Unknown property`?
+
+The document has an element that the class doesn't have. In
+`Unknown property {urn:books}books:magazine` the class is `{urn:books}books` and the
+element is `magazine`, without a namespace.
+[The error also has the line number](data_binding/xml_parsing.md#line-numbers-in-errors).
+
+- Check that you pass the class of the root element.
+- Compare the namespace of the element with the one of the field, they have to be the
+  same.
+- In models you wrote yourself, set the [`type`](models/fields.md#type) of each field. A
+  single field without a type is the text of the element.
+- To skip unknown elements, turn off
+  [`fail_on_unknown_properties`](data_binding/basics.md#fail_on_unknown_properties).
+
+Unknown attributes are skipped by default. To keep them, add an
+[`Attributes`](models/fields.md#attributes) field.
+
+## How do I find all the objects of a class?
+
+There is no query language, but the models are plain dataclasses and easy to walk.
+
+```python
+>>> from dataclasses import fields, is_dataclass
+>>> from tests.fixtures.books import BookForm
+>>> from tests.fixtures.books.fixtures import books
+...
+>>> def find(obj, clazz):
+...     if isinstance(obj, (list, tuple)):
+...         for item in obj:
+...             yield from find(item, clazz)
+...     elif is_dataclass(obj):
+...         if isinstance(obj, clazz):
+...             yield obj
+...         for field in fields(obj):
+...             yield from find(getattr(obj, field.name), clazz)
+...
+>>> [book.title for book in find(books, BookForm)]
+['The First Book', 'Becoming Somebody']
+
+```
+
+## Why are invalid documents parsed without errors?
+
+xsdata doesn't validate documents against the schema, it expects valid ones. If you
+can't trust them, validate with [`lxml`][] first and parse the same tree, so the file is
+read only once.
+
+```python
+>>> from lxml import etree
+>>> from tests.fixtures.books import Books
+>>> from xsdata.formats.dataclass.parsers import XmlParser
+...
+>>> schema = etree.XMLSchema(file="tests/fixtures/books/schema.xsd")
+>>> tree = etree.parse("tests/fixtures/books/books.xml")
+>>> schema.assertValid(tree)
+>>> books = XmlParser().parse(tree, Books)
+>>> books.book[0].title
+'The First Book'
+
+```
+
+`assertValid` raises an error that says what is wrong and on which line. The parser
+[empties the tree](data_binding/xml_parsing.md#xmletreeelementtree) while it reads it.
+
+- lxml supports XSD 1.0 only. For XSD 1.1 use
+  [xmlschema](https://github.com/sissaschool/xmlschema).
+- For [big documents](data_binding/xml_parsing.md#big-documents), pass the schema to
+  `etree.iterparse(..., schema=schema)`. You get the first records before an error
+  further down is found.

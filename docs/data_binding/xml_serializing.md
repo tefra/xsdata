@@ -47,11 +47,14 @@
 
 ## Write to file-like objects
 
+Open the file with the encoding of the [serializer config](basics.md#encoding),
+otherwise some systems use another one and characters like `«` are corrupted.
+
 ```python
 >>> from pathlib import Path
 ...
 >>> path = Path("output.xml")
->>> with path.open("w") as fp:
+>>> with path.open("w", encoding="utf-8") as fp:
 ...     serializer.write(fp, books)
 ...
 >>> print(path.read_text())
@@ -86,6 +89,23 @@
     <review>An amazing story of nothing.</review>
   </book>
 </bk:books>
+
+```
+
+Namespaces that are not in the `ns_map` get a generated prefix, like `ns0`, on every
+element that needs it. Add all of them to declare each one once, on the root element.
+
+To write a document with its original prefixes, capture them while parsing.
+
+```python
+>>> from xsdata.formats.dataclass.parsers import XmlParser
+...
+>>> ns_map = {}
+>>> parsed = XmlParser().parse("tests/fixtures/books/books.xml", Books, ns_map=ns_map)
+>>> ns_map
+{'brk': 'urn:books'}
+>>> print(serializer.render(parsed, ns_map=ns_map).splitlines()[1])
+<brk:books xmlns:brk="urn:books">
 
 ```
 
@@ -143,6 +163,9 @@ There are two writers based on lxml and native python that may vary in performan
 some cases. Their output is the same, except with indentation enabled: inside mixed
 content, lxml replaces whitespace-only text with the indentation and the native writer
 keeps it.
+
+XML doesn't allow most control characters, such as `\x02`. The lxml writer raises an
+error for them, the native writer doesn't check and writes an invalid document.
 
 !!! Hint
 
@@ -294,6 +317,44 @@ to generate any custom xml element.
     <ns0:third xmlns:ns0="http://xsdata" b="2">2nd</ns0:third>
     <fourth xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" c="3" xsi:type="MetadataType"/>
   </bar>
+</MetadataType>
+
+```
+
+Use a `DerivedElement` for the root as well, to give it another name than its class.
+
+```python
+>>> print(serializer.render(DerivedElement(qname="{urn:books}library", value=books)))
+<?xml version="1.0" encoding="UTF-8"?>
+<ns0:library xmlns:ns0="urn:books" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:type="ns0:books">
+  <book id="bk001" lang="en">
+    <author>Hightower, Kim</author>
+    <title>The First Book</title>
+    <genre>Fiction</genre>
+    <price>44.95</price>
+    <pub_date>2000-10-01</pub_date>
+    <review>An amazing story of nothing.</review>
+  </book>
+</ns0:library>
+
+```
+
+### Raw XML
+
+A string in a wildcard field is written as escaped text. To insert XML you already have
+as a string, parse it into an `AnyElement` first. Comments and processing instructions
+are dropped.
+
+```python
+>>> from xsdata.formats.dataclass.parsers.tree import TreeParser
+...
+>>> element = TreeParser().from_string('<foo a="1"><bar>text</bar></foo>')
+>>> print(serializer.render(MetadataType(any_element=[element])))
+<?xml version="1.0" encoding="UTF-8"?>
+<MetadataType>
+  <foo a="1">
+    <bar>text</bar>
+  </foo>
 </MetadataType>
 
 ```

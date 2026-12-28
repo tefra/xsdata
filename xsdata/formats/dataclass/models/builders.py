@@ -467,6 +467,8 @@ class XmlVarBuilder:
             wildcards=wildcards,
             namespaces=namespaces,
             xml_type=xml_type,
+            id=metadata.get("id", False),
+            idref=metadata.get("idref", False),
         )
 
     def build_choices(

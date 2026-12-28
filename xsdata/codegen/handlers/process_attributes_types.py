@@ -313,6 +313,8 @@ class ProcessAttributeTypes(RelativeHandlerInterface):
         Sets:
             - The format restriction, e.g. hexBinary, base64Binary
             - The tokens flag for xs:NMTOKENS and xs:IDREFS
+            - The id flag for xs:ID
+            - The idref flag for xs:IDREF and xs:IDREFS
 
         Args:
             attr: The attr to update
@@ -322,6 +324,11 @@ class ProcessAttributeTypes(RelativeHandlerInterface):
 
         if datatype in (DataType.NMTOKENS, DataType.IDREFS):
             attr.restrictions.tokens = True
+
+        if datatype is DataType.ID:
+            attr.restrictions.id = True
+        elif datatype in (DataType.IDREF, DataType.IDREFS):
+            attr.restrictions.idref = True
 
     @classmethod
     def detect_lazy_namespace(cls, source: Class | None, target: Class, attr: Attr):

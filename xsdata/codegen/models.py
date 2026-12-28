@@ -79,6 +79,8 @@ class Restrictions(CodegenModel):
         nillable: Specifies whether nil content is allowed
         sequence: The sequence reference number of the attr
         tokens: Specifies whether the value needs tokenization
+        id: Specifies whether the value is an xs:ID
+        idref: Specifies whether the value is an xs:IDREF or xs:IDREFS
         format: The output format used for byte and datetime types
         choice: The choice reference number of the attr
         group: The group reference number of the attr
@@ -104,6 +106,8 @@ class Restrictions(CodegenModel):
     nillable: bool | None = field(default=None)
     sequence: int | None = field(default=None, compare=False)
     tokens: bool | None = field(default=None)
+    id: bool | None = field(default=None, compare=False)
+    idref: bool | None = field(default=None, compare=False)
     format: str | None = field(default=None)
     choice: int | None = field(default=None, compare=False)
     group: int | None = field(default=None)
@@ -141,6 +145,8 @@ class Restrictions(CodegenModel):
         self.sequence = self.sequence or source.sequence
         self.choice = self.choice or source.choice
         self.tokens = self.tokens or source.tokens
+        self.id = self.id or source.id
+        self.idref = self.idref or source.idref
         self.format = self.format or source.format
         self.group = self.group or source.group
 

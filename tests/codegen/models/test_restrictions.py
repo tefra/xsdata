@@ -42,7 +42,9 @@ class RestrictionsTests(TestCase):
         self.assertTrue(Restrictions(max_occurs=0).is_prohibited)
 
     def test_merge(self) -> None:
-        source = Restrictions(min_length=2, max_length=10, format="base16")
+        source = Restrictions(
+            min_length=2, max_length=10, format="base16", id=True, idref=True
+        )
         target = Restrictions(min_length=1, pattern=r"[A-Z]")
 
         target.merge(source)
@@ -51,6 +53,8 @@ class RestrictionsTests(TestCase):
         self.assertEqual(10, target.max_length)
         self.assertEqual(r"[A-Z]", target.pattern)
         self.assertEqual("base16", target.format)
+        self.assertTrue(target.id)
+        self.assertTrue(target.idref)
 
     def test_merge_ignore_nillable(self) -> None:
         parent = Restrictions(nillable=True)

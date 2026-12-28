@@ -491,6 +491,25 @@ Root(content=[AnyElement(qname='p', text='Paragraph', tail=' Tail', children=[],
 
 **Default:** `False`
 
+### `pattern`
+
+The `xs:pattern` of the schema, translated to a python regular expression. It matches
+the whole value and works with [re][] and with the default engine of pydantic.
+
+| XSD             | Python                    |
+| --------------- | ------------------------- |
+| `[A-Z]{3}`      | `^(?:[A-Z]{3})$`          |
+| `[a-z-[aeiou]]` | `^(?:[b-df-hj-np-tv-z])$` |
+| `\p{L}+`        | `^(?:[^\W\d_]+)$`         |
+
+It never rejects a valid value, but it can accept a few invalid ones, to keep the
+patterns short: `.` also accepts a carriage return, `\w` some rare punctuation and
+`\p{L}` some numbers that aren't digits, e.g. `½`.
+
+A pattern that isn't valid in XSD is left out with a warning.
+
+**Type:** `str`
+
 ### `process_contents`
 
 Specifies how `Wildcard` fields should behave, when they don't have a predefined list of

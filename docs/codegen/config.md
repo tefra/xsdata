@@ -240,9 +240,10 @@ class.
 
 ### IgnorePatterns
 
-The generator will create a field metadata property for `xs:pattern` elements. This
-property is not used during parsing, it's only informative for the developer, if you
-want to reduce the noise in the generated code you can enable this option.
+The generator will create a field metadata property for `xs:pattern` elements, see
+[pattern](../models/fields.md#pattern). This property is not used during parsing, it's
+only informative for the developer, if you want to reduce the noise in the generated
+code you can enable this option.
 
 **Default Value:** `False`
 

@@ -1,5 +1,5 @@
 import sys
-from unittest import TestCase
+from unittest import TestCase, mock
 
 from xsdata.codegen.models import Restrictions
 
@@ -100,7 +100,7 @@ class RestrictionsTests(TestCase):
             "min_inclusive": "1",
             "min_length": 1,
             "nillable": True,
-            "pattern": "[A-Z]",
+            "pattern": "^(?:[A-Z])$",
             "process_contents": "skip",
             "total_digits": 333,
             "white_space": "collapse",
@@ -125,7 +125,7 @@ class RestrictionsTests(TestCase):
             "min_inclusive": 1.0,  # str -> float
             "min_length": 1,
             "nillable": True,
-            "pattern": "[A-Z]",
+            "pattern": "^(?:[A-Z])$",
             "process_contents": "skip",
             "total_digits": 333,
             "white_space": "collapse",
@@ -141,6 +141,13 @@ class RestrictionsTests(TestCase):
 
         restrictions.max_occurs = sys.maxsize
         self.assertEqual({}, restrictions.asdict())
+
+    @mock.patch("xsdata.codegen.models.logger.warning")
+    def test_asdict_with_invalid_pattern(self, mock_warning) -> None:
+        self.assertEqual({}, Restrictions(pattern="a*?").asdict())
+        mock_warning.assert_called_once_with(
+            "Skipping invalid pattern %r: %s", "a*?", mock.ANY
+        )
 
     def test_asdict_with_process_contents(self) -> None:
         restrictions = Restrictions(process_contents="skip")

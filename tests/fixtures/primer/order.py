@@ -122,7 +122,7 @@ class Items:
             metadata={
                 "name": "partNum",
                 "type": "Attribute",
-                "pattern": r"\d{3}-[A-Z]{2}",
+                "pattern": r"^(?:\d{3}-[A-Z]{2})$",
             }
         )
 

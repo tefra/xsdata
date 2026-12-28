@@ -63,7 +63,7 @@ class FeaturesTests(TestCase):
             ),
             "original": (
                 "features",
-                ["-c", config, "--unnest-classes", "--no-repr", "--no-eq"],
+                ["-c", config, "--no-repr", "--no-eq"],
                 [
                     "@dataclass(repr=False, eq=False, kw_only=True)",
                     "class features:",

@@ -1,4 +1,6 @@
+from xsdata.codegen.container import ClassContainer
 from xsdata.codegen.handlers import VacuumInnerClasses
+from xsdata.models.config import GeneratorConfig, NameCase
 from xsdata.models.enums import DataType
 from xsdata.utils.testing import (
     AttrFactory,
@@ -11,7 +13,7 @@ from xsdata.utils.testing import (
 class VacuumInnerClassesTests(FactoryTestCase):
     def setUp(self) -> None:
         super().setUp()
-        self.processor = VacuumInnerClasses()
+        self.processor = VacuumInnerClasses(ClassContainer(GeneratorConfig()))
 
     def test_remove_duplicate_inners(self) -> None:
         target = ClassFactory.elements(3)
@@ -83,7 +85,9 @@ class VacuumInnerClassesTests(FactoryTestCase):
     def test_rename_inner(self) -> None:
         outer = ClassFactory.create(qname="{xsdata}foo")
         inner = ClassFactory.elements(1, qname="{xsdata}foo")
-        outer.attrs.append(AttrFactory.reference(inner.qname, forward=True))
+        outer.attrs.append(
+            AttrFactory.reference(inner.qname, forward=True, reference=inner.ref)
+        )
         outer.inner.append(inner)
 
         self.assertEqual("{xsdata}foo", outer.attrs[0].types[0].qname)
@@ -93,3 +97,39 @@ class VacuumInnerClassesTests(FactoryTestCase):
 
         self.assertEqual("{xsdata}foo_Inner", outer.attrs[0].types[0].qname)
         self.assertEqual("{xsdata}foo_Inner", outer.inner[0].qname)
+
+    def test_rename_inner_with_field_name(self) -> None:
+        outer = ClassFactory.create(qname="order")
+        inner = ClassFactory.create(qname="Item")
+        nested = ClassFactory.create(qname="Part")
+        nested.attrs.append(
+            AttrFactory.reference(
+                "Item", name="Child", forward=True, reference=inner.ref
+            )
+        )
+        inner.attrs.append(
+            AttrFactory.reference(
+                "Part", name="Spare", forward=True, reference=nested.ref
+            )
+        )
+        inner.inner.append(nested)
+        outer.attrs.append(
+            AttrFactory.reference(
+                "Item", name="Item", forward=True, reference=inner.ref
+            )
+        )
+        outer.inner.append(inner)
+
+        self.processor.process(outer)
+        self.assertEqual("Item", inner.qname)
+
+        conventions = self.processor.container.config.conventions
+        conventions.class_name.case = NameCase.ORIGINAL
+        conventions.field_name.case = NameCase.ORIGINAL
+        self.processor.process(outer)
+        self.processor.process(inner)
+
+        self.assertEqual("Item_Inner", inner.qname)
+        self.assertEqual("Item_Inner", outer.attrs[0].types[0].qname)
+        self.assertEqual("Item_Inner", nested.attrs[0].types[0].qname)
+        self.assertEqual("Part", nested.qname)

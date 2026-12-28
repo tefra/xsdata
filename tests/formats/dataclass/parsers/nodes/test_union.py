@@ -4,6 +4,7 @@ from unittest import TestCase
 
 from xsdata.exceptions import ParserError
 from xsdata.formats.dataclass.context import XmlContext
+from xsdata.formats.dataclass.models.generics import AnyElement
 from xsdata.formats.dataclass.parsers.config import ParserConfig
 from xsdata.formats.dataclass.parsers.nodes import UnionNode
 from xsdata.models.mixins import attribute
@@ -171,6 +172,42 @@ class UnionNodeTests(TestCase):
         node = self.create_node(str | item)
         self.assertTrue(node.bind("item", "a", None, objects))
         self.assertEqual([("item", "a")], objects)
+
+    def test_bind_text_with_default_values(self) -> None:
+        def make_item(*fields: tuple) -> type:
+            return make_dataclass("Item", [*fields, ("a", int, attribute(default=5))])
+
+        plain = make_item()
+        text = make_item(("value", str, field(metadata={"type": "Text"})))
+        wildcard = make_item(("value", object, field(metadata={"type": "Wildcard"})))
+
+        for tp, content, expected in (
+            (plain | str, "a", "a"),
+            (plain | int, "7", 7),
+            (plain | int, "a", plain()),
+            (plain | str, None, plain()),
+            (plain | str, " ", plain()),
+            (text | str, "a", text(value="a")),
+            (wildcard | str, "a", wildcard(value=AnyElement(text="a"))),
+            (plain | make_item(), "a", plain()),
+        ):
+            with self.subTest(tp=tp, content=content):
+                objects = []
+                node = self.create_node(tp)
+
+                self.assertTrue(node.bind("item", content, None, objects))
+                self.assertEqual([("item", expected)], objects)
+
+    def test_bind_text_with_children(self) -> None:
+        child = field(default=5, metadata={"type": "Element"})
+        item = make_dataclass("Item", [("a", int, child)])
+        node = self.create_node(str | item)
+        node.child("a", {}, {}, 0)
+        node.bind("a", "1", None, [])
+
+        objects = []
+        self.assertTrue(node.bind("item", "text", None, objects))
+        self.assertEqual([("item", item(a=1))], objects)
 
     def test_bind_with_mixed_content(self) -> None:
         item = make_dataclass("Item", [("a", int, attribute())])

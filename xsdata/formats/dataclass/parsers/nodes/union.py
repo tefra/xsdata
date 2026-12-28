@@ -162,11 +162,14 @@ class UnionNode(XmlNode):
             fail_on_unexpected_root=False,
         )
 
+        only_text = bool(text and text.strip()) and len(self.events) == 2
         for candidate in self.candidates:
             result: Any = None
+            drops_text = False
             with suppress(Exception):
                 if self.context.class_type.is_model(candidate):
-                    self.context.build(candidate, parent_ns=parent_namespace)
+                    meta = self.context.build(candidate, parent_ns=parent_namespace)
+                    drops_text = only_text and not meta.text and not meta.wildcards
                     parser = bases.NodeParser(
                         config=config,
                         context=self.context,
@@ -184,6 +187,9 @@ class UnionNode(XmlNode):
                     )
 
             score = self.context.class_type.score_object(result)
+            if drops_text:
+                score = min(score, 0.0)
+
             if score > max_score:
                 max_score = score
                 obj = result

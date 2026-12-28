@@ -410,6 +410,18 @@ class ProcessAttributeTypesTests(FactoryTestCase):
         attr = AttrFactory.native(DataType.IDREFS)
         self.processor.update_restrictions(attr, attr.types[0].datatype)
         self.assertTrue(attr.restrictions.tokens)
+        self.assertTrue(attr.restrictions.idref)
+        self.assertIsNone(attr.restrictions.id)
+
+        attr = AttrFactory.native(DataType.IDREF)
+        self.processor.update_restrictions(attr, attr.types[0].datatype)
+        self.assertTrue(attr.restrictions.idref)
+        self.assertIsNone(attr.restrictions.tokens)
+
+        attr = AttrFactory.native(DataType.ID)
+        self.processor.update_restrictions(attr, attr.types[0].datatype)
+        self.assertTrue(attr.restrictions.id)
+        self.assertIsNone(attr.restrictions.idref)
 
         attr = AttrFactory.native(DataType.BASE64_BINARY)
         self.processor.update_restrictions(attr, attr.types[0].datatype)

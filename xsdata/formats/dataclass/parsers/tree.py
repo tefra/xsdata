@@ -61,6 +61,8 @@ class TreeParser(NodeParser):
                 namespaces=(namespace,),
                 elements={},
                 wildcards=(),
+                id=False,
+                idref=False,
             )
 
             child = WildcardNode(

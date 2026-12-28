@@ -95,6 +95,8 @@ class XmlVar(MetaMixin):
         namespaces: List of supported namespaces
         elements: Mapping of qualified name-repeatable elements
         wildcards: List of repeatable wildcards
+        id: Indicates if the value, or the text of a compound field, is an xs:ID
+        idref: Same as id, for xs:IDREF and xs:IDREFS
 
     Attributes:
         qname: Namespace-qualified name of the variable
@@ -121,6 +123,8 @@ class XmlVar(MetaMixin):
         "empty_value",
         "factory",
         "format",
+        "id",
+        "idref",
         "index",
         "init",
         "is_attribute",
@@ -176,6 +180,8 @@ class XmlVar(MetaMixin):
         namespaces: Sequence[str],
         elements: Mapping[str, XmlVar],
         wildcards: Sequence[XmlVar],
+        id: bool,
+        idref: bool,
     ):
         """Initialize the xml var."""
         self.index = index
@@ -219,8 +225,14 @@ class XmlVar(MetaMixin):
         self.is_attribute = False
         self.is_attributes = False
 
+        self.id = id
+        self.idref = idref
+
         if xml_type == XmlType.ELEMENTS:
             self.is_elements = True
+            # Only one of the choices can be plain text
+            self.id = any(choice.id for choice in elements.values())
+            self.idref = any(choice.idref for choice in elements.values())
         elif xml_type == XmlType.ELEMENT or self.clazz:
             self.is_element = True
         elif xml_type == XmlType.ATTRIBUTE:

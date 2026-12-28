@@ -268,6 +268,30 @@ class XmlVarBuilderTests(TestCase):
 
         self.assertEqual("1", actual.empty_value)
 
+    def test_build_with_id_and_idref(self) -> None:
+        def build(type_hint: Any, **metadata: Any) -> XmlVar:
+            return self.builder.build(
+                TypeA, "x", type_hint, metadata, True, None, None, {}
+            )
+
+        def flags(var: XmlVar) -> tuple[bool, bool]:
+            return var.id, var.idref
+
+        self.assertEqual((False, False), flags(build(str)))
+        self.assertEqual((True, False), flags(build(str, id=True)))
+        self.assertEqual((False, True), flags(build(str, idref=True)))
+
+        choices = [{"name": "a", "type": int}, {"name": "b", "type": str, "id": True}]
+        actual = build(list[int | str], type="Elements", choices=choices)
+        self.assertEqual((True, False), flags(actual))
+
+        choices[1] = {"name": "b", "type": str, "idref": True}
+        actual = build(list[int | str], type="Elements", choices=choices)
+        self.assertEqual((False, True), flags(actual))
+
+        actual = build(list[object], type="Wildcard", mixed=True, choices=choices)
+        self.assertEqual((False, False), flags(actual))
+
     def test_build_with_nillable_element(self) -> None:
         def build(default: Any, **metadata: Any) -> XmlVar:
             metadata["nillable"] = True

@@ -406,6 +406,8 @@ class XmlVarFactory(Factory):
         namespaces: Sequence[str] | None = None,
         elements: dict[str, XmlVar] | None = None,
         wildcards: Sequence[XmlVar] | None = None,
+        id: bool = False,
+        idref: bool = False,
         prefix: str = "field_",
         **kwargs: Any,
     ) -> XmlVar:
@@ -446,6 +448,8 @@ class XmlVarFactory(Factory):
             namespaces=namespaces,
             elements=elements,
             wildcards=wildcards,
+            id=id,
+            idref=idref,
         )
 
 

@@ -2,7 +2,7 @@ from unittest import mock
 
 from xsdata.codegen.container import ClassContainer
 from xsdata.codegen.handlers import ProcessAttributeTypes
-from xsdata.codegen.models import Restrictions, Status
+from xsdata.codegen.models import AttrType, Restrictions, Status
 from xsdata.codegen.utils import ClassUtils
 from xsdata.models.config import GeneratorConfig
 from xsdata.models.enums import DataType, Tag
@@ -50,6 +50,148 @@ class ProcessAttributeTypesTests(FactoryTestCase):
         self.processor.container.config.output.ignore_patterns = True
         self.processor.process_types(target, attr)
         self.assertEqual(DataType.DECIMAL, attr.types[0].datatype)
+
+    def test_process_types_merges_the_facets_of_unions(self) -> None:
+        def simple(name: str, **facets: str) -> AttrType:
+            attr = AttrFactory.native(
+                DataType.STRING,
+                tag=Tag.RESTRICTION,
+                restrictions=Restrictions(**facets),
+            )
+            source = ClassFactory.create(
+                qname=name, tag=Tag.SIMPLE_TYPE, attrs=[attr], status=Status.FLATTENED
+            )
+            self.processor.container.extend([source])
+            return AttrTypeFactory.create(qname=name)
+
+        first = simple("first", pattern="a+", min_length=1, max_length=4)
+        third = simple("third", min_length=0, max_length=2, max_inclusive="5")
+        fourth = simple("fourth", min_length=3, max_length=3, max_inclusive="10")
+        second = simple("second", pattern="b+", min_length=1, max_length=8)
+        plain = simple("plain")
+        enumeration = ClassFactory.enumeration(2, qname="enum")
+        self.processor.container.extend([enumeration])
+        enum = AttrTypeFactory.create(qname="enum")
+        inner = ClassFactory.enumeration(2, qname="inner")
+        inline = AttrTypeFactory.create(qname="inner", forward=True)
+        native = AttrTypeFactory.native(DataType.INT)
+        circular = AttrTypeFactory.create(qname="loop", circular=True, forward=True)
+
+        cases = [
+            (
+                [first, second],
+                {},
+                {"pattern": "a+|b+", "min_length": 1, "max_length": 8},
+            ),
+            ([third, fourth], {}, {"min_length": 0, "max_length": 3}),
+            ([enum, first], {}, {"pattern": "a+", "max_length": 4, "min_length": 1}),
+            ([inline, second], {}, {"pattern": "b+", "max_length": 8, "min_length": 1}),
+            ([first, plain], {}, {}),
+            ([first, native], {}, {}),
+            (
+                [first, circular],
+                {},
+                {"pattern": "a+", "min_length": 1, "max_length": 4},
+            ),
+            ([first, plain], {"pattern": "c"}, {"pattern": "c"}),
+            ([enum, inline], {"pattern": "c"}, {"pattern": "c"}),
+        ]
+        for types, own, expected in cases:
+            with self.subTest(types=[tp.name for tp in types], own=own):
+                attr = AttrFactory.create(
+                    types=[tp.clone() for tp in types],
+                    restrictions=Restrictions(**own),
+                )
+                target = ClassFactory.create(attrs=[attr], inner=[inner])
+                self.processor.process_types(target, attr)
+                self.assertEqual(expected, self.processor.get_facets(attr))
+
+    def test_process_types_with_restrictions_on_a_union(self) -> None:
+        native = AttrTypeFactory.native(DataType.STRING, facets=(("max_length", 4),))
+        attr = AttrFactory.create(
+            types=[native], restrictions=Restrictions(max_length=2)
+        )
+
+        self.processor.process_types(ClassFactory.create(), attr)
+        self.assertEqual({"max_length": 2}, self.processor.get_facets(attr))
+
+    def test_process_types_with_a_pattern_on_one_member(self) -> None:
+        source = ClassFactory.create(
+            qname="other",
+            tag=Tag.SIMPLE_TYPE,
+            attrs=[
+                AttrFactory.native(
+                    DataType.STRING, restrictions=Restrictions(pattern="a+")
+                )
+            ],
+            status=Status.FLATTENED,
+        )
+        self.processor.container.extend([source])
+        named = AttrTypeFactory.create(qname="other")
+        inline = AttrTypeFactory.native(DataType.STRING, facets=(("pattern", "a+"),))
+        number = AttrTypeFactory.native(DataType.INT)
+        string = AttrTypeFactory.native(DataType.STRING)
+
+        cases = [
+            ("named first", [named, number], [string]),
+            ("named last", [number, named], [number, string]),
+            ("inline first", [inline, number], [string]),
+            ("inline last", [number, inline], [string]),
+        ]
+        for name, types, expected in cases:
+            with self.subTest(name):
+                attr = AttrFactory.create(types=[tp.clone() for tp in types])
+                self.processor.process_types(ClassFactory.create(), attr)
+                self.assertEqual(expected, attr.types)
+
+    def test_process_types_with_anonymous_union_members(self) -> None:
+        def types() -> list[AttrType]:
+            return [
+                AttrTypeFactory.native(DataType.INT, facets=(("pattern", "a+"),)),
+                AttrTypeFactory.create(qname="other", facets=(("max_length", 2),)),
+            ]
+
+        source = ClassFactory.create(
+            qname="other",
+            tag=Tag.SIMPLE_TYPE,
+            attrs=[
+                AttrFactory.native(
+                    DataType.STRING,
+                    restrictions=Restrictions(pattern="b+", max_length=4),
+                )
+            ],
+            status=Status.FLATTENED,
+        )
+        self.processor.container.extend([source])
+        target = ClassFactory.create()
+
+        attr = AttrFactory.create(types=types())
+        self.processor.process_types(target, attr)
+        self.assertEqual({"pattern": "a+|b+"}, self.processor.get_facets(attr))
+        self.assertEqual([AttrTypeFactory.native(DataType.STRING)], attr.types)
+
+        attr = AttrFactory.create(types=types()[1:])
+        self.processor.process_types(target, attr)
+        expected = {"pattern": "b+", "max_length": 2}
+        self.assertEqual(expected, self.processor.get_facets(attr))
+
+        native = AttrTypeFactory.native(DataType.INT, facets=(("max_length", 2),))
+        attr = AttrFactory.create(types=[native])
+        self.processor.process_types(target, attr)
+        self.assertEqual({"max_length": 2}, self.processor.get_facets(attr))
+        self.assertEqual([AttrTypeFactory.native(DataType.INT)], attr.types)
+
+        native = AttrTypeFactory.native(DataType.FLOAT)
+        attr = AttrFactory.create(types=[*types()[:1], native])
+        self.processor.process_types(target, attr)
+        self.assertEqual({}, self.processor.get_facets(attr))
+        self.assertEqual([AttrTypeFactory.native(DataType.STRING)], attr.types)
+
+        self.processor.container.config.output.ignore_patterns = True
+        attr = AttrFactory.create(types=types()[:1])
+        self.processor.process_types(target, attr)
+        self.assertEqual({}, self.processor.get_facets(attr))
+        self.assertEqual([AttrTypeFactory.native(DataType.INT)], attr.types)
 
     def test_process_with_default_and_inherited_text(self) -> None:
         base = ClassFactory.create(
@@ -187,6 +329,10 @@ class ProcessAttributeTypesTests(FactoryTestCase):
         self.processor.process_dependency_type(target, attr, attr.types[0])
         self.assertIsNone(attr.namespace)
         self.assertEqual("base16", attr.restrictions.format)
+
+        nm_tokens_type = AttrTypeFactory.native(DataType.NMTOKENS)
+        self.processor.process_native_type(attr, nm_tokens_type)
+        self.assertTrue(attr.restrictions.tokens)
         self.assertIsNone(attr.restrictions.min_length)
         self.assertIsNone(attr.restrictions.max_length)
 
@@ -430,6 +576,10 @@ class ProcessAttributeTypesTests(FactoryTestCase):
         attr = AttrFactory.native(DataType.HEX_BINARY)
         self.processor.update_restrictions(attr, attr.types[0].datatype)
         self.assertEqual("base16", attr.restrictions.format)
+
+        nm_tokens_type = AttrTypeFactory.native(DataType.NMTOKENS)
+        self.processor.process_native_type(attr, nm_tokens_type)
+        self.assertTrue(attr.restrictions.tokens)
 
     def test_detect_lazy_namespace(self) -> None:
         source = ClassFactory.create(namespace="foo", tag=Tag.ELEMENT)

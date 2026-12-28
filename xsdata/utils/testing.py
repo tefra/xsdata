@@ -241,6 +241,7 @@ class AttrTypeFactory(Factory):
         forward: bool = False,
         circular: bool = False,
         reference: int = 0,
+        facets: tuple[tuple[str, Any], ...] = (),
         prefix: str = "attr_",
         **kwargs: Any,
     ) -> AttrType:
@@ -254,6 +255,7 @@ class AttrTypeFactory(Factory):
             circular=circular,
             forward=forward,
             reference=reference,
+            facets=facets,
         )
 
     @classmethod

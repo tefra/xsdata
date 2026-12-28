@@ -1,5 +1,6 @@
 from unittest import TestCase
 
+from xsdata.models.mixins import TypeRef
 from xsdata.models.xsd import (
     Enumeration,
     FractionDigits,
@@ -24,14 +25,14 @@ class RestrictionTests(TestCase):
         self.assertEqual([], list(obj.attr_types))
 
         obj = Restriction(base="foo")
-        self.assertEqual([obj.base], list(obj.attr_types))
+        self.assertEqual([TypeRef(obj.base)], list(obj.attr_types))
 
         obj.enumerations.append(Enumeration())
         self.assertEqual([], list(obj.attr_types))
 
         obj = Restriction(simple_type=SimpleType(restriction=Restriction(base="bar")))
 
-        self.assertEqual(["bar"], list(obj.attr_types))
+        self.assertEqual([TypeRef("bar")], list(obj.attr_types))
 
     def test_property_real_name(self) -> None:
         obj = Restriction()

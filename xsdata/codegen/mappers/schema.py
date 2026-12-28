@@ -1,4 +1,6 @@
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
+from types import MappingProxyType
+from typing import Any
 
 from xsdata.codegen.models import Attr, AttrType, Class, Extension, Restrictions
 from xsdata.models.enums import DataType, Tag
@@ -176,6 +178,7 @@ class SchemaMapper:
         name: str,
         forward: bool = False,
         declaration: bool = False,
+        facets: Mapping[str, Any] = MappingProxyType({}),
     ) -> AttrType:
         """Create a reference attr type for the target class.
 
@@ -184,6 +187,7 @@ class SchemaMapper:
             name: the qualified name of the attr
             forward: Whether the reference is for an inner class
             declaration: Whether the name references an element or attribute
+            facets: The facets of an anonymous union member
 
         Returns:
             The new attr type instance.
@@ -198,6 +202,7 @@ class SchemaMapper:
             native=datatype is not None,
             forward=forward,
             declaration=declaration,
+            facets=tuple(facets.items()),
         )
 
     @classmethod
@@ -367,7 +372,9 @@ class SchemaMapper:
             A list of attr type instances.
         """
         types = [
-            cls.build_attr_type(target, tp, declaration=obj.is_ref)
+            cls.build_attr_type(
+                target, tp.name, declaration=obj.is_ref, facets=tp.facets
+            )
             for tp in obj.attr_types
         ]
 

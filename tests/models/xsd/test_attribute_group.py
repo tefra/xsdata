@@ -1,5 +1,6 @@
 from unittest import TestCase
 
+from xsdata.models.mixins import TypeRef
 from xsdata.models.xsd import AttributeGroup
 
 
@@ -13,4 +14,4 @@ class AttributeGroupTests(TestCase):
         self.assertEqual([], list(obj.attr_types))
 
         obj.ref = "foo"
-        self.assertEqual(["foo"], list(obj.attr_types))
+        self.assertEqual([TypeRef("foo")], list(obj.attr_types))

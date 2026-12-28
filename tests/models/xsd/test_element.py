@@ -3,6 +3,7 @@ from unittest import TestCase
 
 from xsdata.codegen.exceptions import CodegenError
 from xsdata.models.enums import Namespace
+from xsdata.models.mixins import TypeRef
 from xsdata.models.xsd import (
     Alternative,
     Annotation,
@@ -84,18 +85,21 @@ class ElementTests(TestCase):
 
         restriction = Restriction(base="xs:int")
         obj.simple_type = SimpleType(restriction=restriction)
-        self.assertEqual([restriction.base], list(obj.attr_types))
+        self.assertEqual([TypeRef(restriction.base)], list(obj.attr_types))
 
         obj.ref = "foo"
-        self.assertEqual([obj.ref], list(obj.attr_types))
+        self.assertEqual([TypeRef(obj.ref)], list(obj.attr_types))
 
         obj.type = "bar"
-        self.assertEqual([obj.type], list(obj.attr_types))
+        self.assertEqual([TypeRef(obj.type)], list(obj.attr_types))
 
         obj.alternatives.append(Alternative(type="foo"))
         obj.alternatives.append(Alternative(type="bar"))
         obj.alternatives.append(Alternative(type="thug"))
-        self.assertEqual(["bar", "foo", "bar", "thug"], list(obj.attr_types))
+        self.assertEqual(
+            [TypeRef("bar"), TypeRef("foo"), TypeRef("bar"), TypeRef("thug")],
+            list(obj.attr_types),
+        )
 
     def test_property_is_mixed(self) -> None:
         obj = Element()

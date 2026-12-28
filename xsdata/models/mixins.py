@@ -1,6 +1,7 @@
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass, field
-from typing import Any
+from types import MappingProxyType
+from typing import Any, NamedTuple
 
 from xsdata.codegen.exceptions import CodegenError
 from xsdata.formats.dataclass.models.elements import XmlType
@@ -22,6 +23,18 @@ FACETS = (
     "white_space",
     "explicit_timezone",
 )
+
+
+class TypeRef(NamedTuple):
+    """A reference to a type by name.
+
+    Args:
+        name: The prefixed name of the type
+        facets: The facets of the type, if it's an anonymous member of a union
+    """
+
+    name: str
+    facets: Mapping[str, Any] = MappingProxyType({})
 
 
 @dataclass
@@ -151,7 +164,7 @@ class ElementBase:
         )
 
     @property
-    def attr_types(self) -> Iterator[str]:
+    def attr_types(self) -> Iterator[TypeRef]:
         """Return the attr types for this element."""
         yield from ()
 

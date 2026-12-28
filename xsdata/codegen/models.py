@@ -232,6 +232,7 @@ class AttrType(CodegenModel):
         circular: Specifies if it's a circular reference
         substituted: Specifies if it has been processed for substitution groups
         declaration: Specifies if it references an element or attribute declaration
+        facets: The facets of the type, if it's an anonymous member of a union
     """
 
     qname: str
@@ -242,6 +243,7 @@ class AttrType(CodegenModel):
     circular: bool = field(default=False)
     substituted: bool = field(default=False, compare=False)
     declaration: bool = field(default=False, compare=False)
+    facets: tuple[tuple[str, Any], ...] = field(default=())
 
     @property
     def datatype(self) -> DataType | None:

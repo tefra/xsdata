@@ -3,6 +3,7 @@ from __future__ import annotations
 import abc
 import io
 import pathlib
+import re
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -10,6 +11,10 @@ from xsdata.exceptions import XmlHandlerError
 from xsdata.formats.dataclass.parsers.config import ParserConfig
 from xsdata.formats.types import T
 from xsdata.models.enums import EventType
+
+DECLARED_ENCODING = re.compile(
+    r"""(\ufeff?<\?xml\s[^>]*?\bencoding\s*=\s*["'])[^"'>]*"""
+)
 
 
 @dataclass
@@ -66,6 +71,10 @@ class PushParser:
         Returns:
             An instance of the specified class representing the parsed content.
         """
+        # The bytes below are always UTF-8, whatever the string declares
+        if match := DECLARED_ENCODING.match(source):
+            source = f"{match[1]}UTF-8{source[match.end() :]}"
+
         return self.from_bytes(source.encode(), clazz, ns_map)
 
     def from_bytes(

@@ -7,6 +7,7 @@ from xsdata.formats.dataclass.context import XmlContext
 from xsdata.formats.dataclass.models.generics import AnyElement
 from xsdata.formats.dataclass.parsers.config import ParserConfig
 from xsdata.formats.dataclass.parsers.nodes import UnionNode
+from xsdata.models.enums import QNames
 from xsdata.models.mixins import attribute
 
 
@@ -72,8 +73,10 @@ class UnionNodeTests(TestCase):
         node = self.create_node(a | b | int, attrs={"x": 2})
         self.assertEqual([b], node.candidates)
 
-        node = self.create_node(a | b | int)
-        self.assertEqual([a, b, int], node.candidates)
+        for attrs in ({}, {QNames.XSI_TYPE: "xs:int"}, {QNames.XSI_NIL: "true"}):
+            with self.subTest(attrs=attrs):
+                node = self.create_node(a | b | int, attrs=attrs)
+                self.assertEqual([a, b, int], node.candidates)
 
     def test_bind_returns_best_matching_object(self) -> None:
         item = make_dataclass(
@@ -101,8 +104,9 @@ class UnionNodeTests(TestCase):
         self.assertTrue(node.bind("item", "1", None, objects))
         self.assertEqual(1, objects[-1][1])
 
+        node = self.create_node(str | int | item2 | item)
         self.assertTrue(node.bind("item", "a", None, objects))
-        self.assertEqual("a", objects[-1][1])
+        self.assertEqual(item(value="a"), objects[-1][1])
 
     def test_bind_with_fixed_elements(self) -> None:
         metadata = {"type": "Element"}
@@ -208,6 +212,12 @@ class UnionNodeTests(TestCase):
         objects = []
         self.assertTrue(node.bind("item", "text", None, objects))
         self.assertEqual([("item", item(a=1))], objects)
+
+        node = self.create_node(str | item)
+        node.child("a", {}, {}, 0)
+        node.bind("a", "invalid", None, [])
+        with self.assertRaises(ParserError):
+            node.bind("item", "\n  ", None, [])
 
     def test_bind_with_mixed_content(self) -> None:
         item = make_dataclass("Item", [("a", int, attribute())])

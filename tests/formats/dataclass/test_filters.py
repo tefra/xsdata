@@ -378,7 +378,7 @@ class FiltersTests(FactoryTestCase):
             "field(\n"
             "        default=None,\n"
             "        metadata={\n"
-            '            "pattern": r\'([^\\ \\? > < \\* / " ": |]{1,256})\',\n'
+            '            "pattern": r\'^(?:([^ "*/:<>?\\|]{1,256}))$\',\n'
             "        }\n"
             "    )"
         )

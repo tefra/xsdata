@@ -9,8 +9,10 @@ from typing import Any, Optional, TypeVar
 
 from xsdata.codegen.exceptions import CodegenError
 from xsdata.codegen.paths import Place
+from xsdata.codegen.patterns import translate
 from xsdata.formats.converter import converter
 from xsdata.formats.dataclass.models.elements import XmlType
+from xsdata.logger import logger
 from xsdata.models.enums import DataType, Namespace, Tag
 from xsdata.models.mixins import FACETS, ElementBase
 from xsdata.utils import namespaces, text
@@ -170,7 +172,7 @@ class Restrictions(CodegenModel):
         Returns:
             A key-value of map of the attr restrictions for generation.
         """
-        result = {}
+        result: dict[str, Any] = {}
         sorted_types = converter.sort_types(types) if types else []
 
         if self.is_list:
@@ -203,6 +205,13 @@ class Restrictions(CodegenModel):
                 value = converter.deserialize(value, sorted_types)
 
             result[key] = value
+
+        if self.pattern is not None:
+            try:
+                result["pattern"] = translate(self.pattern)
+            except ValueError as e:
+                logger.warning("Skipping invalid pattern %r: %s", self.pattern, e)
+                del result["pattern"]
 
         return result
 

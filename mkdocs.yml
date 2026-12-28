@@ -118,6 +118,7 @@ nav:
   - Tree Serializing: data_binding/tree_serializing.md
   - Dict Decoding: data_binding/dict_decoding.md
   - Dict Encoding: data_binding/dict_encoding.md
+  - ID References: data_binding/id_references.md
 - FAQ: faq.md
 - API: api/
 - Plugins:

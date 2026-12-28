@@ -63,8 +63,8 @@ graph LR
 <xs:element name="root" ref="xs:missingOrUnknown"/>
 ```
 
-- Remove duplicate types: Keep the one from `xs:override` or `xs:redefine`, otherwise
-  the last definition
+- Remove duplicate types: Keep the outermost one from `xs:override` or `xs:redefine`,
+  otherwise the last definition
 
 ```xml
 <xs:element name="root" ref="RootType"/>

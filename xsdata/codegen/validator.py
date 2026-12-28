@@ -3,7 +3,7 @@ from typing import TYPE_CHECKING
 from xsdata.codegen.models import Attr, Class, Extension, get_tag
 from xsdata.codegen.utils import ClassUtils
 from xsdata.logger import logger
-from xsdata.models.enums import Tag
+from xsdata.models.enums import COMMON_SCHEMA_DIR, Tag
 from xsdata.utils import collections
 from xsdata.utils.collections import group_by
 
@@ -82,7 +82,7 @@ class ClassValidator:
 
             index = cls.select_winner(items.copy())
 
-            if index == -1:
+            if index == -1 and cls.is_conflict(items):
                 logger.warning(
                     "Duplicate type %s, will keep the last defined",
                     items[0].qname,
@@ -95,6 +95,25 @@ class ClassValidator:
 
                 if winner.container == Tag.REDEFINE:
                     cls.merge_redefined_type(item, winner)
+
+    @classmethod
+    def is_conflict(cls, classes: list[Class]) -> bool:
+        """Return whether the duplicate classes come from unrelated schemas.
+
+        Schemas often bring their own copy of a bundled schema, and wsdl
+        operations can share a message.
+
+        Args:
+            classes: A list of classes with the same qualified name
+
+        Returns:
+            The bool result.
+        """
+        bundled = COMMON_SCHEMA_DIR.as_uri()
+        locations = {item.location for item in classes}
+        return len(locations) > 1 and not any(
+            location.startswith(bundled) for location in locations
+        )
 
     @classmethod
     def merge_redefined_type(cls, source: Class, target: Class):

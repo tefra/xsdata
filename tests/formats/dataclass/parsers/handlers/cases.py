@@ -8,6 +8,7 @@ from tests.fixtures.models import Paragraph
 from tests.formats.dataclass.parsers.record import RecordParser
 from xsdata.exceptions import ParserError, XmlHandlerError
 from xsdata.formats.dataclass.parsers import XmlParser
+from xsdata.formats.dataclass.parsers.config import ParserConfig
 from xsdata.formats.dataclass.parsers.mixins import XmlHandler
 
 
@@ -28,6 +29,44 @@ class EventHandlerCases:
         self.assertEqual(books, self.parser.from_path(path, Books))
         self.assertEqual({None: "urn:books"}, self.parser.ns_map)
         self.assertEqual(events_default_ns, self.parser.events)
+
+    def test_parse_adds_line_to_errors(self) -> None:
+        @dataclass
+        class Item:
+            id: int = field(metadata={"type": "Attribute"})
+            name: str | None = field(default=None, metadata={"type": "Element"})
+
+        @dataclass
+        class Root:
+            item: list[Item] = field(default_factory=list, metadata={"type": "Element"})
+
+        item = '<item id="1">\n<name>a</name>\n</item>\n'
+        cases = {
+            "unknown root": ("<root/>", 1),
+            "unknown element": (f"<Root>\n{item}<foo/>\n{item}</Root>", 5),
+            "unknown nested element": (
+                f'<Root>\n{item}<item id="1">\n<foo/></item></Root>',
+                6,
+            ),
+            "missing attribute": (
+                f"<Root>\n{item}<item>\n<name>a</name>\n</item>\n{item}</Root>",
+                5,
+            ),
+            "missing attribute, last element": ("<Root>\n\n<item>\n</item></Root>", 3),
+            "wrong value": (f'<Root>\n{item}<item id="a">\n</item></Root>', 5),
+            "broken document after the error": ("<Root>\n<foo/>\n</Bar>", 2),
+            "big document": (f"<Root>\n{item * 30000}<foo>a</foo>\n</Root>", 90002),
+        }
+        config = ParserConfig(
+            fail_on_converter_warnings=True, fail_on_unexpected_root=True
+        )
+        parser = XmlParser(handler=self.handler, config=config)
+        for name, (xml, line) in cases.items():
+            with self.subTest(name=name):
+                with self.assertRaises((ParserError, TypeError)) as cm:
+                    parser.from_string(xml, Root)
+
+                self.assertEqual([f"line {line}"], cm.exception.__notes__)
 
     def test_parse_with_ns_on_wrapper(self) -> None:
         @dataclass

@@ -1,9 +1,11 @@
+import contextlib
 import functools
 from collections.abc import Iterable, Iterator
 from typing import Any, Final, Literal
 from urllib.parse import urljoin
 from xml.etree import ElementInclude as xinclude
 from xml.etree import ElementTree as etree
+from xml.parsers import expat
 
 from xsdata.exceptions import ParserError, XmlHandlerError
 from xsdata.formats.dataclass.parsers.mixins import XmlHandler
@@ -14,7 +16,13 @@ EVENTS: Final = (EventType.START, EventType.END, EventType.START_NS)
 
 
 class XmlEventHandler(XmlHandler):
-    """A native xml event handler."""
+    """A native xml event handler.
+
+    Attributes:
+        started: The number of elements that started so far
+    """
+
+    started: int = 0
 
     def parse(self, source: Any, ns_map: dict[str | None, str]) -> Any:
         """Parse the source XML document.
@@ -39,10 +47,36 @@ class XmlEventHandler(XmlHandler):
 
             xinclude.include(root, loader=loader)
             ctx = iterwalk(root, {})
+        elif not hasattr(source, "read"):
+            with open(source, "rb") as stream:
+                return self.parse_stream(stream, ns_map)
         else:
-            ctx = etree.iterparse(source, EVENTS)  # nosec
+            return self.parse_stream(source, ns_map)
 
         return self.process_context(ctx, ns_map)
+
+    def parse_stream(self, stream: Any, ns_map: dict[str | None, str]) -> Any:
+        """Parse the stream and add the line number to any error.
+
+        Args:
+            stream: The xml input stream
+            ns_map: A namespace prefix-URI recorder map
+
+        Returns:
+            An instance of the class type representing the parsed content.
+        """
+        seekable = hasattr(stream, "seekable") and stream.seekable()
+        position = stream.tell() if seekable else 0
+        try:
+            return self.process_context(etree.iterparse(stream, EVENTS), ns_map)
+        except SyntaxError:
+            raise
+        except Exception as e:
+            if seekable and self.started:
+                stream.seek(position)
+                line = find_line(stream, self.started, len(self.queue))
+                e.add_note(f"line {line}")
+            raise
 
     def process_context(
         self, context: Iterable[tuple[str, Any]], ns_map: dict[str | None, str]
@@ -66,6 +100,7 @@ class XmlEventHandler(XmlHandler):
                 ended = None
 
             if event == EventType.START:
+                self.started += 1
                 if len(self.queue) >= 256:
                     raise ParserError("Maximum element depth of 256 exceeded")
 
@@ -99,6 +134,37 @@ class XmlEventHandler(XmlHandler):
             self.end(ended)
 
         return self.objects[-1][1] if self.objects else None
+
+
+def find_line(stream: Any, started: int, depth: int) -> int:
+    """Find the line of an element, the native elements don't have it.
+
+    Args:
+        stream: The xml input stream
+        started: The number of elements to read
+        depth: The depth of the element, still open after reading them
+
+    Returns:
+        The line where the element starts.
+    """
+    parser = expat.ParserCreate()
+    lines: list[int] = []
+
+    def start(*_: Any) -> None:
+        nonlocal started
+        lines.append(parser.CurrentLineNumber)
+        started -= 1
+        if not started:
+            raise StopIteration
+
+    parser.StartElementHandler = start
+    parser.EndElementHandler = lambda _: lines.pop()
+    with contextlib.suppress(StopIteration):
+        while True:
+            data = stream.read(65536)
+            parser.Parse(data, not data)
+
+    return lines[: depth + 1][-1]
 
 
 def iterwalk(element: etree.Element, ns_map: dict) -> Iterator[tuple[str, Any]]:

@@ -361,17 +361,17 @@ classes.
 ```xml
 <Extensions>
     <Extension type="class" class=".*" import="dataclasses_jsonschema.JsonSchemaMixin" prepend="false" applyIfDerived="false"/>
-    <Extension type="decorator" class=".*" import="typed_dataclass.typed_dataclass" prepend="false" applyIfDerived="false"/>
+    <Extension type="decorator" class=".*" import="my_project.decorators.register" prepend="false" applyIfDerived="false"/>
 </Extensions>
 ```
 
 ```python
 from dataclasses import dataclass
 from dataclasses_jsonschema import JsonSchemaMixin
-from typed_dataclass import typed_dataclass
+from my_project.decorators import register
 
 @dataclass(kw_only=True)
-@typed_dataclass
+@register
 class Cores(JsonSchemaMixin):
     ...
 ```

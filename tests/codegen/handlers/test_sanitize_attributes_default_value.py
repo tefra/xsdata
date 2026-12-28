@@ -190,7 +190,7 @@ class SanitizeAttributesDefaultValueTests(FactoryTestCase):
         self.processor.process_types(target, attr)
         self.assertEqual(1, mock_reset_attribute_types.call_count)
         mock_warning.assert_called_once_with(
-            "Failed to match %s.%s default value `%s` to one of %s",
+            "Failed to match %s.%s value `%s` to one of %s, will use a string",
             target.name,
             attr.local_name,
             attr.default,

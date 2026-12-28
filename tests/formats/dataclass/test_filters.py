@@ -602,6 +602,29 @@ class FiltersTests(FactoryTestCase):
         expected = {"max_inclusive": 2, "nillable": True, "tokens": True}
         self.assertEqual(expected, self.filters.field_metadata(self.obj, attr, None))
 
+    def test_field_metadata_with_ignore_restrictions(self) -> None:
+        self.filters.ignore_restrictions = True
+        repeated = Restrictions(min_occurs=1, max_occurs=3, nillable=True)
+        attr = AttrFactory.element(
+            name="a",
+            restrictions=repeated,
+            choices=[AttrFactory.element(name="b", restrictions=repeated.clone())],
+        )
+        expected = {
+            "type": "Element",
+            "nillable": True,
+            "choices": ({"name": "b", "type": Code("str"), "nillable": True},),
+        }
+        self.assertEqual(expected, self.filters.field_metadata(self.obj, attr, None))
+
+        attr = AttrFactory.attribute(
+            name="a",
+            default="1",
+            restrictions=Restrictions(min_occurs=1, max_occurs=1),
+        )
+        expected = {"type": "Attribute", "required": True}
+        self.assertEqual(expected, self.filters.field_metadata(self.obj, attr, None))
+
     def test_field_metadata_mixed(self) -> None:
         attr = AttrFactory.element(mixed=True)
         expected = {"mixed": True, "name": "attr_B", "type": "Element"}

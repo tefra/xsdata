@@ -39,10 +39,10 @@ class ProcessAttributeTypes(RelativeHandlerInterface):
             target: The target class instance
             attr: The attr instance
         """
-        if self.container.config.output.ignore_patterns:
-            attr.restrictions.pattern = None
+        if self.container.config.output.ignore_restrictions:
+            self.set_facets(attr, {})
             for tp in attr.types:
-                tp.facets = tuple(x for x in tp.facets if x[0] != "pattern")
+                tp.facets = ()
 
         if len(attr.types) > 1 or any(tp.facets for tp in attr.types):
             self.process_union_types(target, attr)

@@ -42,14 +42,18 @@ class ProcessAttributeTypesTests(FactoryTestCase):
 
         self.assertEqual(types[:-1], attr.types)
 
-    def test_process_types_with_ignore_patterns(self) -> None:
+    def test_process_types_with_ignore_restrictions(self) -> None:
         target = ClassFactory.create()
         attr = AttrFactory.native(DataType.DECIMAL)
         attr.restrictions.pattern = r"\d{2}.\d{2}"
+        attr.restrictions.max_inclusive = "50"
+        attr.restrictions.max_occurs = 3
 
-        self.processor.container.config.output.ignore_patterns = True
+        self.processor.container.config.output.ignore_restrictions = True
         self.processor.process_types(target, attr)
         self.assertEqual(DataType.DECIMAL, attr.types[0].datatype)
+        self.assertEqual({}, self.processor.get_facets(attr))
+        self.assertEqual(3, attr.restrictions.max_occurs)
 
     def test_process_types_merges_the_facets_of_unions(self) -> None:
         def simple(name: str, **facets: str) -> AttrType:
@@ -187,7 +191,7 @@ class ProcessAttributeTypesTests(FactoryTestCase):
         self.assertEqual({}, self.processor.get_facets(attr))
         self.assertEqual([AttrTypeFactory.native(DataType.STRING)], attr.types)
 
-        self.processor.container.config.output.ignore_patterns = True
+        self.processor.container.config.output.ignore_restrictions = True
         attr = AttrFactory.create(types=types()[:1])
         self.processor.process_types(target, attr)
         self.assertEqual({}, self.processor.get_facets(attr))

@@ -35,6 +35,12 @@ $ xsdata generate --package tests.fixtures.artists tests/fixtures/artists
     --8<-- "tests/fixtures/artists/metadata.py"
     ```
 
+An element that has attributes or children in one place, and is empty or only text in
+another, always becomes a class. The text goes in an optional `value` field.
+
+An element with `xsi:nil="true"` that never has any content also gets a `value` field,
+`None` is written as nil.
+
 ## JSON Documents
 
 ```console

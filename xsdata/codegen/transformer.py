@@ -281,6 +281,8 @@ class ResourceTransformer:
                 any_element: AnyElement = parser.from_bytes(input_stream)
                 classes.extend(ElementMapper.map(any_element, location))
 
+        classes.extend(ElementMapper.build_simple_classes(classes))
+        ElementMapper.build_nil_values(classes)
         self.classes.extend(ClassUtils.reduce_classes(classes))
 
     def process_json_documents(self, uris: list[str]) -> None:

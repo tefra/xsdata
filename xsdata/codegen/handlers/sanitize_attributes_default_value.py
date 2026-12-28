@@ -77,7 +77,7 @@ class SanitizeAttributesDefaultValue(RelativeHandlerInterface):
             return
 
         logger.warning(
-            "Failed to match %s.%s default value `%s` to one of %s",
+            "Failed to match %s.%s value `%s` to one of %s, will use a string",
             target.name,
             attr.local_name,
             attr.default,

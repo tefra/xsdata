@@ -45,6 +45,8 @@ BookForm(author='Hightower, Kim', title='The First Book', genre='Fiction', price
 
 ```
 
+The string is already decoded, so the encoding in its XML declaration is ignored.
+
 ## Bytes
 
 ```python

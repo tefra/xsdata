@@ -130,3 +130,21 @@ class EventHandlerCases:
         obj = XmlParser(handler=self.handler).from_string(xml, Paragraph)
 
         self.assertEqual("the whole tail", obj.content[1].tail)
+
+    def test_parse_string_ignores_declared_encoding(self) -> None:
+        declarations = (
+            '<?xml version="1.0" encoding="ISO-8859-1"?>',
+            '<?xml version="1.0" encoding="UTF-16"?>',
+            "<?xml version='1.0'\n encoding = 'latin1' standalone='yes'?>",
+            '\ufeff<?xml version="1.0" encoding="UTF-16"?>',
+            "",
+        )
+        text = 'é€ encoding="latin1"'
+        for process_xinclude in (False, True):
+            config = ParserConfig(process_xinclude=process_xinclude)
+            parser = XmlParser(handler=self.handler, config=config)
+            for declaration in declarations:
+                with self.subTest(declaration=declaration, xinclude=process_xinclude):
+                    obj = parser.from_string(f"{declaration}<p>{text}</p>", Paragraph)
+
+                    self.assertEqual([text], obj.content)

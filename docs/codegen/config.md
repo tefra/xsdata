@@ -238,16 +238,21 @@ class.
 
 **CLI Option:** `--unnest-classes / --no-unnest-classes`
 
-### IgnorePatterns
+### IgnoreRestrictions
 
-The generator will create a field metadata property for `xs:pattern` elements, see
-[pattern](../models/fields.md#pattern). This property is not used during parsing, it's
-only informative for the developer, if you want to reduce the noise in the generated
-code you can enable this option.
+Ignore the schema restrictions that data binding never reads and leave them out of the
+field metadata: `min_occurs`, `max_occurs`, `min_length`, `max_length`, `length`,
+`pattern`, `min_inclusive`, `max_inclusive`, `min_exclusive`, `max_exclusive`,
+`total_digits`, `fraction_digits`, `white_space` and `explicit_timezone`.
+
+It also changes the type of the fields with a [pattern](../models/fields.md#pattern).
+They are generated as `str` to keep the original text, with this option they get their
+own type, for example `Decimal`. A value like `005` in an integer field is then written
+again as `5`.
 
 **Default Value:** `False`
 
-**CLI Option:** `--ignore-patterns / --no-ignore-patterns`
+**CLI Option:** `--ignore-restrictions / --no-ignore-restrictions`
 
 ### IncludeHeader
 

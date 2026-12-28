@@ -48,6 +48,7 @@ class Filters:
         "field_safe_prefix",
         "format",
         "generic_collections",
+        "ignore_restrictions",
         "import_patterns",
         "max_line_length",
         "module_case",
@@ -100,6 +101,7 @@ class Filters:
         self.docstring_style: DocstringStyle = config.output.docstring_style
         self.max_line_length: int = config.output.max_line_length
         self.generic_collections: bool = config.output.generic_collections
+        self.ignore_restrictions: bool = config.output.ignore_restrictions
         self.relative_imports: bool = config.output.relative_imports
         self.format = config.output.format
 
@@ -468,7 +470,7 @@ class Filters:
         if parent_namespace != attr.namespace or attr.is_attribute:
             namespace = attr.namespace
 
-        restrictions = attr.restrictions.asdict(attr.native_types)
+        restrictions = self.field_restrictions(attr)
 
         metadata = {
             "wrapper": attr.wrapper,
@@ -498,6 +500,15 @@ class Filters:
 
         return self.filter_metadata(metadata)
 
+    def field_restrictions(self, attr: Attr) -> dict:
+        """Return the metadata of the attr restrictions."""
+        result = attr.restrictions.asdict(attr.native_types)
+        if self.ignore_restrictions:
+            result.pop("min_occurs", None)
+            result.pop("max_occurs", None)
+
+        return result
+
     def field_choices(
         self,
         obj: Class,
@@ -510,8 +521,7 @@ class Filters:
 
         result = []
         for choice in attr.choices:
-            types = choice.native_types
-            restrictions = choice.restrictions.asdict(types)
+            restrictions = self.field_restrictions(choice)
             namespace = (
                 choice.namespace if parent_namespace != choice.namespace else None
             )

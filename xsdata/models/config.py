@@ -219,7 +219,7 @@ class GeneratorOutput:
         max_line_length: Adjust the maximum line length
         generic_collections: Use generic collections (Iterable, Mapping)
         unnest_classes: Move inner classes to upper level
-        ignore_patterns: Ignore pattern restrictions
+        ignore_restrictions: Ignore the restrictions that data binding never reads
         include_header: Include a header with codegen information in the output
     """
 
@@ -242,7 +242,7 @@ class GeneratorOutput:
     max_line_length: int = field(default=79, metadata={"type": "Attribute"})
     generic_collections: bool = field(default=False, metadata={"type": "Attribute"})
     unnest_classes: bool = field(default=False, metadata={"type": "Element"})
-    ignore_patterns: bool = field(default=False, metadata={"type": "Element"})
+    ignore_restrictions: bool = field(default=False, metadata={"type": "Element"})
     include_header: bool = field(default=False, metadata={"type": "Element"})
 
     def __post_init__(self):

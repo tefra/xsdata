@@ -37,7 +37,7 @@ class GeneratorConfigTests(TestCase):
             '    <CompoundFields defaultName="choice" useSubstitutionGroups="false" forceDefaultName="false" maxNameParts="3">false</CompoundFields>\n'
             "    <WrapperFields>false</WrapperFields>\n"
             "    <UnnestClasses>false</UnnestClasses>\n"
-            "    <IgnorePatterns>false</IgnorePatterns>\n"
+            "    <IgnoreRestrictions>false</IgnoreRestrictions>\n"
             "    <IncludeHeader>false</IncludeHeader>\n"
             "  </Output>\n"
             "  <Conventions>\n"
@@ -98,7 +98,7 @@ class GeneratorConfigTests(TestCase):
             '    <CompoundFields defaultName="choice" useSubstitutionGroups="false" forceDefaultName="false" maxNameParts="3">false</CompoundFields>\n'
             "    <WrapperFields>false</WrapperFields>\n"
             "    <UnnestClasses>false</UnnestClasses>\n"
-            "    <IgnorePatterns>false</IgnorePatterns>\n"
+            "    <IgnoreRestrictions>false</IgnoreRestrictions>\n"
             "    <IncludeHeader>false</IncludeHeader>\n"
             "  </Output>\n"
             "  <Conventions>\n"

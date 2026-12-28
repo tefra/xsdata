@@ -1,6 +1,7 @@
 import sys
 from unittest import TestCase
 
+from xsdata.models.mixins import TypeRef
 from xsdata.models.xsd import Group
 
 
@@ -23,7 +24,7 @@ class GroupTests(TestCase):
         self.assertEqual([], list(obj.attr_types))
 
         obj.ref = "foo"
-        self.assertEqual(["foo"], list(obj.attr_types))
+        self.assertEqual([TypeRef("foo")], list(obj.attr_types))
 
     def test_get_restrictions(self) -> None:
         obj = Group(min_occurs=1, max_occurs=2)

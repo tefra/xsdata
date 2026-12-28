@@ -1,5 +1,6 @@
 from unittest import TestCase
 
+from xsdata.models.mixins import TypeRef
 from xsdata.models.xsd import Enumeration, Length, List, Restriction, SimpleType, Union
 
 
@@ -16,16 +17,16 @@ class SimpleTypeTests(TestCase):
         self.assertEqual([], list(obj.attr_types))
 
         obj.union = Union(member_types="thug")
-        self.assertEqual(["thug"], list(obj.attr_types))
+        self.assertEqual([TypeRef("thug")], list(obj.attr_types))
 
         obj.union.simple_types.append(SimpleType(union=Union(member_types="life")))
-        self.assertEqual(["life", "thug"], list(obj.attr_types))
+        self.assertEqual([TypeRef("life"), TypeRef("thug")], list(obj.attr_types))
 
         obj.list = List(item_type="foo")
-        self.assertEqual(["foo"], list(obj.attr_types))
+        self.assertEqual([TypeRef("foo")], list(obj.attr_types))
 
         obj.restriction = Restriction(base="bar")
-        self.assertEqual(["bar"], list(obj.attr_types))
+        self.assertEqual([TypeRef("bar")], list(obj.attr_types))
 
         obj = SimpleType(restriction=Restriction())
         obj.restriction.enumerations.append(Enumeration())

@@ -2,6 +2,7 @@ from unittest import TestCase
 
 from xsdata.codegen.exceptions import CodegenError
 from xsdata.models.enums import Namespace, UseType
+from xsdata.models.mixins import TypeRef
 from xsdata.models.xsd import Annotation, Attribute, Length, Restriction, SimpleType
 
 
@@ -15,16 +16,18 @@ class AttributeTests(TestCase):
         self.assertEqual([], list(obj.attr_types))
 
         obj.ref = "foo"
-        self.assertEqual([obj.ref], list(obj.attr_types))
+        self.assertEqual([TypeRef(obj.ref)], list(obj.attr_types))
 
         obj.type = "bar"
-        self.assertEqual([obj.type], list(obj.attr_types))
+        self.assertEqual([TypeRef(obj.type)], list(obj.attr_types))
 
         obj.simple_type = SimpleType()
         self.assertEqual([], list(obj.attr_types))
 
         obj.simple_type.restriction = Restriction(base="thug")
-        self.assertEqual([obj.simple_type.restriction.base], list(obj.attr_types))
+        self.assertEqual(
+            [TypeRef(obj.simple_type.restriction.base)], list(obj.attr_types)
+        )
 
     def test_property_real_name(self) -> None:
         obj = Attribute(ref="bar")

@@ -2,6 +2,7 @@ import sys
 from unittest import TestCase
 
 from xsdata.models.enums import Namespace, NamespaceType
+from xsdata.models.mixins import TypeRef
 from xsdata.models.xsd import Any
 
 
@@ -21,7 +22,7 @@ class AnyTests(TestCase):
     def test_property_attr_types(self) -> None:
         obj = Any()
         obj.ns_map["xs"] = Namespace.XS.uri
-        self.assertEqual(["xs:anyType"], list(obj.attr_types))
+        self.assertEqual([TypeRef("xs:anyType")], list(obj.attr_types))
 
     def test_property_raw_namespace(self) -> None:
         obj = Any()

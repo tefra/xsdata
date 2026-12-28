@@ -1,10 +1,11 @@
 from unittest import TestCase
 
+from xsdata.models.mixins import TypeRef
 from xsdata.models.xsd import (
-    MaxExclusive,
-    MinExclusive,
-    MinInclusive,
-    MinLength,
+    Enumeration,
+    List,
+    MaxLength,
+    Pattern,
     Restriction,
     SimpleType,
     Union,
@@ -30,7 +31,7 @@ class UnionTests(TestCase):
     def test_property_attr_types(self) -> None:
         obj = Union()
         obj.member_types = "thug life"
-        self.assertEqual(["thug", "life"], list(obj.attr_types))
+        self.assertEqual([TypeRef("thug"), TypeRef("life")], list(obj.attr_types))
 
         obj = Union(
             simple_types=[
@@ -39,26 +40,50 @@ class UnionTests(TestCase):
             ]
         )
 
-        self.assertEqual(["foo", "bar"], list(obj.attr_types))
+        self.assertEqual([TypeRef("foo"), TypeRef("bar")], list(obj.attr_types))
 
-    def test_get_restrictions(self) -> None:
-        first = Restriction(
-            min_exclusive=MinExclusive(value="1"), min_inclusive=MinInclusive(value="2")
-        )
-        second = Restriction(
-            min_length=MinLength(value="3"), max_exclusive=MaxExclusive(value="4")
-        )
+    def test_property_attr_types_with_facets(self) -> None:
         obj = Union(
             simple_types=[
-                SimpleType(restriction=first),
-                SimpleType(restriction=second),
-            ]
+                SimpleType(
+                    restriction=Restriction(
+                        base="foo",
+                        patterns=[Pattern(value="a+")],
+                        max_length=MaxLength(value=4),
+                    )
+                ),
+                SimpleType(list=List(item_type="bar")),
+                SimpleType(
+                    restriction=Restriction(enumerations=[Enumeration(value="c")])
+                ),
+            ],
+            member_types="thug life",
         )
 
-        expected = {
-            "max_exclusive": "4",
-            "min_exclusive": "1",
-            "min_inclusive": "2",
-            "min_length": "3",
-        }
-        self.assertEqual(expected, obj.get_restrictions())
+        expected = [
+            TypeRef("foo", {"max_length": 4, "pattern": "a+"}),
+            TypeRef("bar"),
+            TypeRef("thug"),
+            TypeRef("life"),
+        ]
+        self.assertEqual(expected, list(obj.attr_types))
+
+    def test_property_attr_types_with_nested_union(self) -> None:
+        restriction = Restriction(base="foo", max_length=MaxLength(value=4))
+        inner = Union(simple_types=[SimpleType(restriction=restriction)])
+        obj = Union(simple_types=[SimpleType(union=inner)])
+        self.assertEqual([TypeRef("foo", {"max_length": 4})], list(obj.attr_types))
+
+        outer = Restriction(
+            simple_type=SimpleType(union=inner), max_length=MaxLength(value=2)
+        )
+        obj = Union(simple_types=[SimpleType(restriction=outer)])
+        self.assertEqual([TypeRef("foo", {"max_length": 2})], list(obj.attr_types))
+
+    def test_get_restrictions(self) -> None:
+        restriction = Restriction(base="foo", max_length=MaxLength(value=4))
+        obj = Union(simple_types=[SimpleType(restriction=restriction)])
+        self.assertEqual({}, obj.get_restrictions())
+
+        obj.simple_types.append(SimpleType(list=List(item_type="bar")))
+        self.assertEqual({"tokens": True}, obj.get_restrictions())

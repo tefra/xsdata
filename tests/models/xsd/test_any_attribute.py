@@ -1,6 +1,7 @@
 from unittest import TestCase
 
 from xsdata.models.enums import Namespace, NamespaceType
+from xsdata.models.mixins import TypeRef
 from xsdata.models.xsd import AnyAttribute
 
 
@@ -35,7 +36,7 @@ class AnyAttributeTests(TestCase):
     def test_property_real_type(self) -> None:
         obj = AnyAttribute()
         obj.ns_map["xs"] = Namespace.XS.uri
-        self.assertEqual(["xs:anyType"], list(obj.attr_types))
+        self.assertEqual([TypeRef("xs:anyType")], list(obj.attr_types))
 
     def get_restrictions(self) -> None:
         obj = AnyAttribute()

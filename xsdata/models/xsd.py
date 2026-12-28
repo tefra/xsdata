@@ -18,6 +18,7 @@ from xsdata.models.enums import (
 from xsdata.models.mixins import (
     FACETS,
     ElementBase,
+    TypeRef,
     array_any_element,
     array_element,
     attribute,
@@ -151,9 +152,9 @@ class AnyAttribute(AnnotationBase):
         return f"@{clean_ns}_attributes"
 
     @property
-    def attr_types(self) -> Iterator[str]:
+    def attr_types(self) -> Iterator[TypeRef]:
         """Yields the attr types for this element."""
-        yield DataType.ANY_TYPE.prefixed(self.xs_prefix)
+        yield TypeRef(DataType.ANY_TYPE.prefixed(self.xs_prefix))
 
 
 @dataclass
@@ -190,7 +191,7 @@ class SimpleType(AnnotationBase):
         return DEFAULT_ATTR_NAME
 
     @property
-    def attr_types(self) -> Iterator[str]:
+    def attr_types(self) -> Iterator[TypeRef]:
         """Return the attr types for this element."""
         if not self.is_enumeration and self.restriction:
             yield from self.restriction.attr_types
@@ -226,12 +227,12 @@ class List(AnnotationBase):
         return DEFAULT_ATTR_NAME
 
     @property
-    def attr_types(self) -> Iterator[str]:
+    def attr_types(self) -> Iterator[TypeRef]:
         """Return the attr types for this element."""
         if self.item_type:
-            yield self.item_type
+            yield TypeRef(self.item_type)
         elif self.simple_type:
-            yield from self.simple_type.attr_types
+            yield from (TypeRef(tp.name) for tp in self.simple_type.attr_types)
 
     def get_restrictions(self) -> dict[str, Anything]:
         """Return the restrictions dictionary of this element."""
@@ -262,20 +263,24 @@ class Union(AnnotationBase):
         return DEFAULT_ATTR_NAME
 
     @property
-    def attr_types(self) -> Iterator[str]:
+    def attr_types(self) -> Iterator[TypeRef]:
         """Return the attr types for this element."""
         for simple_type in self.simple_types:
-            yield from simple_type.attr_types
+            facets = simple_type.get_restrictions()
+            facets.pop("tokens", None)
+            for tp in simple_type.attr_types:
+                yield TypeRef(tp.name, {**tp.facets, **facets})
 
-        if self.member_types:
-            yield from self.member_types.split()
+        yield from map(TypeRef, self.bases)
 
     def get_restrictions(self) -> dict[str, Anything]:
-        """Return the restrictions dictionary of this element."""
-        restrictions = {}
-        for simple_type in self.simple_types:
-            restrictions.update(simple_type.get_restrictions())
-        return restrictions
+        """Return the restrictions dictionary of this element.
+
+        The facets belong to the members, not to the union.
+        """
+        if any("tokens" in x.get_restrictions() for x in self.simple_types):
+            return {"tokens": True}
+        return {}
 
 
 @dataclass
@@ -306,14 +311,14 @@ class Attribute(AnnotationBase):
         return True
 
     @property
-    def attr_types(self) -> Iterator[str]:
+    def attr_types(self) -> Iterator[TypeRef]:
         """Return the attr types for this element."""
         if self.simple_type:
             yield from self.simple_type.attr_types
         elif self.type:
-            yield self.type
+            yield TypeRef(self.type)
         elif self.ref:
-            yield self.ref
+            yield TypeRef(self.ref)
 
     @property
     def default_type(self) -> str:
@@ -351,10 +356,10 @@ class AttributeGroup(AnnotationBase):
         return True
 
     @property
-    def attr_types(self) -> Iterator[str]:
+    def attr_types(self) -> Iterator[TypeRef]:
         """Return the attr types for this element."""
         if self.ref:
-            yield self.ref
+            yield TypeRef(self.ref)
 
 
 @dataclass
@@ -390,9 +395,9 @@ class Any(AnnotationBase):
         return self.namespace
 
     @property
-    def attr_types(self) -> Iterator[str]:
+    def attr_types(self) -> Iterator[TypeRef]:
         """Return the attr types for this element."""
-        yield DataType.ANY_TYPE.prefixed(self.xs_prefix)
+        yield TypeRef(DataType.ANY_TYPE.prefixed(self.xs_prefix))
 
     def get_restrictions(self) -> dict[str, Anything]:
         """Return the restrictions dictionary of this element."""
@@ -500,10 +505,10 @@ class Group(AnnotationBase):
         return True
 
     @property
-    def attr_types(self) -> Iterator[str]:
+    def attr_types(self) -> Iterator[TypeRef]:
         """Return the attr types for this element."""
         if self.ref:
-            yield self.ref
+            yield TypeRef(self.ref)
 
     def get_restrictions(self) -> dict[str, Anything]:
         """Return the restrictions dictionary of this element."""
@@ -691,12 +696,12 @@ class Restriction(AnnotationBase):
     simple_type: SimpleType | None = element(name="simpleType")
 
     @property
-    def attr_types(self) -> Iterator[str]:
+    def attr_types(self) -> Iterator[TypeRef]:
         """Return the attr types for this element."""
         if self.simple_type:
             yield from self.simple_type.attr_types
         elif self.base and not self.enumerations:
-            yield self.base
+            yield TypeRef(self.base)
 
     @property
     def real_name(self) -> str:
@@ -908,16 +913,16 @@ class Element(AnnotationBase):
         return datatype.prefixed(self.xs_prefix)
 
     @property
-    def attr_types(self) -> Iterator[str]:
+    def attr_types(self) -> Iterator[TypeRef]:
         """Return the attr types for this element."""
         if self.type:
-            yield self.type
+            yield TypeRef(self.type)
         elif self.ref:
-            yield self.ref
+            yield TypeRef(self.ref)
         elif self.simple_type:
             yield from self.simple_type.attr_types
 
-        yield from (alt.type for alt in self.alternatives if alt.type)
+        yield from (TypeRef(alt.type) for alt in self.alternatives if alt.type)
 
     @property
     def substitutions(self) -> list[str]:

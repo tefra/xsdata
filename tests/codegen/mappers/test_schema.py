@@ -4,6 +4,7 @@ from unittest import mock
 from xsdata.codegen.mappers import SchemaMapper
 from xsdata.codegen.models import Class, Restrictions
 from xsdata.models.enums import DataType, FormType, Tag
+from xsdata.models.mixins import TypeRef
 from xsdata.models.xsd import (
     Alternative,
     Annotation,
@@ -18,6 +19,7 @@ from xsdata.models.xsd import (
     Group,
     List,
     Override,
+    Pattern,
     Redefine,
     Restriction,
     Schema,
@@ -323,7 +325,7 @@ class SchemaMapperTests(FactoryTestCase):
     @mock.patch.object(Attribute, "attr_types", new_callable=mock.PropertyMock)
     @mock.patch.object(SchemaMapper, "build_inner_classes")
     def test_build_attr_types(self, mock_build_inner_classes, mock_attr_types) -> None:
-        mock_attr_types.return_value = ["xs:integer", "xs:string"]
+        mock_attr_types.return_value = [TypeRef("xs:integer"), TypeRef("xs:string")]
         mock_build_inner_classes.return_value = []
 
         item = ClassFactory.create()
@@ -348,7 +350,7 @@ class SchemaMapperTests(FactoryTestCase):
         self, mock_build_inner_classes, mock_attr_types
     ) -> None:
         inner_class = ClassFactory.create(qname="foo")
-        mock_attr_types.return_value = ["xs:integer", "xs:string"]
+        mock_attr_types.return_value = [TypeRef("xs:integer"), TypeRef("xs:string")]
         mock_build_inner_classes.return_value = [inner_class]
 
         item = ClassFactory.create()
@@ -400,6 +402,22 @@ class SchemaMapperTests(FactoryTestCase):
 
         self.assertEqual(["first", "second"], [tp.name for tp in types])
         self.assertEqual(["first", "first", "second"], [x.name for x in item.inner])
+
+    def test_build_attr_types_with_anonymous_union_members(self) -> None:
+        def pattern(value: str) -> SimpleType:
+            return SimpleType(
+                restriction=Restriction(base="a", patterns=[Pattern(value=value)])
+            )
+
+        item = ClassFactory.create(target_namespace="xsdata")
+        union = Union(simple_types=[pattern("a+"), pattern("b+")], member_types="a a")
+
+        expected = [
+            AttrTypeFactory.create(qname="{xsdata}a", facets=(("pattern", "a+"),)),
+            AttrTypeFactory.create(qname="{xsdata}a", facets=(("pattern", "b+"),)),
+            AttrTypeFactory.create(qname="{xsdata}a"),
+        ]
+        self.assertEqual(expected, SchemaMapper.build_attr_types(item, union))
 
     @mock.patch.object(SchemaMapper, "build_class")
     def test_build_inner_classes(self, mock_build_class) -> None:

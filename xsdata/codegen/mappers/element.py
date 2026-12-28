@@ -4,7 +4,7 @@ from xsdata.codegen.mappers.mixins import RawDocumentMapper
 from xsdata.codegen.models import AttrType, Class
 from xsdata.codegen.utils import ClassUtils
 from xsdata.formats.dataclass.models.generics import AnyElement
-from xsdata.models.enums import QNames, Tag
+from xsdata.models.enums import DataType, QNames, Tag
 from xsdata.utils import collections
 from xsdata.utils.namespaces import build_qname, split_qname
 
@@ -32,6 +32,64 @@ class ElementMapper(RawDocumentMapper):
         target = cls.build_class(element, uri)
 
         return list(ClassUtils.flatten(target, f"{location}/{name}"))
+
+    @classmethod
+    def build_simple_classes(cls, classes: list[Class]) -> list[Class]:
+        """Build classes for the simple elements that are classes elsewhere.
+
+        The simple types of these fields are removed, a field is never a union
+        of a class and a simple type.
+
+        Args:
+            classes: The flat classes of all the documents
+
+        Returns:
+            The list of new classes, with the text value or without any attrs.
+        """
+        fields = defaultdict(list)
+        for target in classes:
+            for attr in target.attrs:
+                if attr.tag == Tag.ELEMENT:
+                    key = (target.qname, attr.namespace, attr.name)
+                    fields[key].append(attr)
+
+        result = []
+        for attrs in fields.values():
+            types = [tp for attr in attrs for tp in attr.types]
+            reference = collections.first(tp for tp in types if not tp.native)
+            if not reference:
+                continue
+
+            for attr in attrs:
+                attr.types = [reference.clone()]
+
+            simple_types = [tp for tp in types if tp.native]
+            for tp in collections.unique_sequence(simple_types, key="qname"):
+                target = Class(qname=reference.qname, tag=Tag.ELEMENT, location="")
+                if tp.datatype != DataType.ANY_SIMPLE_TYPE:
+                    cls.build_attr(target, "value", tp, None, Tag.SIMPLE_TYPE)
+                result.append(target)
+
+        return result
+
+    @classmethod
+    def build_nil_values(cls, classes: list[Class]) -> None:
+        """Add an optional value to the nil classes without any content.
+
+        An object is only written as nil, if it has a content field without a value.
+
+        Args:
+            classes: The flat classes of all the documents
+        """
+        with_content = {
+            obj.qname
+            for obj in classes
+            if any(attr.tag != Tag.ATTRIBUTE for attr in obj.attrs)
+        }
+        for obj in classes:
+            if obj.nillable and obj.qname not in with_content:
+                tp = cls.build_attr_type("value", None)
+                cls.build_attr(obj, "value", tp, None, Tag.SIMPLE_TYPE, value=None)
 
     @classmethod
     def build_class(cls, element: AnyElement, parent_namespace: str | None) -> Class:

@@ -265,6 +265,7 @@ class ClassUtilsTests(FactoryTestCase):
         class_a = ClassFactory.elements(3)
         class_a_clone = class_a.clone()
         class_a_clone.mixed = True
+        class_a_clone.nillable = True
         class_a.attrs.pop()
         class_b = ClassFactory.elements(2)
 
@@ -272,6 +273,8 @@ class ClassUtilsTests(FactoryTestCase):
 
         self.assertEqual(2, len(result))
         self.assertTrue(result[0].mixed)
+        self.assertTrue(result[0].nillable)
+        self.assertFalse(result[1].nillable)
 
         self.assertEqual(
             ["attr_B", "attr_C", "attr_D"], [x.name for x in result[0].attrs]

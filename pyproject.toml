@@ -140,6 +140,8 @@ indent-style = "space"
 
 [tool.pytest.ini_options]
 addopts = "--color=yes"
+# Run the benchmarks with their path
+norecursedirs = [".*", "benchmarks", "build", "dist"]
 doctest_optionflags = "NORMALIZE_WHITESPACE"
 
 [tool.coverage.run]

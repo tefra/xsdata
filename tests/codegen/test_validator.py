@@ -104,6 +104,34 @@ class ClassValidatorTests(FactoryTestCase):
             [mock.call(two, one), mock.call(three, one)]
         )
 
+    def test_handle_duplicate_types_with_nested_override(self) -> None:
+        original = ClassFactory.create(tag=Tag.ELEMENT)
+        inner = original.clone(container=Tag.OVERRIDE, help="inner")
+        outer = original.clone(container=Tag.OVERRIDE, help="outer")
+        classes = [original, inner, outer]
+
+        self.validator.handle_duplicate_types(classes)
+        self.assertEqual(["outer"], [x.help for x in classes])
+
+    def test_handle_duplicate_types_with_nested_redefine(self) -> None:
+        original = ClassFactory.create(attrs=[AttrFactory.element(name="one")])
+        inner = original.clone(
+            container=Tag.REDEFINE,
+            attrs=[AttrFactory.element(name="two")],
+            extensions=[ExtensionFactory.reference(original.qname)],
+        )
+        outer = original.clone(
+            container=Tag.REDEFINE,
+            attrs=[AttrFactory.element(name="three")],
+            extensions=[ExtensionFactory.reference(original.qname)],
+        )
+        classes = [original, inner, outer]
+
+        self.validator.handle_duplicate_types(classes)
+        self.assertEqual([outer], classes)
+        self.assertEqual(["one", "two", "three"], [x.name for x in outer.attrs])
+        self.assertEqual([], outer.extensions)
+
     def test_merge_global_types(self) -> None:
         one = ClassFactory.create(
             qname="foo",

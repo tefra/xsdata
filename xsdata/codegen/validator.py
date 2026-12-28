@@ -67,7 +67,8 @@ class ClassValidator:
         If a class is defined more than once, keep either
         the one that was in redefines or overrides, or the
         last definition. If a class was redefined merge
-        circular group attrs and extensions.
+        circular group attrs and extensions, starting from
+        the definition closest to the winner.
 
         In order for two classes to be duplicated they must
         have the same qualified name and be derived from the
@@ -90,7 +91,7 @@ class ClassValidator:
 
             winner = items.pop(index)
 
-            for item in items:
+            for item in reversed(items):
                 classes.remove(item)
 
                 if winner.container == Tag.REDEFINE:
@@ -142,6 +143,7 @@ class ClassValidator:
 
         Classes that were extracted from in xs:override/xs:redefined
         containers have priority, otherwise pick the last in the list.
+        Included schemas come first, so the last container is the outermost.
 
         Args:
             candidates: A list of duplicate class instances
@@ -149,8 +151,8 @@ class ClassValidator:
         Returns:
             The index of winner class or -1 if there is no clear winner.
         """
-        for index, item in enumerate(candidates):
-            if item.container in (Tag.OVERRIDE, Tag.REDEFINE):
+        for index in reversed(range(len(candidates))):
+            if candidates[index].container in (Tag.OVERRIDE, Tag.REDEFINE):
                 return index
 
         return -1

@@ -41,6 +41,9 @@ class ClassTypeTests(TestCase):
         self.assertEqual(1.5, class_type.score_object(0))
         self.assertEqual(1.5, class_type.score_object(False))
         self.assertEqual(1.0, class_type.score_object(""))
+        self.assertEqual(1.5, class_type.score_object([0]))
+        for empty in ([], (), {}):
+            self.assertEqual(0.0, class_type.score_object(empty))
 
 
 class DataclassesTests(TestCase):

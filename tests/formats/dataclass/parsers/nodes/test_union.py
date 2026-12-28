@@ -163,6 +163,15 @@ class UnionNodeTests(TestCase):
         with self.assertRaises(ParserError):
             node.bind("item", None, None, [])
 
+    def test_bind_text_with_empty_list(self) -> None:
+        items = field(default_factory=list, metadata={"type": "Element"})
+        item = make_dataclass("Item", [("a", list[int], items)])
+
+        objects = []
+        node = self.create_node(str | item)
+        self.assertTrue(node.bind("item", "a", None, objects))
+        self.assertEqual([("item", "a")], objects)
+
     def test_bind_with_mixed_content(self) -> None:
         item = make_dataclass("Item", [("a", int, attribute())])
 

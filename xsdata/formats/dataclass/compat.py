@@ -93,7 +93,7 @@ class ClassType(abc.ABC):
         """Score a binding model instance by its field values types.
 
         Weights:
-            1. None: 0
+            1. None or an empty collection: 0
             2. str: 1
             3. *: 1.5
 
@@ -111,10 +111,10 @@ class ClassType(abc.ABC):
             if isinstance(value, str):
                 return 1.0
 
-            if value is not None:
-                return 1.5
+            if value is None or (isinstance(value, (list, tuple, dict)) and not value):
+                return 0.0
 
-            return 0.0
+            return 1.5
 
         if self.is_model(obj):
             if names is None:

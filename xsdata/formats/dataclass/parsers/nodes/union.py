@@ -11,6 +11,7 @@ from xsdata.formats.dataclass.parsers import bases
 from xsdata.formats.dataclass.parsers.config import ParserConfig
 from xsdata.formats.dataclass.parsers.mixins import EventsHandler, XmlNode
 from xsdata.formats.dataclass.parsers.utils import ParserUtils
+from xsdata.models.enums import Namespace
 from xsdata.utils.namespaces import target_uri
 
 
@@ -83,7 +84,7 @@ class UnionNode(XmlNode):
             parent_ns: The parent namespace
         """
         if not self.context.class_type.is_model(candidate):
-            return not self.attrs
+            return all(target_uri(qname) == Namespace.XSI.uri for qname in self.attrs)
 
         meta = self.context.build(
             candidate, parent_ns=parent_ns, globalns=self.config.globalns
@@ -162,7 +163,8 @@ class UnionNode(XmlNode):
             fail_on_unexpected_root=False,
         )
 
-        only_text = bool(text and text.strip()) and len(self.events) == 2
+        no_children = len(self.events) == 2
+        only_text = no_children and bool(text and text.strip())
         for candidate in self.candidates:
             result: Any = None
             drops_text = False
@@ -176,7 +178,7 @@ class UnionNode(XmlNode):
                         handler=EventsHandler,
                     )
                     result = parser.parse(self.events, candidate)
-                else:
+                elif no_children:
                     result = ParserUtils.parse_var(
                         meta=self.meta,
                         var=self.var,
@@ -195,7 +197,7 @@ class UnionNode(XmlNode):
                 obj = result
 
         if obj is None:
-            is_empty = not text and len(self.events) == 2
+            is_empty = not text and no_children
             is_model = self.context.class_type.is_model
             if not is_empty or all(map(is_model, self.candidates)):
                 raise ParserError(f"Failed to parse union node: {self.var.qname}")

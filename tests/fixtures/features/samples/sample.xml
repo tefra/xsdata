@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<features xmlns="urn:features">
+  <order orderDate="1999-10-20">
+    <shipTo country="US">
+      <street>123 Maple Street</street>
+      <zip>90952</zip>
+    </shipTo>
+    <billTo country="US">
+      <street>8 Oak Avenue</street>
+      <zip>95819</zip>
+    </billTo>
+    <comment>Hurry, my lawn is going wild!</comment>
+    <products>
+      <product partNum="872-AA">
+        <quantity>1</quantity>
+        <USPrice>148.95</USPrice>
+        <comment>Confirm this is electric</comment>
+      </product>
+      <product partNum="926-AA">
+        <quantity>2</quantity>
+        <USPrice>39.98</USPrice>
+        <shipDate>1999-05-21</shipDate>
+      </product>
+    </products>
+  </order>
+  <clashes>
+    <anonymous>
+      <value>1</value>
+    </anonymous>
+    <typed>
+      <value>a</value>
+    </typed>
+    <item>
+      <x>2</x>
+      <y>3</y>
+    </item>
+    <member>
+      <x>4</x>
+    </member>
+    <color>red</color>
+  </clashes>
+  <compound>
+    <alpha a="true"/>
+    <alpha a="true"/>
+    <bravo b="true"/>
+    <alpha a="true"/>
+    <charlie>a b c</charlie>
+    <bravo b="true"/>
+    <charlie>d e f</charlie>
+  </compound>
+  <wrapper>
+    <alphas>
+      <alpha>ααα</alpha>
+    </alphas>
+    <bravos>
+      <bravo>1</bravo>
+      <bravo>2</bravo>
+    </bravos>
+    <charlies>
+      <charlie lang="en">δδδ</charlie>
+      <charlie>eee</charlie>
+    </charlies>
+  </wrapper>
+  <book>
+    <title>The First Book</title>
+    <genre>fiction</genre>
+    <publisher>
+      <name>Penguin</name>
+    </publisher>
+    <available>yes</available>
+  </book>
+  <weight unit="kg">2.5</weight>
+</features>

@@ -34,17 +34,17 @@ $ pip install xsdata[cli,lxml,soap]
 
 ```console
 $ # Generate models
-$ xsdata generate tests/fixtures/primer/order.xsd --package tests.fixtures.primer
+$ xsdata generate tests/fixtures/books/schema.xsd --package tests.fixtures.books
 ```
 
 ```python
->>> from tests.fixtures.primer import PurchaseOrder
+>>> from tests.fixtures.books import Books
 >>> from xsdata.formats.dataclass.parsers import XmlParser
 >>>
 >>> parser = XmlParser()
->>> order = parser.parse("tests/fixtures/primer/sample.xml", PurchaseOrder)
->>> order.bill_to
-Usaddress(name='Robert Smith', street='8 Oak Avenue', city='Old Town', state='PA', zip=Decimal('95819'), country='US')
+>>> books = parser.parse("tests/fixtures/books/books.xml", Books)
+>>> books.book[0]
+BookForm(author='Hightower, Kim', title='The First Book', genre='Fiction', price=44.95, pub_date=XmlDate(2000, 10, 1), review='An amazing story of nothing.', id='bk001', lang='en')
 ```
 
 Check the [documentation](https://xsdata.readthedocs.io) for more ✨✨✨

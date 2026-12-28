@@ -15,21 +15,21 @@
 ## Filenames
 
 ```python
->>> from tests.fixtures.primer import PurchaseOrder
+>>> from tests.fixtures.books import Books
 ...
->>> order = parser.parse("tests/fixtures/primer/sample.xml", PurchaseOrder)
->>> order.bill_to
-Usaddress(name='Robert Smith', street='8 Oak Avenue', city='Old Town', state='PA', zip=Decimal('95819'), country='US')
+>>> books = parser.parse("tests/fixtures/books/books.xml", Books)
+>>> books.book[0]
+BookForm(author='Hightower, Kim', title='The First Book', genre='Fiction', price=44.95, pub_date=XmlDate(2000, 10, 1), review='An amazing story of nothing.', id='bk001', lang='en')
 
 ```
 
 ## File-like objects
 
 ```python
->>> with open("tests/fixtures/primer/sample.xml", "rb") as fp:
-...     order = parser.parse(fp, PurchaseOrder)
->>> order.bill_to.street
-'8 Oak Avenue'
+>>> with open("tests/fixtures/books/books.xml", "rb") as fp:
+...     books = parser.parse(fp, Books)
+>>> books.book[0].title
+'The First Book'
 
 ```
 
@@ -38,30 +38,30 @@ Usaddress(name='Robert Smith', street='8 Oak Avenue', city='Old Town', state='PA
 ```python
 >>> from pathlib import Path
 >>>
->>> xml_string = Path("tests/fixtures/primer/sample.xml").read_text()
->>> order = parser.from_string(xml_string, PurchaseOrder)
->>> order.bill_to.street
-'8 Oak Avenue'
+>>> xml_string = Path("tests/fixtures/books/books.xml").read_text()
+>>> books = parser.from_string(xml_string, Books)
+>>> books.book[0].title
+'The First Book'
 
 ```
 
 ## Bytes
 
 ```python
->>> xml_bytes = Path("tests/fixtures/primer/sample.xml").read_bytes()
->>> order = parser.from_bytes(xml_bytes, PurchaseOrder)
->>> order.bill_to.street
-'8 Oak Avenue'
+>>> xml_bytes = Path("tests/fixtures/books/books.xml").read_bytes()
+>>> books = parser.from_bytes(xml_bytes, Books)
+>>> books.book[0].title
+'The First Book'
 
 ```
 
 ## pathlib.Path
 
 ```python
->>> file_path = Path("tests/fixtures/primer/sample.xml")
->>> order = parser.from_path(file_path, PurchaseOrder)
->>> order.bill_to.street
-'8 Oak Avenue'
+>>> file_path = Path("tests/fixtures/books/books.xml")
+>>> books = parser.from_path(file_path, Books)
+>>> books.book[0].title
+'The First Book'
 
 ```
 
@@ -76,13 +76,13 @@ Using [`lxml`][] with
 ```python
 >>> import lxml
 >>> from xsdata.formats.dataclass.parsers.handlers import LxmlEventHandler
->>> from tests.fixtures.primer import Usaddress
+>>> from tests.fixtures.books import BookForm
 ...
 >>> parser = XmlParser(handler=LxmlEventHandler)
->>> tree = lxml.etree.parse("tests/fixtures/primer/sample.xml")
->>> bill_to = parser.parse(tree.find('.//billTo'), Usaddress)
->>> bill_to
-Usaddress(name='Robert Smith', street='8 Oak Avenue', city='Old Town', state='PA', zip=Decimal('95819'), country='US')
+>>> tree = lxml.etree.parse("tests/fixtures/books/books.xml")
+>>> book = parser.parse(tree.find('.//book'), BookForm)
+>>> book
+BookForm(author='Hightower, Kim', title='The First Book', genre='Fiction', price=44.95, pub_date=XmlDate(2000, 10, 1), review='An amazing story of nothing.', id='bk001', lang='en')
 
 ```
 
@@ -96,10 +96,10 @@ Using the [`xml`][] module with
 >>> from xsdata.formats.dataclass.parsers.handlers import XmlEventHandler
 ...
 >>> parser = XmlParser(handler=XmlEventHandler)
->>> tree = ElementTree.parse("tests/fixtures/primer/sample.xml")
->>> ship_to = parser.parse(tree.find('.//shipTo'), Usaddress)
->>> ship_to
-Usaddress(name='Alice Smith', street='123 Maple Street', city='Mill Valley', state='CA', zip=Decimal('90952'), country='US')
+>>> tree = ElementTree.parse("tests/fixtures/books/books.xml")
+>>> book = parser.parse(tree.find('.//book[2]'), BookForm)
+>>> book
+BookForm(author='Nagata, Suanne', title='Becoming Somebody', genre='Biography', price=33.95, pub_date=XmlDate(2001, 1, 10), review='A masterpiece of the fine art of gossiping.', id='bk002', lang='en')
 
 ```
 
@@ -144,9 +144,9 @@ It's optimal to provide the target class but completely optional. The parser can
 all the imported modules to find a matching dataclass.
 
 ```python
->>> order = parser.parse("tests/fixtures/primer/sample.xml")
->>> type(order)
-<class 'tests.fixtures.primer.order.PurchaseOrder'>
+>>> books = parser.parse("tests/fixtures/books/books.xml")
+>>> type(books)
+<class 'tests.fixtures.books.books.Books'>
 
 ```
 
@@ -197,9 +197,9 @@ features.
 >>> from xsdata.formats.dataclass.parsers.handlers import XmlEventHandler
 ...
 >>> parser = XmlParser(handler=XmlEventHandler)
->>> order = parser.parse("tests/fixtures/primer/sample.xml")
->>> order.bill_to.street
-'8 Oak Avenue'
+>>> books = parser.parse("tests/fixtures/books/books.xml")
+>>> books.book[0].title
+'The First Book'
 
 ```
 
@@ -222,10 +222,10 @@ exception, the message stays the same.
 >>> from xsdata.exceptions import ParserError
 ...
 >>> try:
-...     parser.from_string("<purchaseOrder>\n  <foo/>\n</purchaseOrder>", PurchaseOrder)
+...     parser.from_string("<books xmlns='urn:books'>\n  <foo/>\n</books>", Books)
 ... except ParserError as e:
 ...     print(e, e.__notes__)
-Unknown property purchaseOrder:foo ['line 2']
+Unknown property {urn:books}books:{urn:books}foo ['line 2']
 
 ```
 

@@ -10,6 +10,7 @@ from tests.fixtures.models import (
     AttrsType,
     BaseC,
     BaseType,
+    Charlie,
     ChoiceType,
     ExtendedType,
     FixedType,
@@ -19,8 +20,8 @@ from tests.fixtures.models import (
     TypeC,
     TypeD,
     UnionType,
+    Wrapper,
 )
-from tests.fixtures.wrapper import Charlie, Wrapper
 from xsdata.exceptions import ParserError
 from xsdata.formats.dataclass.context import XmlContext
 from xsdata.formats.dataclass.models.elements import XmlType

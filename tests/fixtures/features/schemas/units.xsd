@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:u="urn:units" targetNamespace="urn:units">
+  <xs:simpleType name="stdUnit">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="m"/>
+      <xs:enumeration value="kg"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="miscUnit">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="%"/>
+      <xs:enumeration value="NA"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="unit">
+    <xs:union memberTypes="u:stdUnit u:miscUnit"/>
+  </xs:simpleType>
+</xs:schema>

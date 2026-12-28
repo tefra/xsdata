@@ -181,6 +181,33 @@ features.
     You can also extend one of them if you want to do any optimizations or
     customize the default behaviour.
 
+## Line numbers in errors
+
+When parsing fails, the traceback ends with the line of the element that failed. The
+line is a
+[note](https://docs.python.org/3/library/exceptions.html#BaseException.add_note) of the
+exception, the message stays the same.
+
+```python
+>>> from xsdata.exceptions import ParserError
+...
+>>> try:
+...     parser.from_string("<purchaseOrder>\n  <foo/>\n</purchaseOrder>", PurchaseOrder)
+... except ParserError as e:
+...     print(e, e.__notes__)
+Unknown property purchaseOrder:foo ['line 2']
+
+```
+
+- Conversion warnings don't have a line, unless
+  [`fail_on_converter_warnings`](basics.md#fail_on_converter_warnings) turns them into
+  errors.
+- If a start tag spans several lines, `LxmlEventHandler` gives its last line and
+  `XmlEventHandler` its first.
+- After line 65,534 `LxmlEventHandler` can be a line off or give none.
+- `XmlEventHandler` gives no line for parsed trees, documents with XML inclusions and
+  streams that can't be rewound.
+
 ## XML Inclusions
 
 XML Inclusions (XInclude) is a W3C specification that defines a way to include XML

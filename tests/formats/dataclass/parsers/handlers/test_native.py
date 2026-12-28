@@ -1,3 +1,4 @@
+import io
 import sys
 from unittest.case import TestCase
 from xml import etree
@@ -38,6 +39,26 @@ class XmlEventHandlerTests(EventHandlerCases, TestCase):
         tree = etree.ElementTree.parse(str(path))
         result = self.parser.parse(tree.find(".//book"), BookForm)
         self.assertEqual(books.book[0], result)
+
+    def test_parse_adds_line_to_errors_of_streams(self) -> None:
+        class Pipe(io.BytesIO):
+            def seekable(self) -> bool:
+                return False
+
+        xml = b"<books>\n<foo/></books>"
+        offset = io.BytesIO(b"\n\n" + xml)
+        offset.seek(2)
+        sources = {
+            "offset": (offset, ["line 2"]),
+            "text": (io.StringIO(xml.decode()), ["line 2"]),
+            "pipe": (Pipe(xml), []),
+        }
+        for name, (source, notes) in sources.items():
+            with self.subTest(name=name):
+                with self.assertRaises(ParserError) as cm:
+                    self.parser.parse(source, Books)
+
+                self.assertEqual(notes, getattr(cm.exception, "__notes__", []))
 
     @pytest.mark.skipif(sys.platform == "win32", reason="urljoin + path sep")
     def test_parse_with_xinclude(self) -> None:

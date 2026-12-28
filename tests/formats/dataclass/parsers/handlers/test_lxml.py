@@ -9,6 +9,7 @@ from tests.fixtures.books import BookForm, Books
 from tests.fixtures.books.fixtures import books
 from tests.fixtures.models import Paragraph
 from tests.formats.dataclass.parsers.handlers.cases import EventHandlerCases
+from xsdata.exceptions import ParserError
 from xsdata.formats.dataclass.parsers import XmlParser
 from xsdata.formats.dataclass.parsers.config import ParserConfig
 from xsdata.formats.dataclass.parsers.handlers import LxmlEventHandler
@@ -27,6 +28,21 @@ class LxmlEventHandlerTests(EventHandlerCases, TestCase):
         tree = etree.parse(str(path))
         result = self.parser.parse(tree.find(".//book"), BookForm)
         self.assertEqual(books.book[0], result)
+
+    def test_parse_adds_no_line_to_errors_without_one(self) -> None:
+        sources = {
+            "built tree": etree.fromstring("<books/>"),
+            "line over the limit": etree.fromstring(
+                "<books" + "\n" * 70000 + "><foo/></books>"
+            ),
+        }
+        sources["built tree"].append(etree.Element("foo"))
+        for name, source in sources.items():
+            with self.subTest(name=name):
+                with self.assertRaises(ParserError) as cm:
+                    self.parser.parse(source, Books)
+
+                self.assertFalse(hasattr(cm.exception, "__notes__"))
 
     def test_parse_with_xinclude(self) -> None:
         path = fixtures_dir.joinpath("books/books-xinclude.xml")

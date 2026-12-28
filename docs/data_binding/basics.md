@@ -219,6 +219,7 @@ parsing when you pass the target class.
 Traceback (most recent call last):
 ...
 xsdata.exceptions.ParserError: Root element `Foo` doesn't match `Person`
+line 1
 
 ```
 

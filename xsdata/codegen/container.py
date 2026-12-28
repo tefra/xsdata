@@ -102,7 +102,7 @@ class ClassContainer:
                 ValidateAttributesOverrides(self),
             ],
             Steps.CLEANUP: [
-                VacuumInnerClasses(),
+                VacuumInnerClasses(self),
             ],
             Steps.FINALIZE: [
                 DetectCircularReferences(self),

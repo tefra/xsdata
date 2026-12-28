@@ -5,7 +5,7 @@ from unittest.case import TestCase
 
 from tests.fixtures.books import BookForm, Books
 from tests.fixtures.datatypes import Telephone
-from tests.fixtures.wrapper import Wrapper
+from tests.fixtures.models import Wrapper
 from xsdata.formats.dataclass.models.generics import AnyElement, DerivedElement
 from xsdata.formats.dataclass.serializers import DictEncoder, DictFactory
 from xsdata.models.datatype import XmlDate

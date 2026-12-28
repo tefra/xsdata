@@ -222,3 +222,51 @@ class TypeNS1(TypeNS2):
         namespace = "ns1"
 
     x2: int = field(metadata={"type": "Element"})
+
+
+@dataclass(kw_only=True)
+class Charlie:
+    class Meta:
+        name = "charlie"
+        namespace = "xsdata"
+
+    value: str = field()
+    lang: object | None = field(
+        default=None,
+        metadata={
+            "type": "Attribute",
+        },
+    )
+
+
+@dataclass(kw_only=True)
+class Wrapper:
+    class Meta:
+        name = "wrapper"
+        namespace = "xsdata"
+
+    alphas: str = field(
+        metadata={
+            "wrapper": "alphas",
+            "name": "alpha",
+            "type": "Element",
+        }
+    )
+    bravos: list[int] = field(
+        default_factory=list,
+        metadata={
+            "wrapper": "bravos",
+            "name": "bravo",
+            "type": "Element",
+            "min_occurs": 1,
+        },
+    )
+    charlies: list[Charlie] = field(
+        default_factory=list,
+        metadata={
+            "wrapper": "charlies",
+            "name": "charlie",
+            "type": "Element",
+            "min_occurs": 1,
+        },
+    )

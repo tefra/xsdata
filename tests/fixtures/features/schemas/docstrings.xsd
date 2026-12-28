@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- docs/codegen/docstrings.md loads the models of every docstring style. No
+     target namespace, the features schema gives it one -->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" elementFormDefault="qualified">
+  <xs:element name="book">
+    <xs:annotation>
+      <xs:appinfo>catalog</xs:appinfo>
+      <xs:appinfo>library</xs:appinfo>
+      <xs:documentation>
+        A book in the library. """Every copy""" has its own entry, also when the title and the edition are the same.
+
+        The files are in C:\Books, sorted by "author", "title"
+      </xs:documentation>
+    </xs:annotation>
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="title" type="Title">
+          <xs:annotation>
+            <xs:documentation>The full title, """subtitle""" included, exactly as it is printed on the cover</xs:documentation>
+          </xs:annotation>
+        </xs:element>
+        <xs:element name="genre" type="Genre"/>
+        <xs:element name="publisher">
+          <xs:annotation>
+            <xs:documentation>Who printed this copy</xs:documentation>
+          </xs:annotation>
+          <xs:complexType>
+            <xs:annotation>
+              <xs:documentation>A publishing house.</xs:documentation>
+            </xs:annotation>
+            <xs:sequence>
+              <xs:element name="name" type="xs:string">
+                <xs:annotation>
+                  <xs:documentation>The '''registered''' name</xs:documentation>
+                </xs:annotation>
+              </xs:element>
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+        <xs:element name="available">
+          <xs:simpleType>
+            <xs:restriction base="xs:string">
+              <xs:enumeration value="yes"/>
+              <xs:enumeration value="no"/>
+            </xs:restriction>
+          </xs:simpleType>
+        </xs:element>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+  <xs:complexType name="Title">
+    <xs:annotation>
+      <xs:documentation>Known as "title", "name" or "heading"</xs:documentation>
+    </xs:annotation>
+    <xs:simpleContent>
+      <xs:extension base="xs:string"/>
+    </xs:simpleContent>
+  </xs:complexType>
+  <xs:simpleType name="Genre">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="fiction">
+        <xs:annotation>
+          <xs:documentation>Novels and """short""" stories, see C:\Books</xs:documentation>
+        </xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="biography">
+        <xs:annotation>
+          <xs:documentation>Lives of real people</xs:documentation>
+        </xs:annotation>
+      </xs:enumeration>
+    </xs:restriction>
+  </xs:simpleType>
+</xs:schema>

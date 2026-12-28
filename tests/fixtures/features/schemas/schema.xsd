@@ -1,0 +1,198 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:f="urn:features" xmlns:u="urn:units" targetNamespace="urn:features" elementFormDefault="qualified">
+  <xs:include schemaLocation="docstrings.xsd"/>
+  <xs:import namespace="urn:units" schemaLocation="units.xsd"/>
+  <xs:element name="features">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element ref="f:order"/>
+        <xs:element ref="f:clashes"/>
+        <xs:element ref="f:compound"/>
+        <xs:element ref="f:wrapper"/>
+        <xs:element ref="f:book"/>
+        <xs:element name="weight" type="f:Measurement"/>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+
+  <!-- order: named types, facets, a fixed attribute and a nested anonymous type -->
+  <xs:element name="order" type="f:Order"/>
+  <xs:element name="comment" type="xs:string"/>
+  <xs:complexType name="Order">
+    <xs:sequence>
+      <xs:element name="shipTo" type="f:Address"/>
+      <xs:element name="billTo" type="f:Address"/>
+      <xs:element ref="f:comment" minOccurs="0"/>
+      <xs:element name="products" type="f:Products"/>
+    </xs:sequence>
+    <xs:attribute name="orderDate" type="xs:date"/>
+  </xs:complexType>
+  <xs:complexType name="Address">
+    <xs:sequence>
+      <xs:element name="street" type="xs:string"/>
+      <xs:element name="zip" type="xs:decimal"/>
+    </xs:sequence>
+    <xs:attribute name="country" type="xs:NMTOKEN" fixed="US"/>
+  </xs:complexType>
+  <xs:complexType name="Products">
+    <xs:sequence>
+      <xs:element name="product" minOccurs="0" maxOccurs="unbounded">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="quantity">
+              <xs:simpleType>
+                <xs:restriction base="xs:positiveInteger">
+                  <xs:maxExclusive value="100"/>
+                </xs:restriction>
+              </xs:simpleType>
+            </xs:element>
+            <xs:element name="USPrice" type="xs:decimal"/>
+            <xs:element ref="f:comment" minOccurs="0"/>
+            <xs:element name="shipDate" type="xs:date" minOccurs="0"/>
+          </xs:sequence>
+          <xs:attribute name="partNum" type="f:SKU" use="required"/>
+        </xs:complexType>
+      </xs:element>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:simpleType name="SKU">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="\d{3}-[A-Z]{2}"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <!-- clashes: elements and types with the same name -->
+  <xs:element name="clashes">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="anonymous">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="value" type="xs:int"/>
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+        <xs:element name="typed" type="f:item"/>
+        <xs:element ref="f:item"/>
+        <xs:element ref="f:head"/>
+        <xs:element name="color" type="f:color" default="blue"/>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+  <xs:element name="item">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="x" type="xs:int"/>
+        <xs:element name="y" type="xs:int"/>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+  <xs:complexType name="item">
+    <xs:sequence>
+      <xs:element name="value" type="xs:string"/>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:element name="head" type="xs:anyType" abstract="true"/>
+  <xs:element name="member" substitutionGroup="f:head">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="x" type="xs:int"/>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+  <xs:complexType name="member">
+    <xs:sequence>
+      <xs:element name="y" type="xs:string"/>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:element name="color">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="r" type="xs:int"/>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+  <xs:simpleType name="color">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="red"/>
+      <xs:enumeration value="blue"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <!-- compound and wrapper: docs/codegen/config.md loads the marked sections -->
+  <!-- -8<- [start:compound] -->
+  <xs:element name="compound">
+    <xs:complexType>
+      <xs:choice maxOccurs="unbounded">
+        <xs:element ref="f:alpha"/>
+        <xs:element ref="f:bravo"/>
+        <xs:element name="charlie" type="f:tokens"/>
+      </xs:choice>
+    </xs:complexType>
+  </xs:element>
+  <!-- -8<- [end:compound] -->
+  <xs:element name="alpha">
+    <xs:complexType>
+      <xs:attribute name="a" type="xs:boolean" fixed="true"/>
+    </xs:complexType>
+  </xs:element>
+  <xs:element name="bravo">
+    <xs:complexType>
+      <xs:attribute name="b" type="xs:boolean" fixed="true"/>
+    </xs:complexType>
+  </xs:element>
+  <xs:simpleType name="tokens">
+    <xs:restriction base="xs:NMTOKENS"/>
+  </xs:simpleType>
+
+  <!-- -8<- [start:wrapper] -->
+  <xs:element name="wrapper">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element ref="f:alphas"/>
+        <xs:element ref="f:bravos"/>
+        <xs:element ref="f:charlies"/>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+  <xs:element name="alphas">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="alpha" type="xs:string"/>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+  <xs:element name="bravos">
+    <xs:complexType>
+      <xs:sequence maxOccurs="unbounded">
+        <xs:element name="bravo" type="xs:int"/>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+  <xs:element name="charlies">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element ref="f:charlie" maxOccurs="unbounded"/>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+  <!-- -8<- [end:wrapper] -->
+  <xs:element name="charlie">
+    <xs:complexType>
+      <xs:simpleContent>
+        <xs:extension base="xs:string">
+          <xs:attribute name="lang"/>
+        </xs:extension>
+      </xs:simpleContent>
+    </xs:complexType>
+  </xs:element>
+
+  <!-- names: an attribute and its imported type share a name -->
+  <xs:complexType name="Measurement">
+    <xs:simpleContent>
+      <xs:extension base="xs:double">
+        <xs:attribute name="unit" type="u:unit"/>
+      </xs:extension>
+    </xs:simpleContent>
+  </xs:complexType>
+</xs:schema>

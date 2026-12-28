@@ -140,7 +140,7 @@ choice or complex sequence elements. When you enable compound fields, these elem
 grouped into a single field.
 
 ```xml
---8<-- "tests/fixtures/compound/schema.xsd:2:10"
+--8<-- "tests/fixtures/features/schemas/schema.xsd:compound"
 ```
 
 If an xsd restriction removes some of the choices, or requires one of them, the subclass
@@ -185,7 +185,7 @@ The wrapper and wrapped elements can't be optional. If the wrapped value is a li
 must have minimum `occurs >= 1`.
 
 ```xml
---8<-- "tests/fixtures/wrapper/schema.xsd:2:17"
+--8<-- "tests/fixtures/features/schemas/schema.xsd:wrapper"
 ```
 
 **Default Value:** `False`

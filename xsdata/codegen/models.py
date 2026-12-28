@@ -538,6 +538,8 @@ class Class(CodegenModel):
         parent: The parent outer class
         content: The places of all the elements in the class content by attr key
         accepts_nil: Specifies whether a nillable element uses this class
+
+    Attributes:
         ref: The number the types use to reference this class
     """
 

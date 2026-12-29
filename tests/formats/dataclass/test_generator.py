@@ -94,7 +94,8 @@ class DataclassGeneratorTests(FactoryTestCase):
         with self.assertRaises(CodegenError) as cm:
             next(self.generator.render(classes))
 
-        self.assertEqual({"classes": ["foo.a.FooBar"]}, cm.exception.meta)
+        self.assertEqual(["foo.a.FooBar"], cm.exception.meta["classes"])
+        self.assertIn("class substitution", cm.exception.meta["help"])
 
     def test_render_package(self) -> None:
         classes = [

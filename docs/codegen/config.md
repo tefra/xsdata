@@ -160,9 +160,19 @@ Generate relative instead of absolute imports.
 
 ### CompoundFields
 
-xsdata relies on the field ordering for serialization. This process fails for repeating
-choice or complex sequence elements. When you enable compound fields, these elements are
-grouped into a single field.
+The elements are written in the order of the fields. One order isn't enough for some
+schemas:
+
+- A choice that repeats, like `(a | b)*`
+- An uneven sequence, like `(a, b, a)`
+- A sequence that repeats with optional or repeating elements, like `(a, b?)*`
+- Branches with the same elements in a different order, like `(a, b) | (b, a)`
+
+Even sequences, like `(a, b)*`, don't need compound fields, they use the
+[`sequence`](../models/fields.md#sequence) metadata.
+
+When you enable compound fields, these elements are grouped into a single field that
+keeps the order of the document.
 
 ```xml
 --8<-- "tests/fixtures/features/schemas/schema.xsd:compound"

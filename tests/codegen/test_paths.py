@@ -39,6 +39,18 @@ class PathsTests(TestCase):
         )
         self.assertFalse(paths.is_exclusive((first, own), (second, own)))
 
+    def test_is_before(self) -> None:
+        seq, choice = ("s", 1, 1, 1), ("c", 2, 1, 1)
+        first, second = ("e", 3, 1, 1), ("e", 4, 1, 1)
+        substitute = (("c", -4, 1, 1), ("e", 9, 1, 1))
+
+        self.assertTrue(paths.is_before((seq, first), (seq, second)))
+        self.assertFalse(paths.is_before((seq, second), (seq, first)))
+        self.assertTrue(paths.is_before((seq, first), (seq, choice, second)))
+        self.assertTrue(paths.is_before((seq, *substitute), (seq, second)))
+        self.assertFalse(paths.is_before((seq, choice, first), (seq, choice, second)))
+        self.assertFalse(paths.is_before((first,), (second,)))
+
     def test_occurrences(self) -> None:
         """Test the content (a{2},(b|(c,b?)){1,3})."""
         sequence, choice, branch = ("s", 1, 1, 1), ("c", 2, 1, 3), ("s", 3, 1, 1)

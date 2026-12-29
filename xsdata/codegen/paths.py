@@ -39,9 +39,28 @@ def steps_below(place: Place, container: int | None) -> Place:
 
 def is_exclusive(first: Place, second: Place) -> bool:
     """Return whether two places are in different branches of a choice."""
-    pairs = zip(first[:-1], second[:-1], strict=False)
-    shared = [a for a, _b in takewhile(lambda pair: pair[0] == pair[1], pairs)]
+    shared = _shared_steps(first[:-1], second[:-1])
     return first[:-1] != second[:-1] and bool(shared) and shared[-1][0] == CHOICE
+
+
+def is_before(first: Place, second: Place) -> bool:
+    """Return whether an element comes first, when both can occur together."""
+    shared = _shared_steps(first, second)
+    return (
+        bool(shared)
+        and shared[-1][0] != CHOICE
+        and _position(first) < _position(second)
+    )
+
+
+def _shared_steps(first: Place, second: Place) -> list[Step]:
+    pairs = zip(first, second, strict=False)
+    return [a for a, _b in takewhile(lambda pair: pair[0] == pair[1], pairs)]
+
+
+def _position(place: Place) -> int:
+    """Return the position of an element, or of the one it substitutes."""
+    return next((-1 - step[1] for step in place if step[1] < 0), place[-1][1])
 
 
 def build_tree(places: list[Place]) -> Tree:

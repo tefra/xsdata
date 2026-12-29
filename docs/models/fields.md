@@ -158,7 +158,7 @@ XML Types this attribute is ignored.
 
 ### `sequence`
 
-Fields will the same sequence number are rendered sequentially.
+Fields with the same sequence number are rendered sequentially.
 
 ```python
 >>> @dataclass

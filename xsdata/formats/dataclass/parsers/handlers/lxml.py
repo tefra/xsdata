@@ -18,16 +18,24 @@ class Utf8Stream:
 
     Attributes:
         name: The file name, lxml uses it to find relative XIncludes
+        started: Whether the first characters were read
     """
 
     def __init__(self, stream: Any) -> None:
         """Initialize the stream."""
         self.stream = stream
         self.name = getattr(stream, "name", None)
+        self.started = False
 
     def read(self, size: int = -1) -> bytes:
         """Read up to size characters, encoded as UTF-8."""
-        return self.stream.read(size).encode()
+        text = self.stream.read(size)
+        if not self.started:
+            # lxml on Windows can fail on the byte order mark
+            text = text.removeprefix("\ufeff")
+            self.started = True
+
+        return text.encode()
 
 
 class LxmlEventHandler(XmlHandler):

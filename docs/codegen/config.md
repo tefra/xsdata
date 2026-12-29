@@ -31,6 +31,18 @@ $ xsdata generate project/schemas --config project/.xsdata.xml
 
 !!! Info "CLI options override the project configuration settings."
 
+**Update after an upgrade**
+
+```console
+$ xsdata init-config project/.xsdata.xml
+```
+
+This adds the new options with their default values and keeps yours. It removes comments
+and the options that no longer exist, so check the changes before you commit them. If an
+option was renamed, set the new one yourself.
+
+The generator warns about the options it doesn't know, and ignores them.
+
 ## Output Settings
 
 Configuration settings related to output generation.

@@ -98,6 +98,12 @@ class CliTests(TestCase):
         self.assertEqual(StructureStyle.NAMESPACES, config.output.structure_style)
         self.assertEqual([source.as_uri()], mock_process.call_args[0][0])
 
+    def test_generate_with_missing_configuration_file(self) -> None:
+        result = self.runner.invoke(cli, ["generate", "a.xsd", "--config", "nope.xml"])
+
+        self.assertEqual(2, result.exit_code)
+        self.assertIn("File 'nope.xml' does not exist", result.output)
+
     @mock.patch.object(ResourceTransformer, "process")
     @mock.patch.object(ResourceTransformer, "__init__", return_value=None)
     def test_generate_with_debug_mode(self, *args) -> None:

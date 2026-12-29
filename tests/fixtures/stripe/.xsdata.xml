@@ -2,7 +2,7 @@
 <Config xmlns="http://pypi.org/project/xsdata" version="22.1">
   <Output maxLineLength="79">
     <Package>tests.fixtures.stripe.models.balance</Package>
-    <Format repr="true" eq="true" order="true" unsafeHash="false" frozen="true" slots="false" kwOnly="false">dataclasses</Format>
+    <Format repr="true" eq="true" order="true" unsafeHash="false" frozen="true" slots="false">dataclasses</Format>
     <Structure>single-package</Structure>
     <DocstringStyle>reStructuredText</DocstringStyle>
     <RelativeImports>true</RelativeImports>
@@ -15,7 +15,6 @@
     <ModuleName case="snakeCase" safePrefix="mod"/>
     <PackageName case="snakeCase" safePrefix="pkg"/>
   </Conventions>
-  <Aliases/>
   <Substitutions/>
   <Extensions />
 </Config>

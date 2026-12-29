@@ -61,7 +61,7 @@ client.send({"Body": {"Add": {"intA": 3, "intB": 4}}})
 ## Timeouts, authentication and proxies
 
 Both use a `requests` session, so your session setup stays the same. The default timeout
-is 2 seconds, in zeep it's 300.
+is 30 seconds, in zeep it's 300.
 
 ```python
 from requests import Session
@@ -69,7 +69,7 @@ from xsdata.formats.dataclass.transports import DefaultTransport
 
 session = Session()
 session.auth = ("user", "password")
-client.transport = DefaultTransport(timeout=30, session=session)
+client.transport = DefaultTransport(timeout=300, session=session)
 ```
 
 To call another server, e.g. for tests, use

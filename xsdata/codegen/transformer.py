@@ -4,9 +4,8 @@ import json
 import os
 import pickle
 from collections import defaultdict
-from collections.abc import Callable
 from pathlib import Path
-from typing import NamedTuple
+from xml.etree import ElementTree  # nosec
 
 from toposort import CircularDependencyError
 
@@ -33,6 +32,7 @@ from xsdata.formats.dataclass.models.generics import AnyElement
 from xsdata.formats.dataclass.parsers import TreeParser
 from xsdata.logger import logger
 from xsdata.models.config import GeneratorConfig
+from xsdata.models.enums import Namespace
 from xsdata.models.wsdl import Definitions
 from xsdata.models.xsd import Import, Schema
 from xsdata.utils import collections
@@ -45,54 +45,13 @@ TYPE_XML = 4
 TYPE_JSON = 5
 
 
-class SupportedType(NamedTuple):
-    """A supported resource model representation.
-
-    Attributes:
-        id: The integer identifier
-        name: The name of the resource type
-        match_uri: A callable to match against URI strings
-        match_content: A callable to match against the raw file content
-    """
-
-    id: int
-    name: str
-    match_uri: Callable
-    match_content: Callable
-
-
-supported_types = [
-    SupportedType(
-        id=TYPE_DEFINITION,
-        name="wsdl",
-        match_uri=lambda x: x.endswith("wsdl"),
-        match_content=lambda x: x.endswith("definitions>"),
-    ),
-    SupportedType(
-        id=TYPE_SCHEMA,
-        name="xsd",
-        match_uri=lambda x: x.endswith("xsd"),
-        match_content=lambda x: x.endswith("schema>"),
-    ),
-    SupportedType(
-        id=TYPE_DTD,
-        name="dtd",
-        match_uri=lambda x: x.endswith("dtd"),
-        match_content=lambda x: "<!ELEMENT" in x,
-    ),
-    SupportedType(
-        id=TYPE_XML,
-        name="xml",
-        match_uri=lambda x: x.endswith("xml"),
-        match_content=lambda x: x.endswith(">"),
-    ),
-    SupportedType(
-        id=TYPE_JSON,
-        name="json",
-        match_uri=lambda x: x.endswith("json"),
-        match_content=lambda x: x.endswith("}"),
-    ),
-]
+EXTENSIONS = {
+    "wsdl": TYPE_DEFINITION,
+    "xsd": TYPE_SCHEMA,
+    "dtd": TYPE_DTD,
+    "xml": TYPE_XML,
+    "json": TYPE_JSON,
+}
 
 
 class ResourceTransformer:
@@ -461,21 +420,46 @@ class ResourceTransformer:
         Returns:
             The resource integer identifier.
         """
-        for supported_type in supported_types:
-            if supported_type.match_uri(uri):
-                return supported_type.id
+        for extension, resource_type in EXTENSIONS.items():
+            if uri.endswith(extension):
+                return resource_type
 
         src = self.load_resource(uri)
         if src is not None:
             self.preloaded[uri] = src
             self.processed.clear()
-            text = src.decode("utf-8").strip()
-
-            for supported_type in supported_types:
-                if supported_type.match_content(text):
-                    return supported_type.id
+            text = src.decode(json.detect_encoding(src), "replace").strip()
+            return self.classify_content(text)
 
         return TYPE_UNKNOWN
+
+    @classmethod
+    def classify_content(cls, text: str) -> int:
+        """Detect the resource type by the root element or the syntax.
+
+        Args:
+            text: The resource content
+
+        Returns:
+            The resource integer identifier.
+        """
+        try:
+            events = ElementTree.iterparse(io.StringIO(text), ("start",))  # nosec
+            _, root = next(events)
+        except ElementTree.ParseError:
+            if "<!ELEMENT" in text:
+                return TYPE_DTD
+            if text.endswith(">"):
+                return TYPE_XML
+            if text.endswith(("}", "]")):
+                return TYPE_JSON
+            return TYPE_UNKNOWN
+
+        if root.tag == f"{{{Namespace.XS.uri}}}schema":
+            return TYPE_SCHEMA
+        if root.tag == "{http://schemas.xmlsoap.org/wsdl/}definitions":
+            return TYPE_DEFINITION
+        return TYPE_XML
 
     def analyze_classes(self, classes: list[Class]) -> list[Class]:
         """Analyzer the given class list and return the final list of classes."""

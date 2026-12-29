@@ -15,9 +15,9 @@ graph LR
 
 The code generator accepts URIs indicating either local or remote file locations.
 
-The resource type (xsd, wsdl, dtd, xml, json) is identified based on the file extension,
-if present. If the resource lacks an extension, the loader will attempt to locate
-specific syntax markings associated with the resource type.
+The resource type (xsd, wsdl, dtd, xml, json) is identified based on the file extension.
+If it's missing or unknown, like `.bpmn`, the loader looks at the root element, or at
+the syntax for dtd and json.
 
 If a resource cannot be accessed, a warning is issued, and the program continues its
 normal flow. In the case of circular imports, resources are loaded only once.

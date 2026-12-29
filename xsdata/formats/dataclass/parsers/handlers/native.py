@@ -79,6 +79,17 @@ class XmlEventHandler(XmlHandler):
                 e.add_note(f"line {line}")
             raise
 
+    def stream(self, source: Any) -> Iterable[tuple[str, Any]]:
+        """Read the events of a file or stream, without loading all of it.
+
+        Args:
+            source: The xml source, can be a file resource or an input stream
+
+        Returns:
+            The iterable xml context
+        """
+        return etree.iterparse(source, EVENTS)  # nosec
+
     def process_context(
         self, context: Iterable[tuple[str, Any]], ns_map: dict[str | None, str]
     ) -> Any:

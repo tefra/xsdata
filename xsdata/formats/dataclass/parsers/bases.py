@@ -1,4 +1,5 @@
-from dataclasses import dataclass, field
+from collections.abc import Iterator
+from dataclasses import dataclass, field, replace
 from typing import Any, cast
 
 from xsdata.exceptions import ParserError
@@ -9,6 +10,7 @@ from xsdata.formats.dataclass.parsers.mixins import (
     PushParser,
     XmlHandler,
     XmlNode,
+    split_records,
 )
 from xsdata.formats.dataclass.parsers.utils import ParserUtils
 from xsdata.formats.types import T
@@ -63,6 +65,45 @@ class NodeParser(PushParser):
 
         target_class = clazz.__name__ if clazz else ""
         raise ParserError(f"Failed to create target class `{target_class}`")
+
+    def iterparse(
+        self,
+        source: Any,
+        clazz: type[T],
+        qname: str | None = None,
+    ) -> Iterator[T]:
+        """Parse the records of a big document one by one.
+
+        Only one record at a time is in memory. If a record has more records
+        inside, they are part of it.
+
+        Args:
+            source: The source file or stream object to parse
+            clazz: The class type of the records
+            qname: The qualified name of the record elements, if it's not
+                the one of the class
+
+        Yields:
+            An instance of the class for each record.
+        """
+        if self.config.process_xinclude:
+            raise ParserError("XML inclusions are not supported by iterparse")
+
+        parser = self
+        if qname is None:
+            qname = self.context.build(clazz, globalns=self.config.globalns).qname
+        elif self.config.fail_on_unexpected_root:
+            # The name comes from the caller, not from the class
+            config = replace(self.config, fail_on_unexpected_root=False)
+            parser = replace(self, config=config)
+
+        try:
+            context = self.handler(clazz=clazz, parser=parser).stream(source)
+            for record in split_records(context, qname):
+                handler = self.handler(clazz=clazz, parser=parser)
+                yield handler.process_context(record, {})
+        except SyntaxError as e:
+            raise ParserError(e)
 
     def start(
         self,

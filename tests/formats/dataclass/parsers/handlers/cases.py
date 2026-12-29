@@ -1,17 +1,18 @@
 import io
 import tempfile
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 from xml.etree.ElementTree import QName
 
 from tests import fixtures_dir
-from tests.fixtures.books import Books
+from tests.fixtures.books import BookForm, Books
 from tests.fixtures.books.fixtures import books, events, events_default_ns
 from tests.fixtures.models import Paragraph
 from tests.formats.dataclass.parsers.record import RecordParser
 from xsdata.exceptions import ParserError, XmlHandlerError
 from xsdata.formats.dataclass.parsers import XmlParser
 from xsdata.formats.dataclass.parsers.config import ParserConfig
-from xsdata.formats.dataclass.parsers.mixins import XmlHandler
+from xsdata.formats.dataclass.parsers.mixins import XmlHandler, split_records
 
 
 class EventHandlerCases:
@@ -161,3 +162,80 @@ class EventHandlerCases:
             obj = XmlParser(handler=self.handler).parse(fp, Paragraph)
 
         self.assertEqual(["é€"], obj.content)
+
+    def test_iterparse(self) -> None:
+        path = fixtures_dir.joinpath("books/books.xml")
+        parser = XmlParser(handler=self.handler)
+
+        with path.open("rb") as binary, path.open(encoding="utf-8") as text:
+            for source in (path, str(path), binary, text):
+                with self.subTest(source=type(source).__name__):
+                    result = parser.iterparse(source, BookForm, "book")
+                    self.assertEqual(books.book, list(result))
+
+        self.assertEqual([books], list(parser.iterparse(path, Books)))
+
+        parser.config.fail_on_unexpected_root = True
+        self.assertEqual(books.book, list(parser.iterparse(path, BookForm, "book")))
+        self.assertTrue(parser.config.fail_on_unexpected_root)
+
+    def test_iterparse_with_nested_records(self) -> None:
+        @dataclass
+        class Item:
+            class Meta:
+                name = "item"
+
+            ref: QName | None = field(default=None, metadata={"type": "Element"})
+            item: list["Item"] = field(
+                default_factory=list, metadata={"type": "Element"}
+            )
+
+        xml = (
+            '<root xmlns:a="urn:a"><head><size>4</size></head>'
+            '<group xmlns:b="urn:b"><item><ref>a:x</ref></item> tail '
+            "<item><ref>b:x</ref><item/></item></group>"
+            '<group xmlns:b="urn:c"><item xmlns:a="urn:d"><ref>a:x</ref></item>'
+            "<item><ref>b:x</ref></item><item><ref>a:x</ref></item></group>"
+            '<group xmlns:a="urn:e"/><item><ref>a:x</ref></item></root>'
+        )
+        config = ParserConfig(globalns={"Item": Item})
+        parser = XmlParser(handler=self.handler, config=config)
+        result = list(parser.iterparse(io.StringIO(xml), Item))
+
+        expected = ["a", "b", "d", "c", "a", "a"]
+        self.assertEqual(
+            [f"{{urn:{prefix}}}x" for prefix in expected],
+            [item.ref.text for item in result],
+        )
+        self.assertEqual([0, 1, 0, 0, 0, 0], [len(item.item) for item in result])
+
+    def test_iterparse_removes_finished_elements(self) -> None:
+        handler = self.handler(parser=self.parser, clazz=None)
+        xml = b"<a><b><c/></b><b><c/></b><d><b/><c/></d><b/><d/></a>"
+        elements = []
+
+        def record_elements() -> Iterator[tuple]:
+            for event, element in handler.stream(io.BytesIO(xml)):
+                elements.append(element)
+                yield event, element
+
+        for record in split_records(record_elements(), "b"):
+            list(record)
+
+        root, *_, group = (x for x in elements if x.tag in "ad")
+        self.assertEqual([0, 0], [len(root), len(group)])
+
+    def test_iterparse_with_errors(self) -> None:
+        parser = XmlParser(handler=self.handler)
+        records = parser.iterparse(io.BytesIO(b"<a><Books/><Books>"), Books, "Books")
+        self.assertEqual(Books(), next(records))
+        with self.assertRaises(ParserError):
+            next(records)
+
+        parser.config.process_xinclude = True
+        with self.assertRaises(ParserError) as cm:
+            list(parser.iterparse("books.xml", Books))
+
+        self.assertEqual(
+            "XML inclusions are not supported by iterparse", str(cm.exception)
+        )

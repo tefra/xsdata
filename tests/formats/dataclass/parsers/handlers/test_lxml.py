@@ -102,3 +102,6 @@ class LxmlEventHandlerTests(EventHandlerCases, TestCase):
                 text, br = result.content
                 self.assertEqual("acf", text)
                 self.assertEqual("gik", br.tail)
+
+    def test_parse_recovers_from_broken_documents(self) -> None:
+        self.assertEqual(Books(), self.parser.from_string("<Books><!--", Books))

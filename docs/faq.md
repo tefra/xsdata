@@ -112,6 +112,6 @@ read only once.
 
 - lxml supports XSD 1.0 only. For XSD 1.1 use
   [xmlschema](https://github.com/sissaschool/xmlschema).
-- For [big documents](data_binding/xml_parsing.md#big-documents), pass the schema to
-  `etree.iterparse(..., schema=schema)`. You get the first records before an error
-  further down is found.
+- For [big documents](data_binding/xml_parsing.md#big-documents), read the elements with
+  `etree.iterparse(..., tag="book", schema=schema)` and pass each one to `parse`. You
+  get the first records before an error further down is found.

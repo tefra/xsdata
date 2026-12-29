@@ -113,28 +113,25 @@ With [`xml.etree`][xml.etree.ElementTree] and
 
 ## Big documents
 
-The parser returns the whole document as one object. To use less memory, let [`lxml`][]
-read the file and parse the records one by one.
+The parser returns the whole document as one object. To use less memory, read the
+records one by one with `iterparse`. Only one record at a time is in memory.
 
 ```python
->>> from lxml import etree
-...
->>> parser = XmlParser(handler=LxmlEventHandler)
->>> for _, element in etree.iterparse("tests/fixtures/books/books.xml", tag="book"):
-...     book = parser.parse(element, BookForm)
+>>> for book in parser.iterparse("tests/fixtures/books/books.xml", BookForm, "book"):
 ...     print(book.title)
-...     while element.getprevious() is not None:
-...         del element.getparent()[0]
 The First Book
 Becoming Somebody
 
 ```
 
-- The `while` loop removes the records that are done, otherwise [`lxml`][] keeps an
-  empty element for each one.
-- If the element has a namespace, add it to the tag, e.g. `{urn:books}book`.
-- Don't use a tag that can also appear inside its own records, the parser empties the
-  inner element before the outer one is read.
+- The last argument is the name of the record element, e.g. `{urn:books}book` if it has
+  a namespace. Leave it out if the class is generated for that element.
+- If no element has that name, you get no records and no error.
+- A record with an `xsi:type` can be a
+  [`DerivedElement`][xsdata.formats.dataclass.models.generics.DerivedElement], the
+  object is its `value`.
+- Broken XML always raises a `ParserError`, but you get the records before it first.
+- It doesn't work with [XML inclusions](#xml-inclusions).
 
 To validate the records as well, see
 [the FAQ](../faq.md#why-are-invalid-documents-parsed-without-errors). To turn them into
@@ -231,8 +228,8 @@ Unknown property {urn:books}books:{urn:books}foo ['line 2']
 - If a start tag spans several lines, `LxmlEventHandler` gives its last line and
   `XmlEventHandler` its first.
 - After line 65,534 `LxmlEventHandler` can be a line off or give none.
-- `XmlEventHandler` gives no line for parsed trees, documents with XML inclusions and
-  streams that can't be rewound.
+- `XmlEventHandler` gives no line for `iterparse`, parsed trees, documents with XML
+  inclusions and streams that can't be rewound.
 
 ## XML Inclusions
 

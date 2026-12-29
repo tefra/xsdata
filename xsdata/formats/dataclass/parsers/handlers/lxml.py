@@ -52,33 +52,41 @@ class LxmlEventHandler(XmlHandler):
         Returns:
             An instance of the class type representing the parsed content.
         """
-        encoding = None
-        if hasattr(source, "encoding"):
-            # Only text streams have it, their declared encoding doesn't apply
-            encoding = "utf-8"
-            source = Utf8Stream(source)
-
         if isinstance(source, (etree._ElementTree, etree._Element)):
             ctx = iterwalk(source)
         elif self.parser.config.process_xinclude:
+            source, encoding = decode(source)
             parser = etree.XMLParser(encoding=encoding) if encoding else None
             base_url = self.parser.config.base_url
             tree = etree.parse(source, parser, base_url=base_url)  # nosec
             tree.xinclude()
             ctx = iterwalk(tree)
         else:
-            ctx = etree.iterparse(
-                source,
-                EVENTS,
-                recover=True,
-                remove_comments=True,
-                remove_pis=True,
-                load_dtd=self.parser.config.load_dtd,
-                resolve_entities=self.parser.config.resolve_entities,
-                encoding=encoding,
-            )
+            ctx = self.stream(source, recover=True)
 
         return self.process_context(ctx, ns_map)
+
+    def stream(self, source: Any, recover: bool = False) -> Iterable[tuple[str, Any]]:
+        """Read the events of a file or stream, without loading all of it.
+
+        Args:
+            source: The xml source, can be a file resource or an input stream
+            recover: Whether to read what it can from broken documents
+
+        Returns:
+            The iterable lxml context
+        """
+        source, encoding = decode(source)
+        return etree.iterparse(
+            source,
+            EVENTS,
+            recover=recover,
+            remove_comments=True,
+            remove_pis=True,
+            load_dtd=self.parser.config.load_dtd,
+            resolve_entities=self.parser.config.resolve_entities,
+            encoding=encoding,
+        )
 
     def process_context(
         self,
@@ -130,6 +138,22 @@ class LxmlEventHandler(XmlHandler):
             raise
 
         return self.objects[-1][1] if self.objects else None
+
+
+def decode(source: Any) -> tuple[Any, str | None]:
+    """Wrap text streams for lxml and return the encoding to use.
+
+    Args:
+        source: The xml source
+
+    Returns:
+        The source and its encoding, or None to use the declared one.
+    """
+    # Only text streams have it, their declared encoding doesn't apply
+    if hasattr(source, "encoding"):
+        return Utf8Stream(source), "utf-8"
+
+    return source, None
 
 
 def iterwalk(source: Any) -> Iterable[tuple[str, Any]]:

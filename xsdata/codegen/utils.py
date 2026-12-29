@@ -124,9 +124,7 @@ class ClassUtils:
             index += 1
 
     @classmethod
-    def copy_group_attributes(
-        cls, source: Class, target: Class, attr: Attr, skip_inner_classes: bool = False
-    ):
+    def copy_group_attributes(cls, source: Class, target: Class, attr: Attr):
         """Copy the attrs of the source class to the target class.
 
         The attr represents a reference to the source class which is
@@ -136,19 +134,44 @@ class ClassUtils:
             source: The source class instance
             target: The target class instance
             attr: The group attr instance
-            skip_inner_classes: Whether the attr is circular reference, which
-                means we can skip copying the inner classes.
         """
         index = target.attrs.index(attr)
         target.attrs.pop(index)
+        available = cls.find_outer_origins(source, target)
 
         for source_attr in source.attrs:
             clone = cls.clone_attribute(source_attr, attr.restrictions)
             target.attrs.insert(index, clone)
             index += 1
 
-            if not skip_inner_classes:
+            if not any(
+                tp.forward and cls.find_nested(source, tp.qname).origin in available
+                for tp in clone.types
+            ):
                 cls.copy_inner_classes(source, target, clone)
+
+    @classmethod
+    def find_outer_origins(cls, source: Class, target: Class) -> set[int]:
+        """Find the inner classes of a group the target can already reference.
+
+        When the target is nested in a copy of an inner class of the same group,
+        the group leads back to itself, and the outer class has the other copies.
+
+        Args:
+            source: The group class instance
+            target: The class instance that uses the group
+
+        Returns:
+            The origins of the inner classes that don't have to be copied.
+        """
+        origins = {inner.origin for inner in source.inner}
+        result: set[int] = set()
+        while target.parent:
+            if target.origin in origins:
+                result.update(inner.origin for inner in target.parent.inner)
+            target = target.parent
+
+        return result
 
     @classmethod
     def copy_extensions(cls, source: Class, target: Class, extension: Extension):

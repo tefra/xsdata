@@ -174,6 +174,39 @@ class ClassUtilsTests(FactoryTestCase):
             ]
         )
 
+    def test_copy_group_attributes_with_available_inner_class(self) -> None:
+        first = ClassFactory.create(qname="a")
+        second = ClassFactory.create(qname="b")
+        attrs = [
+            AttrFactory.reference(qname="a", forward=True),
+            AttrFactory.reference(qname="b", forward=True),
+        ]
+        source = ClassFactory.create(attrs=attrs, inner=[first, second])
+        group_attr = AttrFactory.reference(qname=source.qname, tag=Tag.GROUP)
+        nested = first.clone(attrs=[group_attr])
+        nested.parent = ClassFactory.create(inner=[nested])
+
+        ClassUtils.copy_group_attributes(source, nested, group_attr)
+
+        self.assertEqual(attrs, nested.attrs)
+        self.assertEqual(["b"], [inner.qname for inner in nested.inner])
+
+    def test_find_outer_origins(self) -> None:
+        source = ClassFactory.create(inner=ClassFactory.list(2))
+        first, second = source.inner
+        outer = ClassFactory.create(inner=[first.clone(), second.clone()])
+        child = ClassFactory.create()
+        outer.inner[0].parent = outer
+        outer.inner[0].inner.append(child)
+        child.parent = outer.inner[0]
+
+        expected = {first.origin, second.origin}
+        self.assertEqual(expected, ClassUtils.find_outer_origins(source, child))
+        self.assertEqual(set(), ClassUtils.find_outer_origins(source, outer))
+
+        other = ClassFactory.create(inner=ClassFactory.list(1))
+        self.assertEqual(set(), ClassUtils.find_outer_origins(other, child))
+
     def test_copy_extensions(self) -> None:
         target = ClassFactory.create(extensions=ExtensionFactory.list(1))
         source = ClassFactory.create(extensions=ExtensionFactory.list(2))

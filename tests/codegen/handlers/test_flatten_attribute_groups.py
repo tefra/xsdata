@@ -1,7 +1,9 @@
+from typing import Any
+
 from xsdata.codegen.container import ClassContainer, Steps
 from xsdata.codegen.exceptions import CodegenError
 from xsdata.codegen.handlers import FlattenAttributeGroups
-from xsdata.codegen.models import Status
+from xsdata.codegen.models import Class, Status
 from xsdata.models.config import GeneratorConfig
 from xsdata.models.enums import Tag
 from xsdata.utils.testing import AttrFactory, ClassFactory, FactoryTestCase
@@ -44,6 +46,37 @@ class FlattenAttributeGroupsTests(FactoryTestCase):
         for inner in target.inner:
             self.assertEqual(["one", "two"], [x.name for x in inner.attrs])
             self.assertEqual(0, len(inner.inner))
+
+    def test_process_with_groups_that_lead_back_to_each_other(self) -> None:
+        def create(name: str, group: str, inner: Class, **kwargs: Any) -> Class:
+            attrs = [
+                AttrFactory.reference(name=inner.name, qname=inner.name, forward=True),
+                AttrFactory.reference(qname=group, tag=Tag.GROUP),
+            ]
+            obj = ClassFactory.create(qname=name, attrs=attrs, inner=[inner], **kwargs)
+            inner.parent = obj
+            return obj
+
+        def element(name: str, group: str) -> Class:
+            attr = AttrFactory.reference(qname=group, tag=Tag.GROUP)
+            return ClassFactory.create(qname=name, attrs=[attr])
+
+        def tree(obj: Class) -> list:
+            attrs = [attr.name for attr in obj.attrs]
+            return [obj.name, attrs, *map(tree, obj.inner)]
+
+        # The first group refers to itself, that reference is dropped
+        first = create("first", "first", element("a", "second"), tag=Tag.GROUP)
+        second = create("second", "first", element("b", "third"), tag=Tag.GROUP)
+        third = create("third", "third", element("c", "second"), tag=Tag.GROUP)
+        target = create("root", "first", element("other", "first"))
+        self.processor.container.extend([first, second, third, target])
+        self.processor.container.process_classes(Steps.UNGROUP)
+
+        c = ["c", ["b", "a"]]
+        a = ["a", ["b", "a"], ["b", ["c"], c]]
+        other = ["other", ["a"], a]
+        self.assertEqual(["root", ["other", "a"], other, a], tree(target))
 
     def test_process_shares_group_enumerations(self) -> None:
         kind = ClassFactory.enumeration(1, qname="kind")

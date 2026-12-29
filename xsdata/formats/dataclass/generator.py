@@ -2,6 +2,7 @@ import importlib
 import pkgutil
 import subprocess
 import sys
+from collections import Counter
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -63,6 +64,7 @@ class DataclassGenerator(AbstractGenerator):
         Yields:
             An iterator of generator result instances.
         """
+        self.validate_class_names(classes)
         packages = {obj.qname: obj.target_module for obj in classes}
         resolver = DependenciesResolver(registry=packages)
         package_dirs = set()
@@ -93,6 +95,25 @@ class DataclassGenerator(AbstractGenerator):
 
         self.ruff_code(list(package_dirs))
         self.validate_imports()
+
+    def validate_class_names(self, classes: list[Class]) -> None:
+        """Validate the final class names are unique per module.
+
+        Args:
+            classes: A list of class instances
+
+        Raises:
+            CodegenError: If a class would replace another one
+        """
+        names = Counter(
+            f"{obj.target_module}.{self.filters.class_name(obj.name)}"
+            for obj in classes
+        )
+        duplicates = [name for name, count in names.items() if count > 1]
+        if duplicates:
+            raise CodegenError(
+                "Found classes with the same name in a module", classes=duplicates
+            )
 
     def validate_imports(self) -> None:
         """Recursively import all generated packages.

@@ -83,6 +83,19 @@ class DataclassGeneratorTests(FactoryTestCase):
             expected = [cwd.joinpath("foo/__init__.py"), cwd.joinpath("foo/tests.py")]
             self.assertEqual(expected, actual)
 
+    def test_render_with_duplicate_class_names(self) -> None:
+        classes = [
+            ClassFactory.create(qname="{a}foo_bar", package="foo", module="a"),
+            ClassFactory.create(qname="{b}fooBar", package="foo", module="a"),
+            ClassFactory.create(qname="{a}bar", package="foo", module="a"),
+            ClassFactory.create(qname="{b}bar", package="foo", module="b"),
+        ]
+
+        with self.assertRaises(CodegenError) as cm:
+            next(self.generator.render(classes))
+
+        self.assertEqual({"classes": ["foo.a.FooBar"]}, cm.exception.meta)
+
     def test_render_package(self) -> None:
         classes = [
             ClassFactory.create(qname="a", package="foo", module="tests"),

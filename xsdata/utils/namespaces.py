@@ -148,6 +148,8 @@ def to_package_name(uri: str | None) -> str:
     domain_sep = "."
     if uri.startswith("http://"):
         uri = uri[7:]
+    elif uri.startswith("https://"):
+        uri = uri[8:]
     elif uri.startswith("urn:"):
         uri = uri[4:]
         domain_sep = "-"
@@ -167,11 +169,11 @@ def to_package_name(uri: str | None) -> str:
     if not tokens:
         return ""
 
-    # Remove extension
+    # Remove extension, but keep versions like 4.4.2
     if len(tokens) > 1:
         last = tokens[-1]
         pos = tokens[-1].rfind(".")
-        if pos > 0:
+        if pos > 0 and not last[pos + 1 :].isdigit():
             tokens[-1] = last[:pos]
 
     # Remove port from domain

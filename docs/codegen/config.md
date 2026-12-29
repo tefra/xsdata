@@ -346,6 +346,9 @@ Apply different naming convention per identifier.
 A list of search and replace patterns for identifier names, the substitutions run
 **before** and **after** the naming conventions.
 
+The generator stops with an error, before it writes anything, if two classes in the same
+module end up with the same name.
+
 **Attributes**
 
 - `type`: The identifier type `[class|field|module|package]`

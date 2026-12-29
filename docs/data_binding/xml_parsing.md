@@ -238,8 +238,8 @@ It's off by default, because an inclusion can read any local file or URL the doc
 names, see [Security](../security.md#parsing-untrusted-documents). Turn it on with
 [`process_xinclude`](basics.md#process_xinclude).
 
-To load relative inclusions, set [`base_url`](basics.md#base_url) when you parse from
-memory. `XmlEventHandler` also needs it for open files.
+Relative inclusions are looked up next to the document. Set
+[`base_url`](basics.md#base_url) when you parse from memory, it has no location.
 
 ```python
 >>> xml = """<?xml version="1.0" encoding="UTF-8"?>

@@ -112,7 +112,11 @@ class DataclassGenerator(AbstractGenerator):
         duplicates = [name for name, count in names.items() if count > 1]
         if duplicates:
             raise CodegenError(
-                "Found classes with the same name in a module", classes=duplicates
+                "Found classes with the same name in a module",
+                classes=duplicates,
+                help="Rename one of the classes with a class substitution, "
+                "or change the class safe prefix.",
+                docs="https://xsdata.readthedocs.io/en/latest/codegen/config/#substitution-settings",
             )
 
     def validate_imports(self) -> None:

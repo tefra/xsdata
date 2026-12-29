@@ -17,7 +17,7 @@ concurrency:
 jobs:
   tests:
     name: ${{ matrix.name }}
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os || 'ubuntu-latest' }}
     strategy:
       fail-fast: false
       matrix:
@@ -27,6 +27,7 @@ jobs:
           - {name: Python 3.13, python: '3.13'}
           - {name: Python 3.14, python: '3.14'}
           - {name: Python 3.15, python: '3.15'}
+          - {name: Windows, python: '3.11', os: windows-latest}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Set up Python ${{ matrix.python }}
@@ -43,9 +44,10 @@ jobs:
           pytest --cov=./xsdata --cov-report=xml --cov-branch --doctest-glob="docs/*.md"
       # The tests write their generated code over the committed files
       - name: Check for outdated fixtures
-        if: matrix.python == '3.11'
+        if: matrix.name == 'Python 3.11'
         run: git diff --exit-code -- tests/fixtures
       - name: Upload coverage to Codecov
+        if: matrix.name != 'Windows'
         uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
         with:
           token: ${{ secrets.CODECOV_TOKEN }}

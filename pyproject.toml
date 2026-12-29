@@ -65,6 +65,7 @@ test = [
     "pytest>=8.0.0,<9.3",
     "pytest-codspeed>=5.1.0",
     "pytest-cov>=5.0.0",
+    "tzdata; sys_platform == 'win32'",
 ]
 
 [project.scripts]

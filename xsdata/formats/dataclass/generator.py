@@ -1,7 +1,9 @@
 import importlib
 import pkgutil
+import shutil
 import subprocess
 import sys
+import sysconfig
 from collections import Counter
 from collections.abc import Iterable, Iterator
 from pathlib import Path
@@ -274,13 +276,20 @@ class DataclassGenerator(AbstractGenerator):
     def ruff_code(self, file_paths: list[str]) -> None:
         """Run ruff lint and format on a list of file names.
 
+        The ruff installed next to xsdata wins over the one on the PATH.
+
         Args:
             file_paths: A list of files/directories to format and check
         """
         ruff_config = Path(__file__).parent.joinpath("ruff.toml")
+        scripts = sysconfig.get_path("scripts")
+        ruff = shutil.which("ruff", path=scripts) or shutil.which("ruff")
+        if not ruff:
+            raise CodegenError("Ruff is not installed", fix='pip install "xsdata[cli]"')
+
         commands = [
             [
-                "ruff",
+                ruff,
                 "check",
                 "--config",
                 str(ruff_config),
@@ -292,7 +301,7 @@ class DataclassGenerator(AbstractGenerator):
                 *file_paths,
             ],
             [
-                "ruff",
+                ruff,
                 "format",
                 "--config",
                 str(ruff_config),

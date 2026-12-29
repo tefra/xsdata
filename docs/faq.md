@@ -45,7 +45,8 @@ namespace are lost. When you assign it to a field of the parent type, it's also 
 with an `xsi:type`.
 
 To add your own methods, let the generated class extend yours instead, with the
-[extension settings](codegen/config.md#extension-settings).
+[extension settings](codegen/config.md#extension-settings). For example,
+[add `from_xml` and `to_json`](guides/model_methods.md).
 
 ## Why does parsing fail with `Unknown property`?
 

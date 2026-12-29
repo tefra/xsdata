@@ -120,11 +120,14 @@ nav:
   - Dict Encoding: data_binding/dict_encoding.md
   - ID References: data_binding/id_references.md
 - Guides:
+  - Add from_xml and to_json: guides/model_methods.md
   - Moving from zeep: guides/zeep.md
   - Moving from PyXB: guides/pyxb.md
   - Moving from generateDS: guides/generateds.md
+  - Moving from xmltodict: guides/xmltodict.md
   - Sign SOAP messages: guides/soap_signatures.md
   - E-invoices with UBL: guides/e_invoices.md
+  - Convert XML to JSON: guides/xml_to_json.md
   - Big XML Files to Parquet: guides/xml_to_parquet.md
 - FAQ: faq.md
 - API: api/

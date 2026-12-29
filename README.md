@@ -32,29 +32,36 @@ $ pip install "xsdata[cli,lxml,soap]"
 $ xsdata generate https://raw.githubusercontent.com/tefra/xsdata/main/tests/fixtures/books/schema.xsd --package books
 ```
 
-You get plain dataclasses, this is a part of them:
+The books in this schema:
+
+```xml
+<xsd:complexType name="BookForm">
+  <xsd:sequence>
+    <xsd:element name="author" type="xsd:string" />
+    <xsd:element name="title" type="xsd:string" />
+    <xsd:element name="genre" type="xsd:string" />
+    <xsd:element name="price" type="xsd:float" />
+    <xsd:element name="pub_date" type="xsd:date" />
+    <xsd:element name="review" type="xsd:string" />
+  </xsd:sequence>
+  <xsd:attribute name="id" type="xsd:string" />
+  <xsd:attribute name="lang" type="xsd:string" fixed="en" />
+</xsd:complexType>
+```
+
+become plain dataclasses, shortened here:
 
 ```python
 @dataclass(kw_only=True)
 class BookForm:
-    author: str = field(
-        metadata={
-            "type": "Element",
-            "namespace": "",
-        }
-    )
-    price: float = field(
-        metadata={
-            "type": "Element",
-            "namespace": "",
-        }
-    )
-    pub_date: XmlDate = field(
-        metadata={
-            "type": "Element",
-            "namespace": "",
-        }
-    )
+    author: str = field(...)
+    title: str = field(...)
+    genre: str = field(...)
+    price: float = field(...)
+    pub_date: XmlDate = field(...)
+    review: str = field(...)
+    id: str | None = field(...)
+    lang: str = field(...)
 ```
 
 Read a document, change it and write it again:
@@ -86,13 +93,16 @@ print(XmlSerializer().render(books, ns_map={"b": "urn:books"}))
 
 Next steps:
 
+- [Add `Books.from_xml(...)` and `books.to_json()` to the models](https://xsdata.readthedocs.io/en/latest/guides/model_methods/)
 - [All the ways to generate classes](https://xsdata.readthedocs.io/en/latest/codegen/intro/)
 - [Call SOAP services](https://xsdata.readthedocs.io/en/latest/codegen/wsdl_modeling/)
 - Coming from [zeep](https://xsdata.readthedocs.io/en/latest/guides/zeep/),
-  [PyXB](https://xsdata.readthedocs.io/en/latest/guides/pyxb/) or
-  [generateDS](https://xsdata.readthedocs.io/en/latest/guides/generateds/)?
+  [PyXB](https://xsdata.readthedocs.io/en/latest/guides/pyxb/),
+  [generateDS](https://xsdata.readthedocs.io/en/latest/guides/generateds/) or
+  [xmltodict](https://xsdata.readthedocs.io/en/latest/guides/xmltodict/)?
 - [Create e-invoices with UBL](https://xsdata.readthedocs.io/en/latest/guides/e_invoices/)
-- [Convert big XML files to Parquet](https://xsdata.readthedocs.io/en/latest/guides/xml_to_parquet/)
+- Convert XML to [JSON](https://xsdata.readthedocs.io/en/latest/guides/xml_to_json/) or
+  [Parquet](https://xsdata.readthedocs.io/en/latest/guides/xml_to_parquet/)
 
 ## Features
 

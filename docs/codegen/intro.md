@@ -8,8 +8,8 @@ The code generator works with:
 - Directly from XML and JSON Documents
 
 The [xsdata.codegen.transformer][xsdata.codegen.transformer] will detect and switch
-parsers based on the resource extension otherwise it will do some heuristic content
-searches. Before you start make sure the cli requirements are installed.
+parsers based on the resource extension, or on the content if the extension is unknown.
+Before you start make sure the cli requirements are installed.
 
 ```console
 $ pip install "xsdata[cli]"

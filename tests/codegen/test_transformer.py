@@ -429,29 +429,35 @@ class ResourceTransformerTests(FactoryTestCase):
         self.assertEqual(4, self.transformer.classify_resource("a.xml"))
         self.assertEqual(5, self.transformer.classify_resource("a.json"))
 
-        file_path = Path(self.enterContext(tempfile.TemporaryDirectory()), "file")
-        file_path.write_bytes(b"</xs:schema>  \n")
-        self.assertEqual(1, self.transformer.classify_resource(file_path.as_uri()))
+    def test_classify_resource_from_content(self) -> None:
+        xsd = '<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"/>'
+        wsdl = '<definitions xmlns="http://schemas.xmlsoap.org/wsdl/"/>'
+        bpmn = "http://www.omg.org/spec/BPMN/20100524/MODEL"
+        dtd = "<!ELEMENT a (#PCDATA)>"
+        cases = {
+            f"{xsd}<!-- </a> -->": 1,
+            f'<?xml version="1.0" encoding="gb2312"?>{xsd}': 1,
+            wsdl: 2,
+            dtd: 3,
+            f'<definitions xmlns="{bpmn}"></definitions>': 4,
+            '<schema xmlns="http://purl.oclc.org/dsdl/schematron"></schema>': 4,
+            f"<!DOCTYPE a [{dtd}]><a/>": 4,
+            "</foobar>  \n": 4,
+            '\n{"a": 1}  \n': 5,
+            '[{"a": 1}]': 5,
+            "aaa\n": 0,
+        }
+        path = Path(self.enterContext(tempfile.TemporaryDirectory()), "file")
+        contents = [(text.encode(), expected) for text, expected in cases.items()]
+        contents.append(("<a>é</a>".encode("latin-1"), 4))
+        contents.append((xsd.encode("utf-16"), 1))
 
-        file_path.write_bytes(b"</xs:definitions>  \n")
-        self.transformer.preloaded.clear()
-        self.assertEqual(2, self.transformer.classify_resource(file_path.as_uri()))
-
-        file_path.write_bytes(b"<!ELEMENT Tags ")
-        self.transformer.preloaded.clear()
-        self.assertEqual(3, self.transformer.classify_resource(file_path.as_uri()))
-
-        file_path.write_bytes(b"</foobar>  \n")
-        self.transformer.preloaded.clear()
-        self.assertEqual(4, self.transformer.classify_resource(file_path.as_uri()))
-
-        file_path.write_bytes(b"\n}  \n")
-        self.transformer.preloaded.clear()
-        self.assertEqual(5, self.transformer.classify_resource(file_path.as_uri()))
-
-        file_path.write_bytes(b"aaa\n")
-        self.transformer.preloaded.clear()
-        self.assertEqual(0, self.transformer.classify_resource(file_path.as_uri()))
+        for content, expected in contents:
+            with self.subTest(content=content):
+                path.write_bytes(content)
+                self.transformer.preloaded.clear()
+                actual = self.transformer.classify_resource(path.as_uri())
+                self.assertEqual(expected, actual)
 
     @mock.patch("xsdata.codegen.transformer.logger.warning")
     def test_load_resource_missing(self, mock_warning) -> None:

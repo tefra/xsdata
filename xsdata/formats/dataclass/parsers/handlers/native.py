@@ -41,7 +41,10 @@ class XmlEventHandler(XmlHandler):
         if isinstance(source, etree.Element):
             ctx = iterwalk(source, {})
         elif self.parser.config.process_xinclude:
-            root = etree.parse(source).getroot()  # nosec
+            # Only text streams have it, their declared encoding doesn't apply
+            is_text = hasattr(source, "encoding")
+            parser = etree.XMLParser(encoding="utf-8") if is_text else None  # nosec
+            root = etree.parse(source, parser).getroot()  # nosec
             base_url = get_base_url(self.parser.config.base_url, source)
             loader = functools.partial(xinclude_loader, base_url=base_url)
 

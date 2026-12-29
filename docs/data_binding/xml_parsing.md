@@ -1,14 +1,20 @@
 # XML Parsing
 
 ```python
->>> from xsdata.formats.dataclass.context import XmlContext
 >>> from xsdata.formats.dataclass.parsers import XmlParser
->>> from xsdata.formats.dataclass.parsers.config import ParserConfig
-
->>> config = ParserConfig()
->>> context = XmlContext()
->>> parser = XmlParser(context=context, config=config)
+...
 >>> parser = XmlParser()
+
+```
+
+You can also pass a [config](basics.md#parser-config), and a
+[context](basics.md#context) to share with other parsers and serializers.
+
+```python
+>>> from xsdata.formats.dataclass.context import XmlContext
+>>> from xsdata.formats.dataclass.parsers.config import ParserConfig
+...
+>>> parser = XmlParser(context=XmlContext(), config=ParserConfig())
 
 ```
 
@@ -28,20 +34,18 @@ BookForm(author='Hightower, Kim', title='The First Book', genre='Fiction', price
 ```python
 >>> with open("tests/fixtures/books/books.xml", "rb") as fp:
 ...     books = parser.parse(fp, Books)
->>> books.book[0].title
-'The First Book'
 
 ```
+
+Text streams work too, the encoding in their XML declaration is ignored.
 
 ## String
 
 ```python
 >>> from pathlib import Path
->>>
->>> xml_string = Path("tests/fixtures/books/books.xml").read_text()
+...
+>>> xml_string = Path("tests/fixtures/books/books.xml").read_text(encoding="utf-8")
 >>> books = parser.from_string(xml_string, Books)
->>> books.book[0].title
-'The First Book'
 
 ```
 
@@ -50,48 +54,46 @@ The string is already decoded, so the encoding in its XML declaration is ignored
 ## Bytes
 
 ```python
+>>> from pathlib import Path
+...
 >>> xml_bytes = Path("tests/fixtures/books/books.xml").read_bytes()
 >>> books = parser.from_bytes(xml_bytes, Books)
->>> books.book[0].title
-'The First Book'
 
 ```
 
 ## pathlib.Path
 
 ```python
+>>> from pathlib import Path
+...
 >>> file_path = Path("tests/fixtures/books/books.xml")
 >>> books = parser.from_path(file_path, Books)
->>> books.book[0].title
+
+```
+
+## Element trees
+
+Parse an element or a tree to change the document first, or to pick the element to start
+from. The tree has to come from the same library as the
+[handler](#alternative-handlers).
+
+With [`lxml`][] and
+[`LxmlEventHandler`][xsdata.formats.dataclass.parsers.handlers.LxmlEventHandler]:
+
+```python
+>>> from lxml import etree
+>>> from tests.fixtures.books import BookForm
+>>> from xsdata.formats.dataclass.parsers.handlers import LxmlEventHandler
+...
+>>> parser = XmlParser(handler=LxmlEventHandler)
+>>> tree = etree.parse("tests/fixtures/books/books.xml")
+>>> parser.parse(tree.find(".//book"), BookForm).title
 'The First Book'
 
 ```
 
-## lxml.etree.ElementTree
-
-For selective parsing you can use an Element or ElementTree as source. This way you can
-modify the dom or pick from which node to start binding data.
-
-Using [`lxml`][] with
-[`LxmlEventHandler`][xsdata.formats.dataclass.parsers.handlers.LxmlEventHandler]
-
-```python
->>> import lxml
->>> from xsdata.formats.dataclass.parsers.handlers import LxmlEventHandler
->>> from tests.fixtures.books import BookForm
-...
->>> parser = XmlParser(handler=LxmlEventHandler)
->>> tree = lxml.etree.parse("tests/fixtures/books/books.xml")
->>> book = parser.parse(tree.find('.//book'), BookForm)
->>> book
-BookForm(author='Hightower, Kim', title='The First Book', genre='Fiction', price=44.95, pub_date=XmlDate(2000, 10, 1), review='An amazing story of nothing.', id='bk001', lang='en')
-
-```
-
-## xml.etree.ElementTree
-
-Using the [`xml`][] module with
-[`XmlEventHandler`][xsdata.formats.dataclass.parsers.handlers.XmlEventHandler]
+With [`xml.etree`][xml.etree.ElementTree] and
+[`XmlEventHandler`][xsdata.formats.dataclass.parsers.handlers.XmlEventHandler]:
 
 ```python
 >>> from xml.etree import ElementTree
@@ -99,16 +101,10 @@ Using the [`xml`][] module with
 ...
 >>> parser = XmlParser(handler=XmlEventHandler)
 >>> tree = ElementTree.parse("tests/fixtures/books/books.xml")
->>> book = parser.parse(tree.find('.//book[2]'), BookForm)
->>> book
-BookForm(author='Nagata, Suanne', title='Becoming Somebody', genre='Biography', price=33.95, pub_date=XmlDate(2001, 1, 10), review='A masterpiece of the fine art of gossiping.', id='bk002', lang='en')
+>>> parser.parse(tree.find(".//book[2]"), BookForm).title
+'Becoming Somebody'
 
 ```
-
-!!! Note
-
-    The [xml.etree.ElementTree][] api doesn't preserve the namespace prefixes,
-    the handler will auto generate new ones.
 
 !!! Warning
 
@@ -122,7 +118,6 @@ read the file and parse the records one by one.
 
 ```python
 >>> from lxml import etree
->>> from tests.fixtures.books.books import BookForm
 ...
 >>> parser = XmlParser(handler=LxmlEventHandler)
 >>> for _, element in etree.iterparse("tests/fixtures/books/books.xml", tag="book"):
@@ -185,33 +180,27 @@ element qualified name, its attributes, the namespace prefixes and the `xsi:type
 
 ## Alternative handlers
 
-XmlHandlers read the xml source and push build events to create the target class. xsData
-ships with two handlers based on lxml and native python that vary in performance and
-features.
-
-!!! Hint
-
-    If you installed xsdata with lxml the default handler is set to
-    [LxmlEventHandler][xsdata.formats.dataclass.parsers.handlers.LxmlEventHandler] otherwise
-    [XmlEventHandler][xsdata.formats.dataclass.parsers.handlers.XmlEventHandler] will be used.
+A handler reads the XML source and sends its events to the parser. The default is
+[LxmlEventHandler][xsdata.formats.dataclass.parsers.handlers.LxmlEventHandler] if lxml
+is installed, otherwise
+[XmlEventHandler][xsdata.formats.dataclass.parsers.handlers.XmlEventHandler], which only
+needs the standard library.
 
 ```python
->>> from xsdata.formats.dataclass.parsers.handlers import XmlEventHandler
-...
 >>> parser = XmlParser(handler=XmlEventHandler)
->>> books = parser.parse("tests/fixtures/books/books.xml")
+>>> books = parser.parse("tests/fixtures/books/books.xml", Books)
 >>> books.book[0].title
 'The First Book'
 
 ```
 
-!!! Hint
+|                                                                                    | `LxmlEventHandler`                        | `XmlEventHandler`                  |
+| ---------------------------------------------------------------------------------- | ----------------------------------------- | ---------------------------------- |
+| Broken XML, e.g. a missing end tag                                                 | Reads what it can, often without an error | Raises a `ParserError`             |
+| [`load_dtd`](basics.md#load_dtd), [`resolve_entities`](basics.md#resolve_entities) | Supported                                 | Ignored                            |
+| Namespace prefixes of trees and [XML inclusions](#xml-inclusions)                  | Kept                                      | Replaced with new ones, like `ns0` |
 
-    It's recommended to give all of them a try, based on your use case you
-    might get different results.
-
-    You can also extend one of them if you want to do any optimizations or
-    customize the default behaviour.
+You can also extend a handler to customize it.
 
 ## Line numbers in errors
 
@@ -245,11 +234,14 @@ Unknown property {urn:books}books:{urn:books}foo ['line 2']
 XML Inclusions (XInclude) is a W3C specification that defines a way to include XML
 fragments from different sources into a single document.
 
-If you are parsing from memory you need to specify the base url in the config in order
-to load the included documents correctly.
+It's off by default, because an inclusion can read any local file or URL the document
+names, see [Security](../security.md#parsing-untrusted-documents). Turn it on with
+[`process_xinclude`](basics.md#process_xinclude).
+
+To load relative inclusions, set [`base_url`](basics.md#base_url) when you parse from
+memory. `XmlEventHandler` also needs it for open files.
 
 ```python
->>> from tests.fixtures.books import Books
 >>> xml = """<?xml version="1.0" encoding="UTF-8"?>
 ... <brk:books xmlns:brk="urn:books" xmlns:xi="http://www.w3.org/2001/XInclude">
 ...   <xi:include href="bk001.xml"/>

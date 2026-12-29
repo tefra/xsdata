@@ -10,6 +10,26 @@ from xsdata.models.enums import EventType
 EVENTS = (EventType.START, EventType.END, EventType.START_NS)
 
 
+class Utf8Stream:
+    """Read a text stream as UTF-8 bytes, lxml only accepts bytes.
+
+    Args:
+        stream: The text stream
+
+    Attributes:
+        name: The file name, lxml uses it to find relative XIncludes
+    """
+
+    def __init__(self, stream: Any) -> None:
+        """Initialize the stream."""
+        self.stream = stream
+        self.name = getattr(stream, "name", None)
+
+    def read(self, size: int = -1) -> bytes:
+        """Read up to size characters, encoded as UTF-8."""
+        return self.stream.read(size).encode()
+
+
 class LxmlEventHandler(XmlHandler):
     """An lxml event handler."""
 
@@ -24,10 +44,18 @@ class LxmlEventHandler(XmlHandler):
         Returns:
             An instance of the class type representing the parsed content.
         """
+        encoding = None
+        if hasattr(source, "encoding"):
+            # Only text streams have it, their declared encoding doesn't apply
+            encoding = "utf-8"
+            source = Utf8Stream(source)
+
         if isinstance(source, (etree._ElementTree, etree._Element)):
             ctx = iterwalk(source)
         elif self.parser.config.process_xinclude:
-            tree = etree.parse(source, base_url=self.parser.config.base_url)  # nosec
+            parser = etree.XMLParser(encoding=encoding) if encoding else None
+            base_url = self.parser.config.base_url
+            tree = etree.parse(source, parser, base_url=base_url)  # nosec
             tree.xinclude()
             ctx = iterwalk(tree)
         else:
@@ -39,6 +67,7 @@ class LxmlEventHandler(XmlHandler):
                 remove_pis=True,
                 load_dtd=self.parser.config.load_dtd,
                 resolve_entities=self.parser.config.resolve_entities,
+                encoding=encoding,
             )
 
         return self.process_context(ctx, ns_map)

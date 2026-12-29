@@ -108,7 +108,7 @@ read only once.
 ```
 
 `assertValid` raises an error that says what is wrong and on which line. The parser
-[empties the tree](data_binding/xml_parsing.md#xmletreeelementtree) while it reads it.
+[empties the tree](data_binding/xml_parsing.md#element-trees) while it reads it.
 
 - lxml supports XSD 1.0 only. For XSD 1.1 use
   [xmlschema](https://github.com/sissaschool/xmlschema).

@@ -141,35 +141,38 @@ Injection (XXE).
 
 ### `class_factory`
 
-Override default object instantiation, to apply pre/post-initialization logic.
+Create the objects yourself. The function gets the class and the parsed values of each
+object.
+
+For example, a missing required element or attribute normally raises an error. To read
+incomplete documents, set these fields to `None`:
 
 ```python
->>> from dataclasses import dataclass
->>> from xsdata.formats.dataclass.parsers import JsonParser
+>>> from dataclasses import MISSING, dataclass, fields
+>>> from xsdata.formats.dataclass.parsers import XmlParser
 >>> from xsdata.formats.dataclass.parsers.config import ParserConfig
-...
->>> def custom_class_factory(clazz, params):
-...     if clazz.__name__ == "Person":
-...         return clazz(**{k: v.upper() for k, v in params.items()})
-...
-...     return clazz(**params)
-...
-
->>> config = ParserConfig(class_factory=custom_class_factory)
->>> parser = JsonParser(config=config)
 ...
 >>> @dataclass
 ... class Person:
 ...     first_name: str
 ...     last_name: str
 ...
->>> json_str = """{"first_name": "chris", "last_name": "foo"}"""
+>>> def allow_missing(clazz, params):
+...     for f in fields(clazz):
+...         if f.init and f.default is MISSING and f.default_factory is MISSING:
+...             params.setdefault(f.name, None)
+...     return clazz(**params)
 ...
-...
->>> print(parser.from_string(json_str, Person))
-Person(first_name='CHRIS', last_name='FOO')
+>>> parser = XmlParser(config=ParserConfig(class_factory=allow_missing))
+>>> parser.from_string("<Person><first_name>Chris</first_name></Person>", Person)
+Person(first_name='Chris', last_name=None)
 
 ```
+
+- Type checkers don't know that these fields can be `None`.
+- The serializers leave out the missing elements again, but write nillable ones with
+  `xsi:nil="true"`.
+- This function is for dataclasses, not for pydantic or attrs models.
 
 **Type:** `Callable[[type[T], dict[str, Any]], T] | None`
 

@@ -38,7 +38,8 @@ class ElementMapper(RawDocumentMapper):
         """Build classes for the simple elements that are classes elsewhere.
 
         The simple types of these fields are removed, a field is never a union
-        of a class and a simple type.
+        of a class and a simple type. Fields that are always empty also use the
+        class of the same element in another parent, the parser does too.
 
         Args:
             classes: The flat classes of all the documents
@@ -50,13 +51,19 @@ class ElementMapper(RawDocumentMapper):
         for target in classes:
             for attr in target.attrs:
                 if attr.tag == Tag.ELEMENT:
-                    key = (target.qname, attr.namespace, attr.name)
-                    fields[key].append(attr)
+                    qname = build_qname(attr.namespace, attr.name)
+                    fields[target.qname, qname].append(attr)
 
+        known = {target.qname for target in classes}
         result = []
-        for attrs in fields.values():
+        for (_, qname), attrs in fields.items():
             types = [tp for attr in attrs for tp in attr.types]
             reference = collections.first(tp for tp in types if not tp.native)
+            if qname in known and all(
+                tp.datatype == DataType.ANY_SIMPLE_TYPE for tp in types
+            ):
+                reference = AttrType(qname=qname)
+
             if not reference:
                 continue
 

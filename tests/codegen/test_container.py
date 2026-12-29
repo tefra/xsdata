@@ -93,6 +93,8 @@ class ClassContainerTests(FactoryTestCase):
         first = ClassFactory.create(qname="{a}a")
         second = ClassFactory.create(qname="{a}b", status=Status.FLATTENED)
         obj.inner.extend((first, second))
+        first_type = AttrFactory.reference(qname="{a}a", forward=True).types[0]
+        second_type = AttrFactory.reference(qname="{a}b", forward=True).types[0]
 
         def process_class(x: Class, step: int) -> None:
             x.status = Status.FLATTENED
@@ -100,8 +102,8 @@ class ClassContainerTests(FactoryTestCase):
         mock_process_class.side_effect = process_class
         self.container.step = Steps.FLATTEN
 
-        self.assertEqual(first, self.container.find_inner(obj, "{a}a"))
-        self.assertEqual(second, self.container.find_inner(obj, "{a}b"))
+        self.assertEqual(first, self.container.find_inner(obj, first_type))
+        self.assertEqual(second, self.container.find_inner(obj, second_type))
         mock_process_class.assert_called_once_with(first, Steps.FLATTEN)
 
     def test_first(self) -> None:

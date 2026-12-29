@@ -263,7 +263,7 @@ class ProcessAttributeTypes(RelativeHandlerInterface):
             attr_type.reference = target.ref
             return
 
-        inner = self.container.find_inner(target, attr_type.qname)
+        inner = self.container.find_inner(target, attr_type)
 
         # If the inner class behaves as a simple type flatten it.
         if (

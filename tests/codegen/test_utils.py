@@ -142,11 +142,8 @@ class ClassUtilsTests(FactoryTestCase):
             ]
         )
 
-    @mock.patch.object(ClassUtils, "copy_inner_classes")
     @mock.patch.object(ClassUtils, "clone_attribute")
-    def test_copy_group_attributes(
-        self, mock_clone_attribute, mock_copy_inner_classes
-    ) -> None:
+    def test_copy_group_attributes(self, mock_clone_attribute) -> None:
         mock_clone_attribute.side_effect = lambda x, y: x.clone()
         source = ClassFactory.elements(2)
         source.inner.append(ClassFactory.create())
@@ -161,12 +158,6 @@ class ClassUtilsTests(FactoryTestCase):
         self.assertEqual(source.attrs[0], target.attrs[1])
         self.assertEqual(source.attrs[1], target.attrs[2])
 
-        mock_copy_inner_classes.assert_has_calls(
-            [
-                mock.call(source, target, source.attrs[0]),
-                mock.call(source, target, source.attrs[1]),
-            ]
-        )
         mock_clone_attribute.assert_has_calls(
             [
                 mock.call(source.attrs[0], attrs[1].restrictions),
@@ -190,6 +181,8 @@ class ClassUtilsTests(FactoryTestCase):
 
         self.assertEqual(attrs, nested.attrs)
         self.assertEqual(["b"], [inner.qname for inner in nested.inner])
+        origins = [attr.types[0].origin for attr in nested.attrs]
+        self.assertEqual([first.origin, 0], origins)
 
     def test_find_outer_origins(self) -> None:
         source = ClassFactory.create(inner=ClassFactory.list(2))
@@ -470,18 +463,24 @@ class ClassUtilsTests(FactoryTestCase):
         b.inner.append(c)
         c.parent = b
         b.parent = a
+        tp_a = AttrFactory.reference(qname="a", forward=True).types[0]
+        tp_b = AttrFactory.reference(qname="b", forward=True).types[0]
 
-        self.assertEqual(a, ClassUtils.find_nested(a, "a"))
-        self.assertEqual(b, ClassUtils.find_nested(a, "b"))
-        self.assertEqual(b, ClassUtils.find_nested(c, "b"))
-        self.assertEqual(a, ClassUtils.find_nested(c, "a"))
+        self.assertEqual(a, ClassUtils.find_nested(a, tp_a))
+        self.assertEqual(b, ClassUtils.find_nested(a, tp_b))
+        self.assertEqual(b, ClassUtils.find_nested(c, tp_b))
+        self.assertEqual(a, ClassUtils.find_nested(c, tp_a))
 
         a2 = ClassFactory.create(qname="a")
         c.inner.append(a2)
         a2.parent = c
 
         # Breadth-first search
-        self.assertEqual(a2, ClassUtils.find_nested(c, "a"))
+        self.assertEqual(a2, ClassUtils.find_nested(c, tp_a))
 
+        tp_a.origin = a.origin
+        self.assertIs(a, ClassUtils.find_nested(c, tp_a))
+
+        tp_a.origin = b.origin
         with self.assertRaises(CodegenError):
-            ClassUtils.find_nested(a, "nope")
+            ClassUtils.find_nested(a, tp_a)

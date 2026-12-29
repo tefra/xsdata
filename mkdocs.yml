@@ -123,6 +123,7 @@ nav:
   - Moving from zeep: guides/zeep.md
   - Moving from PyXB: guides/pyxb.md
   - Moving from generateDS: guides/generateds.md
+  - Sign SOAP messages: guides/soap_signatures.md
   - E-invoices with UBL: guides/e_invoices.md
   - Big XML Files to Parquet: guides/xml_to_parquet.md
 - FAQ: faq.md

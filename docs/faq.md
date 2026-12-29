@@ -106,6 +106,43 @@ There is no query language, but the models are plain dataclasses and easy to wal
 
 ```
 
+## How do I get the parent of an object?
+
+The objects don't know their parent. Link them while parsing, with a
+[`class_factory`](data_binding/basics.md#class_factory). The children are created first,
+so the parent can reach them.
+
+```python
+>>> from dataclasses import is_dataclass
+>>> from tests.fixtures.books import Books
+>>> from xsdata.formats.dataclass.parsers import XmlParser
+>>> from xsdata.formats.dataclass.parsers.config import ParserConfig
+...
+>>> def link_children(clazz, params):
+...     obj = clazz(**params)
+...     for value in params.values():
+...         for child in value if isinstance(value, list) else [value]:
+...             if is_dataclass(child):
+...                 child.parent = obj
+...     return obj
+...
+>>> parser = XmlParser(config=ParserConfig(class_factory=link_children))
+>>> library = parser.parse("tests/fixtures/books/books.xml", Books)
+>>> library.book[0].parent is library
+True
+
+```
+
+`parent` isn't a field, so comparing, printing and writing the objects stay the same.
+Objects that you add later don't have it. It only works for dataclasses, without
+`slots=True` or `frozen=True`.
+
+## Why does parsing fail with a missing required argument?
+
+An error like `missing 1 required keyword-only argument: 'price'` means that the
+document doesn't have a required element or attribute. To read it anyway,
+[set the missing fields to `None`](data_binding/basics.md#class_factory).
+
 ## Why are invalid documents parsed without errors?
 
 xsdata doesn't validate documents against the schema, it expects valid ones. If you

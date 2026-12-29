@@ -10,14 +10,19 @@ from typing import Any
 
 from xsdata import __version__
 from xsdata.codegen.exceptions import CodegenError, CodegenWarning
+from xsdata.exceptions import ParserError
 from xsdata.formats.dataclass.context import XmlContext
 from xsdata.formats.dataclass.parsers import XmlParser
 from xsdata.formats.dataclass.parsers.config import ParserConfig
+from xsdata.formats.dataclass.parsers.handlers import XmlEventHandler
+from xsdata.formats.dataclass.parsers.nodes import ElementNode, SkipNode
 from xsdata.formats.dataclass.serializers import XmlSerializer
 from xsdata.formats.dataclass.serializers.config import SerializerConfig
 from xsdata.formats.dataclass.serializers.writers import XmlEventWriter
+from xsdata.logger import logger
 from xsdata.models.enums import Namespace
 from xsdata.utils import objects, text
+from xsdata.utils.namespaces import local_name
 
 
 class StructureStyle(Enum):
@@ -451,6 +456,32 @@ class GeneratorExtensions:
     )
 
 
+class ConfigParser(XmlParser):
+    """Xml parser that warns about the unknown options it skips."""
+
+    def start(
+        self,
+        clazz: type | None,
+        queue: list,
+        objects: list,
+        qname: str,
+        attrs: dict,
+        ns_map: dict,
+    ) -> None:
+        """Queue the node of the element and warn if it has unknown options."""
+        super().start(clazz, queue, objects, qname, attrs, ns_map)
+
+        node = queue[-1]
+        unknown = []
+        if isinstance(node, ElementNode):
+            unknown = [name for name in attrs if not node.meta.find_attribute(name)]
+        elif isinstance(node, SkipNode) and node is not queue[-2]:
+            unknown = [qname]
+
+        for name in unknown:
+            logger.warning("Unknown config option: %s", local_name(name))
+
+
 @dataclass
 class GeneratorConfig:
     """Generator configuration model representation.
@@ -508,7 +539,17 @@ class GeneratorConfig:
 
     @classmethod
     def read(cls, path: Path) -> "GeneratorConfig":
-        """Load configuration from a file path."""
+        """Load configuration from a file path.
+
+        Args:
+            path: The path of the configuration file
+
+        Returns:
+            The configuration, or the default one if the file doesn't exist.
+
+        Raises:
+            CodegenError: If the file is not a valid configuration.
+        """
         if not path.exists():
             return cls()
 
@@ -516,14 +557,21 @@ class GeneratorConfig:
             element_name_generator=text.pascal_case,
             attribute_name_generator=text.camel_case,
         )
-        parser = XmlParser(
+        # The lxml handler reads what it can from broken files
+        parser = ConfigParser(
             context=ctx,
+            handler=XmlEventHandler,
             config=ParserConfig(
                 fail_on_unknown_properties=False,
                 fail_on_converter_warnings=True,
+                fail_on_unexpected_root=True,
             ),
         )
-        cfg = parser.from_path(path, cls)
+        try:
+            cfg = parser.from_path(path, cls)
+        except ParserError as e:
+            raise CodegenError(f"Invalid config file: {e}", file=path) from e
+
         cfg.version = __version__
         return cfg
 

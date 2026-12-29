@@ -5,7 +5,7 @@ from unittest import TestCase
 
 from xsdata import __version__
 from xsdata.codegen.exceptions import CodegenError
-from xsdata.exceptions import ParserError
+from xsdata.logger import logger
 from xsdata.models.config import (
     ExtensionType,
     GeneratorConfig,
@@ -125,8 +125,49 @@ class GeneratorConfigTests(TestCase):
         )
         file_path = Path(self.enterContext(tempfile.TemporaryDirectory()), "file")
         file_path.write_text(existing, encoding="utf-8")
-        with self.assertRaises(ParserError):
+        with self.assertRaises(CodegenError) as cm:
             GeneratorConfig.read(file_path)
+
+        self.assertIn("`unknown` is not a valid `StructureStyle`", str(cm.exception))
+        self.assertEqual({"file": file_path}, cm.exception.meta)
+
+    def test_read_with_invalid_file(self) -> None:
+        namespace = 'xmlns="http://pypi.org/project/xsdata"'
+        cases = {
+            "wrong closing tag": (
+                f"<Config {namespace}><Output></Config>",
+                "mismatched tag: line 1",
+            ),
+            "no namespace": ("<Config/>", "Root element `Config` doesn't match"),
+        }
+        file_path = Path(self.enterContext(tempfile.TemporaryDirectory()), "file")
+        for name, (source, message) in cases.items():
+            with self.subTest(name):
+                file_path.write_text(source, encoding="utf-8")
+                with self.assertRaises(CodegenError) as cm:
+                    GeneratorConfig.read(file_path)
+
+                self.assertIn(message, str(cm.exception))
+
+    def test_read_with_unknown_options(self) -> None:
+        source = (
+            '<Config xmlns="http://pypi.org/project/xsdata">\n'
+            '  <Output maxLineLenght="100">\n'
+            "    <Package>foo.bar</Package>\n"
+            "    <Aliases><Alias/></Aliases>\n"
+            "  </Output>\n"
+            "</Config>\n"
+        )
+        file_path = Path(self.enterContext(tempfile.TemporaryDirectory()), "file")
+        file_path.write_text(source, encoding="utf-8")
+        with self.assertLogs(logger, "WARNING") as cm:
+            config = GeneratorConfig.read(file_path)
+
+        self.assertEqual("foo.bar", config.output.package)
+        self.assertEqual(
+            ["Unknown config option: maxLineLenght", "Unknown config option: Aliases"],
+            [record.getMessage() for record in cm.records],
+        )
 
     def test_format_with_invalid_eq_config(self) -> None:
         with warnings.catch_warnings(record=True) as w:

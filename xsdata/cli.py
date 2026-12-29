@@ -110,7 +110,12 @@ _SUPPORTED_EXTENSIONS = ("wsdl", "xsd", "dtd", "xml", "json")
     default=False,
     help="Search files recursively in the source directory",
 )
-@click.option("-c", "--config", default=".xsdata.xml", help="Project configuration")
+@click.option(
+    "-c",
+    "--config",
+    type=click.Path(exists=True, dir_okay=False),
+    help="Project configuration, default .xsdata.xml",
+)
 @click.option("--cache", is_flag=True, default=False, help="Cache sources loading")
 @click.option("--debug", is_flag=True, default=False, help="Show debug messages")
 @click.option(
@@ -132,7 +137,7 @@ def generate(**kwargs: Any) -> None:
     sources = kwargs.pop("sources")
     cache = kwargs.pop("cache")
     recursive = kwargs.pop("recursive")
-    config_file = Path(kwargs.pop("config")).resolve()
+    config_file = Path(kwargs.pop("config") or ".xsdata.xml").resolve()
 
     # Parse the comma-separated extensions string into a tuple
     extensions_str = kwargs.pop("extensions")

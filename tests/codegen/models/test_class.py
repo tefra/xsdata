@@ -47,6 +47,8 @@ class ClassTests(FactoryTestCase):
         refs = {inner.ref, nested.ref, actual.ref, actual.inner[0].ref}
         self.assertEqual(4, len(refs))
         self.assertNotEqual(inner.ref, inner.clone().ref)
+        self.assertEqual(inner.origin, actual.origin)
+        self.assertEqual(nested.origin, actual.inner[0].origin)
 
     def test_dependencies(self) -> None:
         obj = ClassFactory.create(

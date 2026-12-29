@@ -550,6 +550,7 @@ class Class(CodegenModel):
 
     Attributes:
         ref: The number the types use to reference this class
+        origin: The number all the copies of a class share
     """
 
     qname: str
@@ -577,6 +578,7 @@ class Class(CodegenModel):
     content: dict[str, list[Place]] = field(default_factory=dict, compare=False)
     accepts_nil: bool = field(default=False, compare=False)
     ref: int = field(default_factory=unique_id, init=False, compare=False, repr=False)
+    origin: int = field(default_factory=unique_id, compare=False, repr=False)
 
     def clone_nested(self) -> None:
         """Replace the nested models of a new copy with clones."""

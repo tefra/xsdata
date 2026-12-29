@@ -21,6 +21,9 @@ class FlattenAttributeGroups(RelativeHandlerInterface):
         """
         if target.is_group:
             self.promote_enumerations(target)
+            for inner in target.inner:
+                # They can lead back to the group, only their copies are processed
+                inner.status = Status.UNGROUPED
 
         repeat = False
         for attr in target.attrs.copy():
@@ -71,5 +74,4 @@ class FlattenAttributeGroups(RelativeHandlerInterface):
         if source is target:
             ClassUtils.remove_attribute(target, attr)
         else:
-            is_circular_ref = source.status == Status.UNGROUPING
-            ClassUtils.copy_group_attributes(source, target, attr, is_circular_ref)
+            ClassUtils.copy_group_attributes(source, target, attr)

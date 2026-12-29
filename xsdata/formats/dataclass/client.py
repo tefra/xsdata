@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, fields
-from typing import Any
+from typing import Any, Generic, Protocol, TypeVar, overload
 
 from xsdata.exceptions import ClientValueError
 from xsdata.formats.dataclass.context import XmlContext
@@ -10,9 +10,20 @@ from xsdata.formats.dataclass.serializers import XmlSerializer
 from xsdata.formats.dataclass.transports import DefaultTransport, Transport
 from xsdata.models.enums import Namespace
 
+T = TypeVar("T")
+T_co = TypeVar("T_co", covariant=True)
+
+
+class Service(Protocol[T_co]):
+    """A generated service class with an output message."""
+
+    @property
+    def output(self) -> type[T_co]:
+        """The output class."""
+
 
 @dataclass(frozen=True)
-class Config:
+class Config(Generic[T]):
     """Service configuration class.
 
     Attributes:
@@ -29,11 +40,11 @@ class Config:
     transport: str
     soap_action: str
     input: type
-    output: type
+    output: type[T]
     encoding: str | None = None
 
     @classmethod
-    def from_service(cls, obj: Any, **kwargs: Any) -> Config:
+    def from_service(cls, obj: Any, **kwargs: Any) -> Config[Any]:
         """Instantiate from a generated service class.
 
         Args:
@@ -63,7 +74,7 @@ class TransportTypes:
     SOAP = "http://schemas.xmlsoap.org/soap/http"
 
 
-class Client:
+class Client(Generic[T]):
     """A wsdl client.
 
     Args:
@@ -77,7 +88,7 @@ class Client:
 
     def __init__(
         self,
-        config: Config,
+        config: Config[T],
         transport: Transport | None = None,
         parser: XmlParser | None = None,
         serializer: XmlSerializer | None = None,
@@ -99,8 +110,16 @@ class Client:
         self.parser = parser
         self.serializer = serializer
 
+    @overload
     @classmethod
-    def from_service(cls, obj: type, **kwargs: Any) -> Client:
+    def from_service(cls, obj: type[Service[T_co]], **kwargs: Any) -> Client[T_co]: ...
+
+    @overload
+    @classmethod
+    def from_service(cls, obj: type, **kwargs: Any) -> Client[Any]: ...
+
+    @classmethod
+    def from_service(cls, obj: type, **kwargs: Any) -> Client[Any]:
         """Instantiate client from a service class.
 
         Args:
@@ -118,7 +137,7 @@ class Client:
         """
         return cls(config=Config.from_service(obj, **kwargs))
 
-    def send(self, obj: Any, headers: dict | None = None) -> Any:
+    def send(self, obj: Any, headers: dict | None = None) -> T:
         """Build and send a request for the input object.
 
         ```py

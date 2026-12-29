@@ -117,7 +117,9 @@ client = Client(config=config, transport=transport)
 ### Performing Requests
 
 The send method requires either an object that matches the config input type or a
-dictionary with raw values that matches the XML names and structure of the input.
+dictionary with raw values that matches the XML names and structure of the input. Type
+checkers and editors know the type of the response when the client is created from an
+operation class.
 
 ```python
 request = CalculatorSoapAddInput(body=CalculatorSoapAddInput.Body(add=Add(int_a=10, int_b=2)))

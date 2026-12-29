@@ -52,6 +52,9 @@ class LxmlEventHandlerTests(EventHandlerCases, TestCase):
         self.assertEqual(books, self.parser.from_path(path, Books))
         self.assertEqual(ns_map, self.parser.ns_map)
 
+        with path.open(encoding="utf-8") as fp:
+            self.assertEqual(books, self.parser.parse(fp, Books))
+
     def test_parse_with_xinclude_from_memory(self) -> None:
         path = fixtures_dir.joinpath("books/books-xinclude.xml")
         ns_map = {"brk": "urn:books", "xi": "http://www.w3.org/2001/XInclude"}

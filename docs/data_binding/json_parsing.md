@@ -1,14 +1,20 @@
 # JSON Parsing
 
 ```python
->>> from xsdata.formats.dataclass.context import XmlContext
 >>> from xsdata.formats.dataclass.parsers import JsonParser
->>> from xsdata.formats.dataclass.parsers.config import ParserConfig
-
->>> config = ParserConfig()
->>> context = XmlContext()
->>> parser = JsonParser(context=context, config=config)
+...
 >>> parser = JsonParser()
+
+```
+
+You can also pass a [config](basics.md#parser-config), and a
+[context](basics.md#context) to share with other parsers and serializers.
+
+```python
+>>> from xsdata.formats.dataclass.context import XmlContext
+>>> from xsdata.formats.dataclass.parsers.config import ParserConfig
+...
+>>> parser = JsonParser(context=XmlContext(), config=ParserConfig())
 
 ```
 
@@ -28,8 +34,6 @@ BookForm(author='Hightower, Kim', title='The First Book', genre='Fiction', price
 ```python
 >>> with open("tests/fixtures/books/books.json", "rb") as fp:
 ...     books = parser.parse(fp, Books)
->>> books.book[0]
-BookForm(author='Hightower, Kim', title='The First Book', genre='Fiction', price=44.95, pub_date=XmlDate(2000, 10, 1), review='An amazing story of nothing.', id='bk001', lang='en')
 
 ```
 
@@ -37,32 +41,29 @@ BookForm(author='Hightower, Kim', title='The First Book', genre='Fiction', price
 
 ```python
 >>> from pathlib import Path
->>>
->>> json_string = Path("tests/fixtures/books/books.json").read_text()
+...
+>>> json_string = Path("tests/fixtures/books/books.json").read_text(encoding="utf-8")
 >>> books = parser.from_string(json_string, Books)
->>> books.book[0]
-BookForm(author='Hightower, Kim', title='The First Book', genre='Fiction', price=44.95, pub_date=XmlDate(2000, 10, 1), review='An amazing story of nothing.', id='bk001', lang='en')
-
 
 ```
 
 ## Bytes
 
 ```python
+>>> from pathlib import Path
+...
 >>> json_bytes = Path("tests/fixtures/books/books.json").read_bytes()
 >>> books = parser.from_bytes(json_bytes, Books)
->>> books.book[0]
-BookForm(author='Hightower, Kim', title='The First Book', genre='Fiction', price=44.95, pub_date=XmlDate(2000, 10, 1), review='An amazing story of nothing.', id='bk001', lang='en')
 
 ```
 
 ## pathlib.Path
 
 ```python
+>>> from pathlib import Path
+...
 >>> file_path = Path("tests/fixtures/books/books.json")
 >>> books = parser.from_path(file_path, Books)
->>> books.book[0]
-BookForm(author='Hightower, Kim', title='The First Book', genre='Fiction', price=44.95, pub_date=XmlDate(2000, 10, 1), review='An amazing story of nothing.', id='bk001', lang='en')
 
 ```
 

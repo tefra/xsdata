@@ -1,3 +1,5 @@
+import io
+import tempfile
 from dataclasses import dataclass, field
 from xml.etree.ElementTree import QName
 
@@ -131,7 +133,7 @@ class EventHandlerCases:
 
         self.assertEqual("the whole tail", obj.content[1].tail)
 
-    def test_parse_string_ignores_declared_encoding(self) -> None:
+    def test_parse_text_ignores_declared_encoding(self) -> None:
         declarations = (
             '<?xml version="1.0" encoding="ISO-8859-1"?>',
             '<?xml version="1.0" encoding="UTF-16"?>',
@@ -145,6 +147,17 @@ class EventHandlerCases:
             parser = XmlParser(handler=self.handler, config=config)
             for declaration in declarations:
                 with self.subTest(declaration=declaration, xinclude=process_xinclude):
-                    obj = parser.from_string(f"{declaration}<p>{text}</p>", Paragraph)
-
+                    xml = f"{declaration}<p>{text}</p>"
+                    obj = parser.from_string(xml, Paragraph)
                     self.assertEqual([text], obj.content)
+
+                    obj = parser.parse(io.StringIO(xml), Paragraph)
+                    self.assertEqual([text], obj.content)
+
+    def test_parse_with_text_file_wrapper(self) -> None:
+        with tempfile.NamedTemporaryFile("w+", encoding="utf-16") as fp:
+            fp.write("<p>é€</p>")
+            fp.seek(0)
+            obj = XmlParser(handler=self.handler).parse(fp, Paragraph)
+
+        self.assertEqual(["é€"], obj.content)

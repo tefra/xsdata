@@ -3,6 +3,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import mock
 
+from toposort import CircularDependencyError
+
 from xsdata.codegen.exceptions import CodegenError
 from xsdata.codegen.models import Class
 from xsdata.codegen.writer import CodeWriter
@@ -43,6 +45,32 @@ class CodeWriterTests(FactoryTestCase):
             self.assertEqual("// Head\nbBb", Path(f"{tmpdir}/bar/b.py").read_text())
             self.assertFalse(Path(f"{tmpdir}/c.py").exists())
             mock_normalize_packages.assert_called_once_with(classes)
+
+    @mock.patch.object(NoneGenerator, "render")
+    def test_write_with_import_errors(self, mock_render) -> None:
+        everything = ["a", "a/b", "a/b/new.py", "a/new.py", "new.py", "old.py"]
+        cases = (
+            (CircularDependencyError({}), ["old.py"]),
+            (ImportError(), ["old.py"]),
+            (ModuleNotFoundError(), everything),
+        )
+
+        def render(root: Path, error: Exception) -> Iterator[GeneratorResult]:
+            for name in ("old.py", "new.py", "a/b/new.py", "a/new.py"):
+                yield GeneratorResult(root.joinpath(name), "file", "new")
+            raise error
+
+        for error, expected in cases:
+            with self.subTest(error=error), TemporaryDirectory() as tmpdir:
+                root = Path(tmpdir)
+                root.joinpath("old.py").touch()
+                mock_render.return_value = render(root, error)
+
+                with self.assertRaises(type(error)):
+                    self.writer.write([])
+
+                paths = (p.relative_to(root).as_posix() for p in root.rglob("*"))
+                self.assertEqual(expected, sorted(paths))
 
     def test_from_config(self) -> None:
         CodeWriter.unregister_generator("dataclasses")

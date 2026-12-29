@@ -23,7 +23,7 @@ class UnnestInnerClasses(RelativeHandlerInterface):
         inner_references = defaultdict(list)
         promote_all = self.container.config.output.unnest_classes
         for attr_type, source in self.find_forward_refs(target):
-            inner = ClassUtils.find_nested(source, attr_type.qname)
+            inner = ClassUtils.find_nested(source, attr_type)
 
             if not (promote_all or inner.is_enumeration or self.extends_outer(inner)):
                 continue

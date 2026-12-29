@@ -144,11 +144,15 @@ class ClassUtils:
             target.attrs.insert(index, clone)
             index += 1
 
-            if not any(
-                tp.forward and cls.find_nested(source, tp.qname).origin in available
-                for tp in clone.types
-            ):
-                cls.copy_inner_classes(source, target, clone)
+            for tp in clone.types:
+                if not tp.forward:
+                    continue
+
+                origin = cls.find_nested(source, tp).origin
+                if origin in available:
+                    tp.origin = origin
+                else:
+                    cls.copy_inner_class(source, target, tp)
 
     @classmethod
     def find_outer_origins(cls, source: Class, target: Class) -> set[int]:
@@ -233,7 +237,7 @@ class ClassUtils:
         if not attr_type.forward:
             return
 
-        inner = ClassUtils.find_nested(source, attr_type.qname)
+        inner = ClassUtils.find_nested(source, attr_type)
         if inner is target:
             attr_type.circular = True
             attr_type.reference = target.ref
@@ -526,8 +530,8 @@ class ClassUtils:
         return types
 
     @classmethod
-    def find_nested(cls, target: Class, qname: str) -> Class:
-        """Find a nested class by qname.
+    def find_nested(cls, target: Class, attr_type: AttrType) -> Class:
+        """Find the nested class of a forward type.
 
         Breath-first search implementation, that goes
         from the current level to bottom before looking
@@ -535,7 +539,7 @@ class ClassUtils:
 
         Args:
             target: The class instance to begin the search
-            qname: The qualified name of the nested class to find
+            attr_type: The attr type that refers to the nested class
 
         Raises:
             CodegenException: If the nested class cannot be found.
@@ -545,6 +549,7 @@ class ClassUtils:
         """
         queue: deque[Class] = deque()
         visited: set[int] = set()
+        qname = attr_type.qname
 
         if target.inner:
             queue.extend(target.inner)
@@ -554,7 +559,7 @@ class ClassUtils:
         while len(queue) > 0:
             item = queue.popleft()
             visited.add(item.ref)
-            if item.qname == qname:
+            if item.qname == qname and attr_type.origin in (0, item.origin):
                 return item
 
             for inner in item.inner:

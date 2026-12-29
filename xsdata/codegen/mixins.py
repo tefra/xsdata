@@ -48,7 +48,7 @@ class RelativeHandlerInterface(HandlerInterface, abc.ABC):
             return target
 
         if tp.forward:
-            return self.container.find_inner(target, tp.qname)
+            return self.container.find_inner(target, tp)
 
         return self.container.first(tp.qname, lambda x: x.ref == tp.reference)
 

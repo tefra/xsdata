@@ -125,7 +125,7 @@ class CreateCompoundFields(RelativeHandlerInterface):
 
         assert parent_attr.parent is not None
         parent = self.container.first(parent_attr.parent)
-        inner = self.container.find_inner(parent, option.types[0].qname)
+        inner = self.container.find_inner(parent, option.types[0])
         return any(
             self.narrows(attr, option.clone(types=[extension.type]))
             for extension in inner.extensions

@@ -30,7 +30,7 @@ from xsdata.codegen.handlers import (
     ValidateAttributesOverrides,
     ValidateReferences,
 )
-from xsdata.codegen.models import Class, Status
+from xsdata.codegen.models import AttrType, Class, Status
 from xsdata.codegen.stopwatch import stopwatch
 from xsdata.codegen.utils import ClassUtils
 from xsdata.codegen.validator import ClassValidator
@@ -142,12 +142,12 @@ class ClassContainer:
                 return row
         return None
 
-    def find_inner(self, source: Class, qname: str) -> Class:
-        """Search by qualified name for a specific inner class or fail.
+    def find_inner(self, source: Class, attr_type: AttrType) -> Class:
+        """Search for the inner class of a forward type or fail.
 
         Args:
             source: The source class to search for the inner class
-            qname: The qualified name of the inner class to look up
+            attr_type: The attr type that refers to the inner class
 
         Returns:
             The inner class instance
@@ -155,7 +155,7 @@ class ClassContainer:
         Raises:
             CodeGenerationError: If the inner class is not found.
         """
-        inner = ClassUtils.find_nested(source, qname)
+        inner = ClassUtils.find_nested(source, attr_type)
         if inner.status < self.step:
             self.process_class(inner, self.step)
 

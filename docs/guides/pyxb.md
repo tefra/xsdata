@@ -17,7 +17,7 @@ $ # PyXB
 $ pyxbgen -u schema.xsd -m books
 
 $ # xsdata
-$ pip install xsdata[cli,lxml]
+$ pip install "xsdata[cli,lxml]"
 $ xsdata generate schema.xsd --package books
 ```
 

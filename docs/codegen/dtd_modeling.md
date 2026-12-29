@@ -4,7 +4,7 @@ The code generator supports processing **external** document type definitions (D
 with `lxml`.
 
 ```console
-$ pip install xsdata[lxml]
+$ pip install "xsdata[lxml]"
 ```
 
 !!! Warning "DTDParseError: error parsing DTD"

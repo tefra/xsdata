@@ -30,7 +30,7 @@ client.service.Add(intA=3, intB=4)
 With xsdata, generate the classes first:
 
 ```console
-$ pip install xsdata[cli,lxml,soap]
+$ pip install "xsdata[cli,lxml,soap]"
 $ xsdata generate --package calculator http://www.dneonline.com/calculator.asmx?WSDL
 ```
 

@@ -11,14 +11,12 @@
 
 ---
 
-xsData is a complete data binding library for python allowing developers to access and
-use XML and JSON documents as simple objects rather than using DOM.
+xsData turns XML schemas into python dataclasses, and reads and writes XML and JSON with
+them. You work with typed objects that your editor understands, not with elements and
+strings.
 
-The code generator supports XML schemas, DTD, WSDL definitions, XML & JSON documents. It
-produces simple dataclasses with type hints and simple binding metadata.
-
-The included XML and JSON parser/serializer are highly optimized and adaptable, with
-multiple handlers and configuration properties.
+It also generates the classes from WSDL and DTD definitions, or straight from XML and
+JSON documents.
 
 xsData puts correctness first. Every commit is checked against the
 [W3C XML Schema 1.1 test suite](https://github.com/tefra/xsdata-w3c-tests) and against
@@ -27,27 +25,74 @@ real-world standards like NeTEx, UBL and AUTOSAR in the
 
 ## Getting started
 
-```console
-$ # Install all dependencies
-$ pip install xsdata[cli,lxml,soap]
-```
+Install xsdata and generate the classes of a schema, from a file or a URL:
 
 ```console
-$ # Generate models
-$ xsdata generate tests/fixtures/books/schema.xsd --package tests.fixtures.books
+$ pip install "xsdata[cli,lxml,soap]"
+$ xsdata generate https://raw.githubusercontent.com/tefra/xsdata/main/tests/fixtures/books/schema.xsd --package books
 ```
+
+You get plain dataclasses, this is a part of them:
 
 ```python
->>> from tests.fixtures.books import Books
->>> from xsdata.formats.dataclass.parsers import XmlParser
->>>
->>> parser = XmlParser()
->>> books = parser.parse("tests/fixtures/books/books.xml", Books)
->>> books.book[0]
-BookForm(author='Hightower, Kim', title='The First Book', genre='Fiction', price=44.95, pub_date=XmlDate(2000, 10, 1), review='An amazing story of nothing.', id='bk001', lang='en')
+@dataclass(kw_only=True)
+class BookForm:
+    author: str = field(
+        metadata={
+            "type": "Element",
+            "namespace": "",
+        }
+    )
+    price: float = field(
+        metadata={
+            "type": "Element",
+            "namespace": "",
+        }
+    )
+    pub_date: XmlDate = field(
+        metadata={
+            "type": "Element",
+            "namespace": "",
+        }
+    )
 ```
 
-Check the [documentation](https://xsdata.readthedocs.io) for more ✨✨✨
+Read a document, change it and write it again:
+
+```python
+from books import Books
+from xsdata.formats.dataclass.parsers import XmlParser
+from xsdata.formats.dataclass.serializers import XmlSerializer
+
+xml = """
+<b:books xmlns:b="urn:books">
+  <book id="bk001">
+    <author>Hightower, Kim</author>
+    <title>The First Book</title>
+    <genre>Fiction</genre>
+    <price>44.95</price>
+    <pub_date>2000-10-01</pub_date>
+    <review>An amazing story of nothing.</review>
+  </book>
+</b:books>"""
+
+books = XmlParser().from_string(xml.strip(), Books)
+print(books.book[0].title, books.book[0].price)
+# The First Book 44.95
+
+books.book[0].price = 39.95
+print(XmlSerializer().render(books, ns_map={"b": "urn:books"}))
+```
+
+Next steps:
+
+- [All the ways to generate classes](https://xsdata.readthedocs.io/en/latest/codegen/intro/)
+- [Call SOAP services](https://xsdata.readthedocs.io/en/latest/codegen/wsdl_modeling/)
+- Coming from [zeep](https://xsdata.readthedocs.io/en/latest/guides/zeep/),
+  [PyXB](https://xsdata.readthedocs.io/en/latest/guides/pyxb/) or
+  [generateDS](https://xsdata.readthedocs.io/en/latest/guides/generateds/)?
+- [Create e-invoices with UBL](https://xsdata.readthedocs.io/en/latest/guides/e_invoices/)
+- [Convert big XML files to Parquet](https://xsdata.readthedocs.io/en/latest/guides/xml_to_parquet/)
 
 ## Features
 

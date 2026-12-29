@@ -3,7 +3,7 @@
 ## Using pip
 
 ```console
-pip install xsdata[cli,lxml,soap]
+pip install "xsdata[cli,lxml,soap]"
 ```
 
 !!! hint
@@ -15,7 +15,7 @@ pip install xsdata[cli,lxml,soap]
 ## From repository
 
 ```console
-pip install xsdata[cli,lxml] @ git+https://github.com/tefra/xsdata
+pip install "xsdata[cli,lxml] @ git+https://github.com/tefra/xsdata"
 ```
 
 ## Using conda

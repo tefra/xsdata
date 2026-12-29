@@ -48,6 +48,25 @@ class AbstractGeneratorTests(FactoryTestCase):
         with self.assertRaises(CodegenError):
             self.generator.normalize_packages(ClassFactory.list(1))
 
+    def test_normalize_packages_moves_modules_into_packages(self) -> None:
+        classes = [
+            ClassFactory.create(package="", module="foo"),
+            ClassFactory.create(package="foo", module="a"),
+            ClassFactory.create(package="foo.a.a.b", module="c"),
+            ClassFactory.create(package="foo", module="b"),
+        ]
+
+        with (
+            mock.patch.object(self.generator, "module_name", side_effect=str),
+            mock.patch.object(self.generator, "package_name", side_effect=str),
+        ):
+            self.generator.normalize_packages(classes)
+
+        self.assertEqual(
+            ["foo.foo", "foo.a.a.a", "foo.a.a.b.c", "foo.b"],
+            [x.target_module for x in classes],
+        )
+
     @mock.patch("datetime.datetime", wraps=datetime.datetime)
     def test_render_header(self, mock_datetime) -> None:
         actual = self.generator.render_header()

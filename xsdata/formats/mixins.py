@@ -1,6 +1,7 @@
 import abc
 import datetime
 from collections.abc import Iterator
+from itertools import accumulate
 from pathlib import Path
 from typing import NamedTuple
 
@@ -80,6 +81,9 @@ class AbstractGenerator(abc.ABC):
     def normalize_packages(self, classes: list[Class]) -> None:
         """Normalize the classes module and package names.
 
+        Python can't import `foo/bar.py` next to `foo/bar/`, the module
+        becomes `foo/bar/bar.py` and the package exports its classes.
+
         Args:
             classes: A list of class instances
 
@@ -103,3 +107,12 @@ class AbstractGenerator(abc.ABC):
 
             obj.module = modules[obj.module]
             obj.package = packages[obj.package]
+
+        folders = {
+            folder
+            for package in packages.values()
+            for folder in accumulate(package.split("."), "{}.{}".format)
+        }
+        for obj in classes:
+            while obj.target_module in folders:
+                obj.package = obj.target_module

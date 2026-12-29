@@ -132,18 +132,39 @@ With `namespaces` and `namespace-clusters` the package comes from the namespace,
 **CLI Option:**
 `-ss, --structure-style [filenames|namespaces|clusters|single-package|namespace-clusters]`
 
-**Circular Dependencies Found**
+#### Circular Dependencies Found
 
-The generator stops with this error when the generated modules import each other, which
-is common with the default style when the schemas depend on each other. It deletes the
+You get this error when two generated modules import each other, python can't load them.
+It's common with the default style, when two schemas use each other's types:
+
+- `orders.xsd` has an `Order` with a `Customer`
+- `customers.xsd` has a `Customer` with a list of `Order`
+
+`orders.py` needs `customers.py`, and the other way around. The generator deletes the
 files and folders it just created, but keeps the ones that were already there.
 
-1. Generate again with `--structure-style clusters`, or `single-package` if you prefer
-   one file.
-2. If it still fails, delete any models you generated earlier in the same package. They
-   can cause the same error.
-3. If that doesn't help, some nested classes depend on each other. Add
-   [`--unnest-classes`](#unnestclasses).
+**How to fix it**
+
+Choose a style that keeps these classes in the same module:
+
+- `--structure-style clusters`: Classes that need each other share a module, the rest
+  get their own. Start with this one.
+- `--structure-style single-package`: All the classes are in one file. Easier to read
+  for small schemas, too long for big ones.
+
+**What changes in your code**
+
+- The modules have other names. Import the classes from the package, like
+  `from shop import Order`, and not from a module.
+- Class names have to be unique in the whole package. If both schemas have a type
+  `Note`, you get `Note1` and `Note2`. The XML stays the same.
+
+**If clusters fails too**
+
+- Look for models you generated earlier in the same package and delete them. They are
+  imported as well, and can cause the same error.
+- If the package was empty, some nested classes depend on each other. Add
+  [`--unnest-classes`](#unnestclasses) to move them out of their parent class.
 
 ### DocstringStyle
 
@@ -376,21 +397,33 @@ A list of search and replace patterns for identifier names, the substitutions ru
 </Substitutions>
 ```
 
-**Found classes with the same name**
+### Found classes with the same name
 
-The generator stops with this error, before it writes anything, when two classes in the
-same module or package end up with the same name. For example, `Any` is reserved, so an
-element `Any` becomes `AnyType`. If the schema also has a type `AnyType`, they clash.
+You get this error when two classes have different names in the schema, but the same
+name in python. One would replace or hide the other, so the generator stops before it
+writes anything. There are two common reasons:
 
-Rename one of them, with `^` and `$` to match only the full name:
+- A name is reserved in python. `Any` becomes `AnyType`, and the schema also has a type
+  `AnyType`. The UBL schemas have this one.
+- A substitution leads to a name that exists. The last default above turns `FooClass`
+  into `FooType`, and the schema also has a `FooType`.
+
+**How to fix it**
+
+The error shows the python name, look in the schema for the names that lead to it.
+
+To rename one class, add a substitution to the [configuration](#create-or-update), with
+`^` and `$` to match only the full name:
 
 ```xml
 <Substitution type="class" search="^Any$" replace="AnyElement"/>
 ```
 
-Or change the `safePrefix` of `ClassName` in the
-[convention settings](#convention-settings), for example to `model`. That renames every
-class with a reserved name.
+If reserved names cause several clashes, change the `safePrefix` of `ClassName` in the
+[convention settings](#convention-settings) instead. With `model`, `Any` becomes
+`AnyModel`.
+
+Only the python names change, the XML stays the same.
 
 ## Extension Settings
 

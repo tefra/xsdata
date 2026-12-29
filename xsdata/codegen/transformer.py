@@ -121,7 +121,7 @@ class ResourceTransformer:
                 "Circular Dependencies Found",
                 help="Try --structure-style clusters. If it still fails, "
                 "delete any older generated files or add --unnest-classes.",
-                docs="https://xsdata.readthedocs.io/en/latest/codegen/config/#structure",
+                docs="https://xsdata.readthedocs.io/en/latest/codegen/config/#circular-dependencies-found",
             )
 
         for name, times in stopwatches.items():

@@ -3,7 +3,7 @@
 The code generator works with:
 
 - XML Schemas v1.0 & v1.1
-- WSDL v1.1 definitions with SOAP v1.1 bindings
+- WSDL v1.1 definitions with SOAP v1.1 & v1.2 bindings
 - DTD external definitions
 - Directly from XML and JSON Documents
 
@@ -12,7 +12,7 @@ parsers based on the resource extension otherwise it will do some heuristic cont
 searches. Before you start make sure the cli requirements are installed.
 
 ```console
-$ pip install xsdata[cli]
+$ pip install "xsdata[cli]"
 ```
 
 ## Command Line Tool

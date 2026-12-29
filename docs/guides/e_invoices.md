@@ -16,7 +16,7 @@ result.
 ## Generate the classes
 
 ```console
-$ pip install xsdata[cli,lxml] saxonche
+$ pip install "xsdata[cli,lxml]" saxonche
 $ xsdata download https://docs.oasis-open.org/ubl/os-UBL-2.1/xsd/maindoc/UBL-Invoice-2.1.xsd -o schemas
 $ xsdata generate schemas/docs.oasis-open.org/ubl/os-UBL-2.1/xsd/maindoc/UBL-Invoice-2.1.xsd \
     --package invoice --structure-style single-package

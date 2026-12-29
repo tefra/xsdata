@@ -19,7 +19,7 @@ $ # generateDS
 $ generateDS -o books.py schema.xsd
 
 $ # xsdata
-$ pip install xsdata[cli,lxml]
+$ pip install "xsdata[cli,lxml]"
 $ xsdata generate schema.xsd --package books
 ```
 

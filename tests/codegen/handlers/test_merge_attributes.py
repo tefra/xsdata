@@ -73,3 +73,29 @@ class MergeAttributesTests(FactoryTestCase):
         self.assertEqual(places, two.restrictions.places)
         self.assertEqual(1, five.restrictions.sequence)
         self.assertEqual(["int", "float"], [x.name for x in five.types])
+
+    def test_process_sorts_the_merged_attrs(self) -> None:
+        """Every two names are a branch of a choice, only the first has a fix."""
+        choice = ("c", 1, 1, 1)
+        for names, expected in (
+            ("abcb", "acb"),
+            ("abbac", "abc"),
+            ("abbcca", "abc"),
+        ):
+            with self.subTest(names=names):
+                target = ClassFactory.create(
+                    attrs=[
+                        AttrFactory.element(
+                            name=name,
+                            restrictions=Restrictions(
+                                places=[
+                                    (choice, ("s", 2 + i // 2, 1, 1), ("e", i, 1, 1))
+                                ]
+                            ),
+                        )
+                        for i, name in enumerate(names)
+                    ]
+                )
+
+                self.processor.process(target)
+                self.assertEqual(list(expected), [x.name for x in target.attrs])

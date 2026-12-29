@@ -6,7 +6,9 @@ See the [`--include-header`](codegen/config.md#includeheader) config.
 
 ## Why are elements out of order?
 
-See the [`--compound-fields`](codegen/config.md#compoundfields) config.
+The elements are written in the order of the fields, and some schemas need more than one
+order. Generate the models with [`--compound-fields`](codegen/config.md#compoundfields)
+to keep the order of the document.
 
 ## Why are non-nullable fields marked as optional?
 

@@ -101,6 +101,10 @@ class SchemaMapper:
         Returns:
             The new class instance.
         """
+        help_text = obj.display_help
+        if not help_text and isinstance(obj, Element) and obj.complex_type:
+            help_text = obj.complex_type.display_help
+
         instance = Class(
             qname=build_qname(target_namespace, obj.real_name),
             abstract=obj.is_abstract,
@@ -109,7 +113,7 @@ class SchemaMapper:
             nillable=obj.is_nillable,
             tag=obj.class_name,
             container=container,
-            help=obj.display_help,
+            help=help_text,
             ns_map=obj.ns_map,
             location=location,
             default=obj.default_value,

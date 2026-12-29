@@ -52,7 +52,7 @@ class XmlContext:
         self.attribute_name_generator = attribute_name_generator
         self.class_type = class_types.get_type(class_type)
 
-        self.cache: dict[type, XmlMeta] = {}
+        self.cache: dict[tuple[type, str | None], XmlMeta] = {}
         self.xsi_cache: dict[str, list[type]] = defaultdict(list)
         self.models_package = models_package
         self.sys_modules = 0
@@ -199,7 +199,8 @@ class XmlContext:
         """
 
         def get_field_diff(clazz: type) -> int:
-            return len(self.cache[clazz].get_field_names() - field_names)
+            meta = self.build(clazz, globalns=globalns)
+            return len(meta.get_field_names() - field_names)
 
         self.build_xsi_cache()
         choices = [
@@ -256,10 +257,11 @@ class XmlContext:
         Returns:
             The class binding metadata instance.
         """
-        if clazz not in self.cache:
+        key = (clazz, parent_ns)
+        if key not in self.cache:
             builder = self.get_builder(globalns)
-            self.cache[clazz] = builder.build(clazz, parent_ns)
-        return self.cache[clazz]
+            self.cache[key] = builder.build(clazz, parent_ns)
+        return self.cache[key]
 
     def build_recursive(self, clazz: type, parent_ns: str | None = None) -> None:
         """Build the binding metadata for the given class and all of its dependencies.
@@ -270,7 +272,7 @@ class XmlContext:
             clazz: The class type
             parent_ns: The inherited parent namespace
         """
-        if clazz not in self.cache:
+        if (clazz, parent_ns) not in self.cache:
             meta = self.build(clazz, parent_ns)
             for var in meta.get_all_vars():
                 types = var.element_types if var.elements else var.types

@@ -77,7 +77,7 @@ class NodeParserTests(TestCase):
         self.assertEqual(2, len(queue))
         self.assertEqual(0, actual.position)
         self.assertEqual(self.parser.context, actual.context)
-        self.assertEqual(self.parser.context.build(BookForm), actual.meta)
+        self.assertEqual(self.parser.context.build(BookForm, "urn:books"), actual.meta)
         self.assertEqual(self.parser.config, actual.config)
         self.assertEqual({}, actual.attrs)
         self.assertEqual({}, actual.ns_map)

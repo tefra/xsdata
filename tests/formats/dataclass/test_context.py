@@ -1,5 +1,5 @@
 import copy
-from dataclasses import make_dataclass
+from dataclasses import dataclass, field, make_dataclass
 from pathlib import Path
 from unittest import mock
 
@@ -160,3 +160,24 @@ class XmlContextTests(FactoryTestCase):
 
         self.ctx.build_recursive(UnionType)
         self.assertEqual(8, len(self.ctx.cache))
+
+    def test_build_with_parent_namespace(self) -> None:
+        @dataclass
+        class Child:
+            value: str = field(default="", metadata={"type": "Element"})
+
+        meta_a = self.ctx.build(Child, "urn:a")
+        meta_b = self.ctx.build(Child, "urn:b")
+
+        self.assertIsNot(meta_a, meta_b)
+        self.assertEqual("urn:a", meta_a.namespace)
+        self.assertEqual("urn:b", meta_b.namespace)
+        self.assertEqual(("{urn:a}value",), tuple(meta_a.elements))
+        self.assertEqual(("{urn:b}value",), tuple(meta_b.elements))
+        self.assertIs(meta_a, self.ctx.build(Child, "urn:a"))
+
+        with mock.patch.object(
+            XmlContext, "build", autospec=True, wraps=XmlContext.build
+        ) as build:
+            self.ctx.build_recursive(Child, "urn:a")
+            build.assert_not_called()

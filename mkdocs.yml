@@ -121,6 +121,7 @@ nav:
   - ID References: data_binding/id_references.md
 - Guides:
   - Moving from zeep: guides/zeep.md
+  - Moving from PyXB: guides/pyxb.md
 - FAQ: faq.md
 - API: api/
 - Plugins:

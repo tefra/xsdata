@@ -100,7 +100,6 @@ Next steps:
   [PyXB](https://xsdata.readthedocs.io/en/latest/guides/pyxb/),
   [generateDS](https://xsdata.readthedocs.io/en/latest/guides/generateds/) or
   [xmltodict](https://xsdata.readthedocs.io/en/latest/guides/xmltodict/)?
-- [Create e-invoices with UBL](https://xsdata.readthedocs.io/en/latest/guides/e_invoices/)
 - Convert XML to [JSON](https://xsdata.readthedocs.io/en/latest/guides/xml_to_json/) or
   [Parquet](https://xsdata.readthedocs.io/en/latest/guides/xml_to_parquet/)
 

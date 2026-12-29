@@ -119,6 +119,8 @@ nav:
   - Dict Decoding: data_binding/dict_decoding.md
   - Dict Encoding: data_binding/dict_encoding.md
   - ID References: data_binding/id_references.md
+- Guides:
+  - Moving from zeep: guides/zeep.md
 - FAQ: faq.md
 - API: api/
 - Plugins:

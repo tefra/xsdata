@@ -6,6 +6,8 @@ SOAP 1.2** bindings have been implemented. Ports with a plain HTTP binding are s
 In addition to models derived from XML schemas, the code generator also generates
 dataclasses for messages and simple classes to describe the unique operations.
 
+If you use zeep today, see [Moving from zeep](../guides/zeep.md).
+
 Make sure you install both the CLI and SOAP requirements.
 
 ```console

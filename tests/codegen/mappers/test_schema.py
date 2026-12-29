@@ -13,6 +13,7 @@ from xsdata.models.xsd import (
     Choice,
     ComplexContent,
     ComplexType,
+    Documentation,
     Element,
     Enumeration,
     Extension,
@@ -177,6 +178,19 @@ class SchemaMapperTests(FactoryTestCase):
             container="container",
         )
         self.assertEqual(expected, result)
+
+    def test_build_class_with_documented_anonymous_type(self) -> None:
+        def annotate(text: str) -> list[Annotation]:
+            return [Annotation(documentations=[Documentation(content=[text])])]
+
+        element = Element(name="a")
+        element.complex_type = ComplexType(annotations=annotate("type"))
+        result = SchemaMapper.build_class(element, "container", "tests", None)
+        self.assertEqual("type", result.help)
+
+        element.annotations = annotate("element")
+        result = SchemaMapper.build_class(element, "container", "tests", None)
+        self.assertEqual("element", result.help)
 
     @mock.patch.object(SchemaMapper, "children_extensions")
     def test_build_class_extensions(self, mock_children_extensions) -> None:

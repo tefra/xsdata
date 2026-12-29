@@ -267,6 +267,20 @@ class ElementMapperTests(FactoryTestCase):
         actual = ElementMapper.build_class(element, None)
         self.assertEqual(0, len(actual.attrs))
 
+    def test_build_simple_classes_ignores_unrelated_elements(self) -> None:
+        first = AnyElement(
+            qname="first",
+            children=[AnyElement(qname="a", text="b"), AnyElement(qname="empty")],
+        )
+        second = AnyElement(
+            qname="second",
+            children=[AnyElement(qname="a", attributes={"b": "1"})],
+        )
+        root = AnyElement(qname="root", children=[first, second])
+
+        classes = ElementMapper.map(root, "tests")
+        self.assertEqual([], ElementMapper.build_simple_classes(classes))
+
     def test_sequential_groups(self) -> None:
         a = AnyElement(qname="a")
         b = AnyElement(qname="b")

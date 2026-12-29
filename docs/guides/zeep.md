@@ -88,39 +88,22 @@ if response.body.fault:
 ## SOAP headers and WS-Security
 
 Headers that the WSDL describes are generated like the body, with typed fields. If it
-describes none, the header accepts any element. This is the header zeep sends for
-`wsse=UsernameToken("user", "password")`:
+describes none, the header accepts any element. For
+`wsse=UsernameToken("user", "password")` in zeep, use
+[`username_token`][xsdata.formats.dataclass.wsse.username_token]:
 
 ```python
->>> from tests.fixtures.calculator import Add, CalculatorSoapAdd, CalculatorSoapAddInput
->>> from xsdata.formats.dataclass.client import Client
->>> from xsdata.formats.dataclass.models.generics import AnyElement
-...
->>> WSS = "http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss"
->>> WSSE = f"{WSS}-wssecurity-secext-1.0.xsd"
->>> password_type = f"{WSS}-username-token-profile-1.0#PasswordText"
-...
->>> token = AnyElement(
-...     qname=f"{{{WSSE}}}UsernameToken",
-...     children=[
-...         AnyElement(qname=f"{{{WSSE}}}Username", text="user"),
-...         AnyElement(
-...             qname=f"{{{WSSE}}}Password",
-...             text="password",
-...             attributes={"Type": password_type},
-...         ),
-...     ],
-... )
->>> security = AnyElement(qname=f"{{{WSSE}}}Security", children=[token])
->>> request = CalculatorSoapAddInput(
-...     header=CalculatorSoapAddInput.Header(any_element=[security]),
-...     body=CalculatorSoapAddInput.Body(add=Add(int_a=3, int_b=4)),
-... )
->>> client = Client.from_service(CalculatorSoapAdd)
->>> "<ns1:Username>user</ns1:Username>" in client.prepare_payload(request)
-True
+from xsdata.formats.dataclass.wsse import username_token
 
+request = CalculatorSoapAddInput(
+    header=CalculatorSoapAddInput.Header(
+        any_element=[username_token("user", "password")]
+    ),
+    body=CalculatorSoapAddInput.Body(add=Add(int_a=3, int_b=4)),
+)
 ```
+
+The password is sent as plain text, so only use it with `https`.
 
 ### Signed messages
 

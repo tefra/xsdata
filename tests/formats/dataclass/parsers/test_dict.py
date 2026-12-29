@@ -128,6 +128,50 @@ class DictDecoderTests(FactoryTestCase):
         )
         self.assertEqual(expected, actual)
 
+    def test_decode_wrapper_ignores_local_name(self) -> None:
+        @dataclass
+        class Shape:
+            points: list[int] = field(
+                default_factory=list,
+                metadata={"type": "Element", "name": "point", "wrapper": "points"},
+            )
+
+        self.assertEqual(
+            Shape(points=[1, 2]),
+            self.decoder.decode({"points": {"point": [1, 2]}}, Shape),
+        )
+
+        with self.assertRaises(ParserError) as cm:
+            self.decoder.decode({"point": [1, 2]}, Shape)
+
+        self.assertEqual(
+            f"Unknown property {Shape.__qualname__}.point", str(cm.exception)
+        )
+
+        self.decoder.config.fail_on_unknown_properties = False
+        self.assertEqual(Shape(), self.decoder.decode({"point": [1, 2]}, Shape))
+        self.decoder.config.fail_on_unknown_properties = True
+
+        @dataclass
+        class ScalarWrap:
+            point: int | None = field(
+                default=None,
+                metadata={"type": "Element", "name": "point", "wrapper": "points"},
+            )
+
+        self.assertEqual(
+            ScalarWrap(point=5),
+            self.decoder.decode({"points": {"point": 5}}, ScalarWrap),
+        )
+
+        for value in ({"point": 5}, 5, None):
+            with self.assertRaises(ParserError) as cm:
+                self.decoder.decode({"point": value}, ScalarWrap)
+
+            self.assertEqual(
+                f"Unknown property {ScalarWrap.__qualname__}.point", str(cm.exception)
+            )
+
     def test_verify_type(self) -> None:
         invalid_cases = [
             (

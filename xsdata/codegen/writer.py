@@ -1,4 +1,7 @@
+import shutil
 from typing import ClassVar
+
+from toposort import CircularDependencyError
 
 from xsdata.codegen.exceptions import CodegenError
 from xsdata.codegen.models import Class
@@ -35,18 +38,38 @@ class CodeWriter:
         different ones, the entrypoint must create the
         directory structure write the file outputs.
 
+        On circular dependencies, the files and directories
+        this run created are deleted, otherwise they break
+        the next run as well.
+
         Args:
             classes: A list of class instances
         """
         self.generator.normalize_packages(classes)
         header = self.generator.render_header()
 
-        for result in self.generator.render(classes):
-            if result.source.strip():
-                logger.info("Generating package: %s", result.title)
-                src_code = header + result.source
-                result.path.parent.mkdir(parents=True, exist_ok=True)
-                result.path.write_text(src_code, encoding="utf-8")
+        created = []
+
+        try:
+            for result in self.generator.render(classes):
+                if result.source.strip():
+                    logger.info("Generating package: %s", result.title)
+                    src_code = header + result.source
+                    path = result.path
+                    while not path.exists():
+                        created.append(path)
+                        path = path.parent
+                    result.path.parent.mkdir(parents=True, exist_ok=True)
+                    result.path.write_text(src_code, encoding="utf-8")
+        except ModuleNotFoundError:
+            raise
+        except (CircularDependencyError, ImportError):
+            for path in created:
+                if path.is_dir():
+                    shutil.rmtree(path)
+                else:
+                    path.unlink(missing_ok=True)
+            raise
 
     @classmethod
     def from_config(cls, config: GeneratorConfig) -> "CodeWriter":

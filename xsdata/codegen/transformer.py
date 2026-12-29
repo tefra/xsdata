@@ -160,8 +160,9 @@ class ResourceTransformer:
         except (CircularDependencyError, ImportError):
             raise CodegenError(
                 "Circular Dependencies Found",
-                help="Try a different structure style and/or enable unnest classes. "
-                "Cleanup previously generated packages and modules.",
+                help="Try --structure-style clusters. If it still fails, "
+                "delete any older generated files or add --unnest-classes.",
+                docs="https://xsdata.readthedocs.io/en/latest/codegen/config/#structure",
             )
 
         for name, times in stopwatches.items():

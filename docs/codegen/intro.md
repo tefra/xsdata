@@ -55,8 +55,8 @@ substitution group are in separate schemas.
 $ xsdata generate project/schemas/feed.xsd project/schemas/extensions.xsd
 ```
 
-If the schemas depend on each other, the default structure style fails with a circular
-dependencies error. Use `--structure-style clusters` or `single-package` instead.
+If the schemas depend on each other, the default structure style can fail with a
+circular dependencies error. See [how to fix it](config.md#structure).
 
 ## Cache and debug
 

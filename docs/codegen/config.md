@@ -116,6 +116,19 @@ The file structure style to create.
 **CLI Option:**
 `-ss, --structure-style [filenames|namespaces|clusters|single-package|namespace-clusters]`
 
+**Circular Dependencies Found**
+
+The generator stops with this error when the generated modules import each other, which
+is common with the default style when the schemas depend on each other. It deletes the
+files and folders it just created, but keeps the ones that were already there.
+
+1. Generate again with `--structure-style clusters`, or `single-package` if you prefer
+   one file.
+2. If it still fails, delete any models you generated earlier in the same package. They
+   can cause the same error.
+3. If that doesn't help, some nested classes depend on each other. Add
+   [`--unnest-classes`](#unnestclasses).
+
 ### DocstringStyle
 
 The style of docstrings to create.

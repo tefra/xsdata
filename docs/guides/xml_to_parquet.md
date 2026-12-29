@@ -12,7 +12,7 @@ memory stays low, no matter how big the file is, and the values already have the
 of the XML schema.
 
 ```console
-$ pip install xsdata[cli,lxml] polars
+$ pip install "xsdata[cli,lxml]" polars
 $ xsdata generate schema.xsd --package books
 ```
 
@@ -20,19 +20,9 @@ $ xsdata generate schema.xsd --package books
 from itertools import islice
 
 import polars as pl
-from lxml import etree
 
 from books import BookForm
 from xsdata.formats.dataclass.parsers import XmlParser
-from xsdata.formats.dataclass.parsers.handlers import LxmlEventHandler
-
-
-def read(path):
-    parser = XmlParser(handler=LxmlEventHandler)
-    for _, element in etree.iterparse(path, tag="book"):
-        yield parser.parse(element, BookForm)
-        while element.getprevious() is not None:
-            del element.getparent()[0]
 
 
 def to_row(book):
@@ -53,17 +43,16 @@ SCHEMA = {
     "pub_date": pl.Date,
 }
 
-rows = map(to_row, read("books.xml"))
+books = XmlParser().iterparse("books.xml", BookForm, "book")
+rows = map(to_row, books)
 number = 0
 while batch := list(islice(rows, 10_000)):
     pl.DataFrame(batch, schema=SCHEMA).write_parquet(f"books-{number:05}.parquet")
     number += 1
 ```
 
-- `tag` is the element of one record. If it has a namespace, write it as
+- `"book"` is the element of one record. If it has a namespace, write it as
   `{urn:books}book`.
-- The `while` loop in `read` removes the records that are done, otherwise lxml keeps an
-  empty element for each one.
 - `SCHEMA` gives all the files the same column types, also when a column is empty in one
   batch.
 

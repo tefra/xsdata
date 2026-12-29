@@ -18,6 +18,12 @@ class XmlHandlerTests(TestCase):
         with self.assertRaises(NotImplementedError):
             handler.parse(None, {})
 
+        with self.assertRaises(NotImplementedError):
+            handler.stream(None)
+
+        with self.assertRaises(NotImplementedError):
+            handler.process_context([], {})
+
 
 class EventsHandlerTests(TestCase):
     def setUp(self) -> None:

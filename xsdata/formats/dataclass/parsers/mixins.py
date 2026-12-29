@@ -4,7 +4,9 @@ import abc
 import io
 import pathlib
 import re
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, field
+from itertools import chain
 from typing import Any
 
 from xsdata.exceptions import XmlHandlerError
@@ -263,6 +265,31 @@ class XmlHandler:
         """
         raise NotImplementedError("This method must be implemented!")
 
+    def stream(self, source: Any) -> Iterable[tuple[str, Any]]:
+        """Read the events of a file or stream, without loading all of it.
+
+        Args:
+            source: The xml source, can be a file resource or an input stream
+
+        Returns:
+            The iterable context for the `process_context` method.
+        """
+        raise NotImplementedError("This method must be implemented!")
+
+    def process_context(
+        self, context: Iterable[tuple[str, Any]], ns_map: dict[str | None, str]
+    ) -> Any:
+        """Iterate context and push events to main parser.
+
+        Args:
+            context: The iterable xml context
+            ns_map: A namespace prefix-URI recorder map
+
+        Returns:
+            An instance of the class type representing the parsed content.
+        """
+        raise NotImplementedError("This method must be implemented!")
+
     def end(self, element: Any) -> None:
         """Push the end event of the element to the main parser.
 
@@ -277,6 +304,58 @@ class XmlHandler:
             element.tail,
         )
         element.clear()
+
+
+def split_records(
+    context: Iterable[tuple[str, Any]], qname: str
+) -> Iterator[Iterator[tuple[str, Any]]]:
+    """Split the events of a document into the events of each record.
+
+    Removes the elements outside of the records and the records themselves
+    from the tree when they are done, to keep the memory flat. The events of
+    a record must be consumed before moving to the next one.
+
+    Args:
+        context: The iterable xml context
+        qname: The qualified name of the record elements
+
+    Yields:
+        The events of a record, after the namespaces it inherits.
+    """
+    events = iter(context)
+    parents: list[Any] = []
+    scopes: list[list[tuple[str, Any]]] = [[]]
+    done = None
+    for event, element in events:
+        # The parser is past the element only after the next event
+        if done is not None and parents:
+            parents[-1].remove(done)
+        done = None
+
+        if event == EventType.START_NS:
+            scopes[-1].append((event, element))
+        elif event == EventType.END:
+            parents.pop()
+            scopes.pop()
+            scopes[-1].clear()
+            done = element
+        elif element.tag == qname:
+            start = (event, element)
+            yield chain(*scopes, [start], read_record(events))
+            scopes[-1].clear()
+            done = element
+        else:
+            parents.append(element)
+            scopes.append([])
+
+
+def read_record(events: Iterator[tuple[str, Any]]) -> Iterator[tuple[str, Any]]:
+    """Read the events up to the end of the element that just started."""
+    depth = 1
+    while depth:
+        event, element = next(events)
+        depth += (event == EventType.START) - (event == EventType.END)
+        yield event, element
 
 
 class EventsHandler(XmlHandler):

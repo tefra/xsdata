@@ -124,6 +124,7 @@ nav:
   - Moving from PyXB: guides/pyxb.md
   - Moving from generateDS: guides/generateds.md
   - E-invoices with UBL: guides/e_invoices.md
+  - Big XML Files to Parquet: guides/xml_to_parquet.md
 - FAQ: faq.md
 - API: api/
 - Plugins:

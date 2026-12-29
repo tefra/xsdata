@@ -123,17 +123,22 @@ read the file and parse the records one by one.
 >>> for _, element in etree.iterparse("tests/fixtures/books/books.xml", tag="book"):
 ...     book = parser.parse(element, BookForm)
 ...     print(book.title)
+...     while element.getprevious() is not None:
+...         del element.getparent()[0]
 The First Book
 Becoming Somebody
 
 ```
 
+- The `while` loop removes the records that are done, otherwise [`lxml`][] keeps an
+  empty element for each one.
 - If the element has a namespace, add it to the tag, e.g. `{urn:books}book`.
 - Don't use a tag that can also appear inside its own records, the parser empties the
   inner element before the outer one is read.
 
 To validate the records as well, see
-[the FAQ](../faq.md#why-are-invalid-documents-parsed-without-errors).
+[the FAQ](../faq.md#why-are-invalid-documents-parsed-without-errors). To turn them into
+tables, see [Big XML files to Parquet](../guides/xml_to_parquet.md).
 
 ## Unknown target clazz
 

@@ -123,6 +123,10 @@ The file structure style to create.
 | `single-package`     | Group classes in a single package. Safe from circular imports, but can create some huge files.                            |
 | `namespace-clusters` | Group classes by strongly connected dependencies and target namespaces.                                                   |
 
+With `namespaces` and `namespace-clusters` the package comes from the namespace,
+`http://www.example.com/orders/v1.0` becomes `com.example.orders.v1_0`. Add a package
+[substitution](#substitution-settings) if you prefer another name.
+
 **Default Value:** `filenames`
 
 **CLI Option:**

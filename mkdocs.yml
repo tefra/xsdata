@@ -123,6 +123,7 @@ nav:
   - Moving from zeep: guides/zeep.md
   - Moving from PyXB: guides/pyxb.md
   - Moving from generateDS: guides/generateds.md
+  - E-invoices with UBL: guides/e_invoices.md
 - FAQ: faq.md
 - API: api/
 - Plugins:

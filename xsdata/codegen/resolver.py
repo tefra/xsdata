@@ -195,8 +195,19 @@ class DependenciesResolver:
 
     @staticmethod
     def create_class_list(classes: list[Class]) -> list[str]:
-        """Use topology sort to return a flat list for all the dependencies."""
-        return toposort_flatten({obj.qname: set(obj.dependencies()) for obj in classes})
+        """Use topology sort to return a flat list for all the dependencies.
+
+        Circular references are only safe to skip inside the module, the
+        rest need an import, even if it fails the imports validation.
+        """
+        qnames = {obj.qname for obj in classes}
+        return toposort_flatten(
+            {
+                obj.qname: set(obj.dependencies())
+                | (set(obj.dependencies(allow_circular=True)) - qnames)
+                for obj in classes
+            }
+        )
 
     @staticmethod
     def create_class_map(classes: list[Class]) -> dict[str, Class]:

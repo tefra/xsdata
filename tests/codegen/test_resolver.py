@@ -1,7 +1,7 @@
 from unittest import mock
 
 from xsdata.codegen.exceptions import CodegenError
-from xsdata.codegen.models import Class
+from xsdata.codegen.models import AttrType, Class
 from xsdata.codegen.resolver import DependenciesResolver
 from xsdata.models.enums import DataType
 from xsdata.utils.namespaces import build_qname
@@ -259,23 +259,18 @@ class DependenciesResolverTests(FactoryTestCase):
         with self.assertRaises(CodegenError):
             self.resolver.create_class_map(classes)
 
-    @mock.patch.object(Class, "dependencies")
-    def test_create_class_list(self, mock_dependencies) -> None:
-        classes = ClassFactory.list(3)
-        mock_dependencies.side_effect = [
-            {build_qname("xsdata", "class_C"), "b"},
-            {"c", "d"},
-            {"e", "d"},
+    def test_create_class_list(self) -> None:
+        def create(name: str, *types: AttrType) -> Class:
+            attrs = [AttrFactory.create(types=[tp]) for tp in types]
+            return ClassFactory.create(qname=name, attrs=attrs)
+
+        classes = [
+            create("a", AttrTypeFactory.create("b"), AttrTypeFactory.create("x")),
+            create(
+                "b",
+                AttrTypeFactory.create("a", circular=True),
+                AttrTypeFactory.create("y", circular=True),
+            ),
         ]
 
-        actual = self.resolver.create_class_list(classes)
-        expected = [
-            "b",
-            "c",
-            "d",
-            "e",
-            "{xsdata}class_C",
-            "{xsdata}class_D",
-            "{xsdata}class_B",
-        ]
-        self.assertEqual(expected, list(map(str, actual)))
+        self.assertEqual(["x", "y", "b", "a"], self.resolver.create_class_list(classes))

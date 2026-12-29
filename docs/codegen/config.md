@@ -26,7 +26,7 @@ print(output.getvalue())
 **Usage**
 
 ```console
-$ xsdata generate --config project/.xsdata.xml
+$ xsdata generate project/schemas --config project/.xsdata.xml
 ```
 
 !!! Info "CLI options override the project configuration settings."

@@ -24,6 +24,10 @@ class XmlSamplesTests(TestCase):
             "empty_and_attribute": ['<a><b x="1"/><b/></a>'],
             "empty_and_child": ["<a><b/><b><c>1</c></b></a>"],
             "empty_in_other_document": ['<a><b x="1"/></a>', "<a><b/></a>"],
+            "leading_zeros": [
+                '<a x="01"><b>02</b><c y="1">03</c></a>',
+                '<a x="10"><b>20</b><c y="1">30</c></a>',
+            ],
             "text_and_attribute": ['<a><b>t</b><b x="1"/></a>'],
             "text_and_children": ["<a><b>t</b><b><c>1</c><c>2</c></b></a>"],
             "mixed": ["<a>x<p>q</p>y<p><c>1</c></p><q>s</q></a>"],

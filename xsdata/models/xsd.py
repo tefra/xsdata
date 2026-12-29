@@ -5,8 +5,6 @@ from dataclasses import dataclass, field
 from typing import Any as Anything
 from typing import Optional
 
-from xsdata.formats.dataclass.serializers import XmlSerializer
-from xsdata.formats.dataclass.serializers.config import SerializerConfig
 from xsdata.models.enums import (
     DataType,
     FormType,
@@ -24,14 +22,10 @@ from xsdata.models.mixins import (
     attribute,
     element,
 )
-from xsdata.utils import text
+from xsdata.utils import docstrings, text
 from xsdata.utils.collections import unique_sequence
 from xsdata.utils.constants import DEFAULT_ATTR_NAME
 from xsdata.utils.namespaces import clean_uri
-
-docstring_serializer = XmlSerializer(
-    config=SerializerConfig(indent="  ", xml_declaration=False)
-)
 
 
 def validate_max_occurs(min_occurs: int, max_occurs: str | int) -> int:
@@ -44,22 +38,6 @@ def validate_max_occurs(min_occurs: int, max_occurs: str | int) -> int:
     return max(max_occurs, min_occurs)
 
 
-@dataclass(frozen=True)
-class Docstring:
-    """Docstring model representation.
-
-    Args:
-        content: A list of mixed content elements
-    """
-
-    class Meta:
-        """Metadata options."""
-
-        namespace = "http://www.w3.org/1999/xhtml"
-
-    content: list[object] = array_any_element()
-
-
 @dataclass
 class Documentation(ElementBase):
     """XSD MinLength model representation."""
@@ -69,14 +47,9 @@ class Documentation(ElementBase):
     attributes: Optional["AnyAttribute"] = element()
     content: list[object] = array_any_element(mixed=True)
 
-    def tostring(self) -> str | None:
+    def tostring(self) -> str:
         """Convert the content to a help string."""
-        obj = Docstring(self.content)
-        ns_map = {None: "http://www.w3.org/1999/xhtml"}
-        xml = docstring_serializer.render(obj, ns_map=ns_map)
-        start = xml.find(">") + 1
-        end = xml.rfind("<")
-        return textwrap.dedent(xml[start:end]).strip()
+        return textwrap.dedent(docstrings.plain_text(self.content)).strip()
 
 
 @dataclass
@@ -113,13 +86,12 @@ class AnnotationBase(ElementBase):
     @property
     def display_help(self) -> str | None:
         """Return all annotation documentations concatenated."""
-        help_str = "\n".join(
-            documentation.tostring() or ""
+        texts = [
+            documentation.tostring()
             for annotation in self.annotations
             for documentation in annotation.documentations
-        ).strip()
-
-        return help_str or None
+        ]
+        return "\n\n".join(filter(None, texts)) or None
 
 
 @dataclass

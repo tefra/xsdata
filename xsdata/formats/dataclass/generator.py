@@ -3,7 +3,7 @@ import pkgutil
 import subprocess
 import sys
 from collections import Counter
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from pathlib import Path
 
 from jinja2 import Environment, FileSystemLoader
@@ -97,22 +97,32 @@ class DataclassGenerator(AbstractGenerator):
         self.validate_imports()
 
     def validate_class_names(self, classes: list[Class]) -> None:
-        """Validate the final class names are unique per module.
+        """Validate the final class names are unique per module and package.
+
+        The package imports classes with the same original name with an
+        alias, any others would hide each other.
 
         Args:
             classes: A list of class instances
 
         Raises:
-            CodegenError: If a class would replace another one
+            CodegenError: If a class would replace or hide another one
         """
-        names = Counter(
-            f"{obj.target_module}.{self.filters.class_name(obj.name)}"
-            for obj in classes
+
+        def find_duplicates(names: Iterable[str]) -> list[str]:
+            return [name for name, count in Counter(names).items() if count > 1]
+
+        class_name = self.filters.class_name
+        modules = [f"{obj.target_module}.{class_name(obj.name)}" for obj in classes]
+        packages = {
+            (obj.slug, f"{obj.package}.{class_name(obj.name)}") for obj in classes
+        }
+        duplicates = find_duplicates(modules) or find_duplicates(
+            name for _, name in packages
         )
-        duplicates = [name for name, count in names.items() if count > 1]
         if duplicates:
             raise CodegenError(
-                "Found classes with the same name in a module",
+                "Found classes with the same name",
                 classes=duplicates,
                 help="Rename one of the classes with a class substitution, "
                 "or change the class safe prefix.",

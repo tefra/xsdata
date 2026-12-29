@@ -330,7 +330,8 @@ Apply different naming convention per identifier.
 **Attributes**
 
 - `case`: The naming class to apply
-- `safePrefix`: A prefix to add when the output name is reserved
+- `safePrefix`: Added to the name when it's reserved, `Any` becomes `AnyType`, or in
+  front when it doesn't start with a letter
 
 **Cases**
 
@@ -349,9 +350,6 @@ Apply different naming convention per identifier.
 
 A list of search and replace patterns for identifier names, the substitutions run
 **before** and **after** the naming conventions.
-
-The generator stops with an error, before it writes anything, if two classes in the same
-module end up with the same name.
 
 **Attributes**
 
@@ -377,6 +375,22 @@ module end up with the same name.
     <Substitution type="class" search="(.*)Class$" replace="\1Type"/>
 </Substitutions>
 ```
+
+**Found classes with the same name**
+
+The generator stops with this error, before it writes anything, when two classes in the
+same module or package end up with the same name. For example, `Any` is reserved, so an
+element `Any` becomes `AnyType`. If the schema also has a type `AnyType`, they clash.
+
+Rename one of them, with `^` and `$` to match only the full name:
+
+```xml
+<Substitution type="class" search="^Any$" replace="AnyElement"/>
+```
+
+Or change the `safePrefix` of `ClassName` in the
+[convention settings](#convention-settings), for example to `model`. That renames every
+class with a reserved name.
 
 ## Extension Settings
 

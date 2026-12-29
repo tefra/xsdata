@@ -1,9 +1,11 @@
+import contextlib
 import io
-import sys
+import os
+import tempfile
+from pathlib import Path
+from typing import Any
 from unittest.case import TestCase
 from xml import etree
-
-import pytest
 
 from tests import fixtures_dir
 from tests.fixtures.books import BookForm, Books
@@ -11,7 +13,6 @@ from tests.fixtures.books.fixtures import books
 from tests.formats.dataclass.parsers.handlers.cases import EventHandlerCases
 from xsdata.exceptions import ParserError
 from xsdata.formats.dataclass.parsers.handlers import XmlEventHandler
-from xsdata.formats.dataclass.parsers.handlers.native import get_base_url
 from xsdata.formats.dataclass.parsers.tree import TreeParser
 
 
@@ -60,7 +61,6 @@ class XmlEventHandlerTests(EventHandlerCases, TestCase):
 
                 self.assertEqual(notes, getattr(cm.exception, "__notes__", []))
 
-    @pytest.mark.skipif(sys.platform == "win32", reason="urljoin + path sep")
     def test_parse_with_xinclude(self) -> None:
         path = fixtures_dir.joinpath("books/books-xinclude.xml")
         ns_map = {"ns0": "urn:books"}
@@ -69,7 +69,6 @@ class XmlEventHandlerTests(EventHandlerCases, TestCase):
         self.assertEqual(books, self.parser.parse(str(path), Books))
         self.assertEqual(ns_map, self.parser.ns_map)
 
-    @pytest.mark.skipif(sys.platform == "win32", reason="urljoin + path sep")
     def test_parse_with_xinclude_from_memory(self) -> None:
         path = fixtures_dir.joinpath("books/books-xinclude.xml")
         ns_map = {"ns0": "urn:books"}
@@ -79,6 +78,40 @@ class XmlEventHandlerTests(EventHandlerCases, TestCase):
         self.assertEqual(books, self.parser.from_string(path.read_text(), Books))
         self.assertEqual(ns_map, self.parser.ns_map)
 
-    def test_get_base_url(self) -> None:
-        self.assertIsNone(get_base_url(None, None))
-        self.assertEqual("config/", get_base_url("config/", "/tmp/foo.xml"))
+    def test_parse_with_relative_xinclude(self) -> None:
+        template = '<a xmlns:xi="http://www.w3.org/2001/XInclude">{}</a>'
+        files = {
+            "a#b/main.xml": '<xi:include href="../my%20dir/nested.xml"/>',
+            "my dir/nested.xml": '<xi:include href="leaf.xml"/>',
+            "my dir/leaf.xml": "right",
+            "cwd/leaf.xml": "wrong",
+        }
+        parser = TreeParser(handler=XmlEventHandler)
+        parser.config.process_xinclude = True
+
+        def leaf(source: Any) -> str | None:
+            return parser.parse(source).children[0].children[0].text
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            for name, content in files.items():
+                path = root.joinpath(name)
+                path.parent.mkdir(exist_ok=True)
+                path.write_text(template.format(content))
+
+            main = root.joinpath("a#b/main.xml")
+            relative = "../a#b/main.xml"
+            with contextlib.chdir(root.joinpath("cwd")):
+                for source in (str(main), main, relative, Path(relative)):
+                    with self.subTest(source=source):
+                        self.assertEqual("right", leaf(source))
+
+                descriptor = os.open(main, os.O_RDONLY)
+                for file in (main, relative, os.fsencode(main), descriptor):
+                    with self.subTest(file=file), open(file, "rb") as fp:
+                        self.assertEqual("right", leaf(fp))
+
+                for base_url in (None, main.as_uri(), relative, "../a#b/"):
+                    with self.subTest(base_url=base_url):
+                        parser.config.base_url = base_url
+                        self.assertEqual("right", leaf(io.BytesIO(main.read_bytes())))

@@ -1,8 +1,8 @@
 import contextlib
-import functools
+import os
 from collections.abc import Iterable, Iterator
-from typing import Any, Final, Literal
-from urllib.parse import urljoin
+from typing import Any, Final
+from urllib.request import pathname2url, url2pathname
 from xml.etree import ElementInclude as xinclude
 from xml.etree import ElementTree as etree
 from xml.parsers import expat
@@ -46,9 +46,7 @@ class XmlEventHandler(XmlHandler):
             parser = etree.XMLParser(encoding="utf-8") if is_text else None  # nosec
             root = etree.parse(source, parser).getroot()  # nosec
             base_url = get_base_url(self.parser.config.base_url, source)
-            loader = functools.partial(xinclude_loader, base_url=base_url)
-
-            xinclude.include(root, loader=loader)
+            xinclude.include(root, xinclude_loader, base_url)
             ctx = iterwalk(root, {})
         elif not hasattr(source, "read"):
             with open(source, "rb") as stream:
@@ -196,31 +194,28 @@ def iterwalk(element: etree.Element, ns_map: dict) -> Iterator[tuple[str, Any]]:
     yield EventType.END, element
 
 
-def get_base_url(base_url: str | None, source: Any) -> str | None:
-    """Return the base url of the source.
+def get_base_url(base_url: str | None, source: Any) -> str:
+    """Return the base url of the source, as a URI.
 
     Args:
         base_url: The base url from the parser config
         source: The xml source input
 
     Returns:
-        A base url str or None, if no base url is provided
-        and the source is not a string path.
+        The base url from the config, or the location of the source,
+        or the current directory if the source has no file name.
     """
-    if base_url:
-        return base_url
+    is_path = isinstance(source, (str, bytes, os.PathLike))
+    name = base_url or (source if is_path else getattr(source, "name", "."))
+    if isinstance(name, str) and "://" in name:
+        return name
 
-    return source if isinstance(source, str) else None
+    # The name of a stream can also be a file descriptor
+    path = os.fsdecode(name) if isinstance(name, (str, bytes, os.PathLike)) else "."
+    return "file:" + pathname2url(os.path.join(os.getcwd(), path))
 
 
-def xinclude_loader(
-    href: str,
-    parse: Literal["xml"],
-    encoding: str | None = None,
-    base_url: str | None = None,
-) -> Any:
-    """Custom loader for xinclude parsing.
-
-    The base_url argument was added in python >= 3.9.
-    """
-    return xinclude.default_loader(urljoin(base_url or "", href), parse, encoding)
+def xinclude_loader(href: Any, parse: Any, encoding: str | None = None) -> Any:
+    """Load an inclusion, the default loader can't open file URIs."""
+    path = url2pathname(href.removeprefix("file:"))
+    return xinclude.default_loader(path, parse, encoding)

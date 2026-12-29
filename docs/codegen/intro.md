@@ -58,6 +58,29 @@ $ xsdata generate project/schemas/feed.xsd project/schemas/extensions.xsd
 If the schemas depend on each other, the default structure style can fail with a
 circular dependencies error. See [how to fix it](config.md#structure).
 
+## Keep the models reproducible
+
+Keep everything you need to generate the models again next to them, for example for the
+next version of the schemas. Download the schemas once and commit them:
+
+```console
+$ xsdata download https://example.com/order.xsd -o schemas
+```
+
+Put your options in a [configuration file](config.md#create-or-update), and commit it
+together with a script that generates the models:
+
+```bash
+#!/bin/sh
+# Schemas: https://example.com/order.xsd
+set -e
+pip install "xsdata[cli]==26.12" "ruff==0.17.8"
+xsdata generate schemas --recursive
+```
+
+Pin the versions of xsdata and ruff, other versions can write different code. If you
+change the schemas or the models by hand, add those steps to the script too.
+
 ## Cache and debug
 
 The `--cache` flag saves the parsed sources in `~/.cache/xsdata` and loads them from

@@ -380,12 +380,17 @@ module end up with the same name.
 
 ## Extension Settings
 
-Though extensions you can add base classes, mixins or decorators to the generated
-classes. This way you can enhance the models functionality and add any custom business
-logic.
+With extensions you can add your own methods to the generated classes, with a base
+class, a mixin or a decorator. They stay there when you generate the models again.
 
-The following configuration will add a base class and a decorator to all the generated
-classes.
+For example, one small class gives every model
+[`from_xml`, `to_xml`, `from_json` and `to_json`](../guides/model_methods.md):
+
+```xml
+<Extensions>
+    <Extension type="class" class=".*" import="mixin.ModelMixin" prepend="false" applyIfDerived="false"/>
+</Extensions>
+```
 
 **Attributes**
 
@@ -404,22 +409,20 @@ classes.
     the base classes or decorators are added in the reverse order they are defined in the
     configuration.
 
-**Example:**
+**Example with a decorator:**
 
 ```xml
 <Extensions>
-    <Extension type="class" class=".*" import="dataclasses_jsonschema.JsonSchemaMixin" prepend="false" applyIfDerived="false"/>
     <Extension type="decorator" class=".*" import="my_project.decorators.register" prepend="false" applyIfDerived="false"/>
 </Extensions>
 ```
 
 ```python
 from dataclasses import dataclass
-from dataclasses_jsonschema import JsonSchemaMixin
 from my_project.decorators import register
 
 @dataclass(kw_only=True)
 @register
-class Cores(JsonSchemaMixin):
+class Cores:
     ...
 ```

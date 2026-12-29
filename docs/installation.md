@@ -32,6 +32,33 @@ Verify installation using the cli entry point.
 $ xsdata --help
 ```
 
+## Shell completion
+
+Complete the commands, the options and their values with the tab key. Add the line of
+your shell to its startup file:
+
+=== "zsh"
+
+    ```console
+    eval "$(_XSDATA_COMPLETE=zsh_source xsdata)"
+    ```
+
+=== "bash"
+
+    ```console
+    eval "$(_XSDATA_COMPLETE=bash_source xsdata)"
+    ```
+
+=== "fish"
+
+    ```console
+    _XSDATA_COMPLETE=fish_source xsdata | source
+    ```
+
+- If zsh says `command not found: compdef`, add `autoload -Uz compinit && compinit`
+  above that line.
+- Bash has to be 4.4 or newer, the one of macOS is older.
+
 ## Requirements
 
 !!! Note "xsData relies on these awesome libraries and supports `python >= 3.11`"

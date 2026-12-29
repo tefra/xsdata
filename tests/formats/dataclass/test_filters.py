@@ -978,6 +978,22 @@ class FiltersTests(FactoryTestCase):
                 for pattern in patterns:
                     self.assertIn(name, pattern)
 
+    def test_class_params(self) -> None:
+        obj = ClassFactory.create(
+            attrs=[
+                AttrFactory.create(name="a", help="One"),
+                AttrFactory.create(name="b", help=" "),
+                AttrFactory.create(name="c", help="- One\n- Two"),
+            ]
+        )
+        expected = [("a", "One"), ("b", ""), ("c", "\n\n- One\n- Two")]
+        self.assertEqual(expected, list(self.filters.class_params(obj)))
+
+    def test_text_wrap_keeps_long_names_with_their_role(self) -> None:
+        self.filters.max_line_length = 12
+        actual = self.filters.text_wrap(":ivar a_long_name: One two three")
+        self.assertEqual(":ivar a_long_name:\n    One two\n    three", actual)
+
     def test_format_docstring_adds_period(self) -> None:
         result = self.filters.format_docstring('"""No period"""', level=1)
         self.assertEqual('"""\nNo period.\n"""', result)

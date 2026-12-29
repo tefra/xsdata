@@ -34,4 +34,14 @@ class AnnotationBaseTests(TestCase):
                 ]
             )
         )
-        self.assertEqual("I am a <p>test<span>!</span>\n</p>", base.display_help)
+        self.assertEqual("I am a \n\ntest!", base.display_help)
+
+        base.annotations.append(
+            Annotation(
+                documentations=[
+                    Documentation(content=[" "]),
+                    Documentation(content=["Another"]),
+                ]
+            )
+        )
+        self.assertEqual("I am a \n\ntest!\n\nAnother", base.display_help)

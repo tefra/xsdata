@@ -34,13 +34,20 @@ class Book:
     A book in the library. '''Every copy''' has its own entry, also when
     the title and the edition are the same.
 
-    The files are in C:\\Books, sorted by "author", "title".
+    The files are in C:\\Books, sorted by:
+
+    - "author" & "title", e.g. The books of one author are together, also
+      the ones with several authors
+    - "edition"
 
     :ivar title: The full title, '''subtitle''' included, exactly as it
         is printed on the cover
     :ivar genre:
     :ivar publisher: Who printed this copy
     :ivar available:
+
+        - Definition: If the copy can be borrowed
+        - Since: 2.1
     """
 
     class Meta:
@@ -70,7 +77,13 @@ class Book:
     @dataclass(kw_only=True)
     class Publisher:
         """
-        A publishing house.
+        A publishing house, see the publishers
+        (https://example.com/publishers)
+
+        Its name is in one of these:
+
+        - the cover
+        - the first page
 
         :ivar name: The '''registered''' name
         """

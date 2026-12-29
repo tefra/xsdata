@@ -20,7 +20,7 @@ from xsdata.models.config import (
     OutputFormat,
 )
 from xsdata.models.enums import Tag
-from xsdata.utils import collections, namespaces, text
+from xsdata.utils import collections, docstrings, namespaces, text
 from xsdata.utils.objects import literal_value
 
 
@@ -140,7 +140,8 @@ class Filters:
                 "format_metadata": self.format_metadata,
                 "type_name": self.type_name,
                 "text_wrap": self.text_wrap,
-                "clean_docstring": self.clean_docstring,
+                "clean_docstring": docstrings.clean,
+                "unwrap_docstring": docstrings.unwrap,
                 "import_module": self.import_module,
                 "import_class": self.import_class,
                 "post_meta_hook": self.post_meta_hook,
@@ -173,7 +174,10 @@ class Filters:
         is_enum = obj.is_enumeration
         for attr in obj.attrs:
             name = attr.name
-            docstring = self.clean_docstring(attr.help)
+            docstring = docstrings.clean(attr.help)
+            if re.match(docstrings.MARKER, docstring):
+                docstring = f"\n\n{docstring}"
+
             if is_enum:
                 yield self.constant_name(name, obj.name), docstring
             else:
@@ -496,7 +500,7 @@ class Filters:
             metadata["required"] = True
 
         if self.docstring_style == DocstringStyle.ACCESSIBLE and attr.help:
-            metadata["doc"] = self.clean_docstring(attr.help, False)
+            metadata["doc"] = docstrings.unwrap(attr.help)
 
         return self.filter_metadata(metadata)
 
@@ -543,7 +547,7 @@ class Filters:
             metadata.update(restrictions)
 
             if self.docstring_style == DocstringStyle.ACCESSIBLE and choice.help:
-                metadata["doc"] = self.clean_docstring(choice.help, False)
+                metadata["doc"] = docstrings.unwrap(choice.help)
 
             result.append(self.filter_metadata(metadata))
 
@@ -676,49 +680,14 @@ class Filters:
         self, string: str, offset: int = 0, subsequent_indent: str = "    "
     ) -> str:
         """Wrap text in respect to the max line length and the given offset."""
-        return "\n".join(
-            textwrap.wrap(
-                string,
-                width=self.max_line_length - offset,
-                drop_whitespace=True,
-                replace_whitespace=True,
-                break_long_words=False,
-                subsequent_indent=subsequent_indent,
-            )
-        )
-
-    @classmethod
-    def clean_docstring(cls, string: str | None, escape: bool = True) -> str:
-        """Prepare string for docstring generation.
-
-        - Strip whitespace from each line
-        - Replace triple double quotes with single quotes
-        - Escape backslashes
-
-        Args:
-            string: input value
-            escape: skip backslashes escape, if string is going to
-                pass through formatting.
-
-        Returns:
-            The cleaned docstring text.
-        """
-        if not string:
-            return ""
-
-        def _clean(txt: str) -> str:
-            if escape:
-                txt = txt.replace("\\", "\\\\")
-
-            return txt.replace('"""', "'''").strip()
-
-        return "\n".join(_clean(line) for line in string.splitlines() if line.strip())
+        blocks = docstrings.split_blocks(string)
+        width = self.max_line_length - offset
+        result = docstrings.wrap(blocks, width, subsequent_indent)
+        # Long names can't move to the next line, it's not a field without them
+        return re.sub(r"^(:[ci]var)\s+", r"\1 ", result)
 
     def format_docstring(self, doc_string: str, level: int) -> str:
         """Format docstrings with proper wrapping.
-
-        Splits text into summary (first sentence) and description (rest),
-        then wraps each appropriately.
 
         Args:
             doc_string: The raw docstring from the template
@@ -727,88 +696,15 @@ class Filters:
         Returns:
             The formatted docstring with proper line wrapping.
         """
-        sep_pos = doc_string.rfind('"""')
-        if sep_pos == -1:
+        content, quotes, params = doc_string.rpartition('"""')
+        if not quotes:
             return ""
 
-        content = doc_string[:sep_pos]
-        params = doc_string[sep_pos + 3 :].strip()
-
-        # Extract the text (between opening """ and closing """)
-        text = content[3:].strip() if content.startswith('"""') else content.strip()
-
-        # Empty docstring with no params
-        if not text and not params:
-            return ""
-
-        # Calculate available width for text (accounting for indentation and quotes)
-        indent_width = level * 4
-        wrap_width = self.max_line_length - indent_width - 4
-
-        # Process the text: split into summary and description
-        if text:
-            # Normalize whitespace
-            text = " ".join(text.split())
-
-            # Add period if text doesn't end with punctuation
-            if text and text[-1] not in ".!?:":
-                text += "."
-
-            # Split into summary (first sentence) and description (rest)
-            summary, description = self._split_docstring(text)
-
-            # Wrap summary and description separately
-            wrapped_summary = "\n".join(
-                textwrap.wrap(
-                    summary,
-                    width=wrap_width,
-                    break_long_words=False,
-                    break_on_hyphens=False,
-                )
-            )
-
-            if description:
-                wrapped_description = "\n".join(
-                    textwrap.wrap(
-                        description,
-                        width=wrap_width,
-                        break_long_words=False,
-                        break_on_hyphens=False,
-                    )
-                )
-                wrapped_text = f"{wrapped_summary}\n\n{wrapped_description}"
-            else:
-                wrapped_text = wrapped_summary
-        else:
-            wrapped_text = ""
-
-        # Build the final docstring
-        if params:
-            if wrapped_text:
-                return f'"""\n{wrapped_text}\n\n{params}\n"""'
-            return f'"""\n{params}\n"""'
-        return f'"""\n{wrapped_text}\n"""'
-
-    @staticmethod
-    def _split_docstring(text: str) -> tuple[str, str]:
-        """Split docstring text into summary and description.
-
-        The summary is the first sentence (ending with '. ' followed by
-        a capital letter). The description is everything after.
-
-        Args:
-            text: The normalized docstring text
-
-        Returns:
-            A tuple of (summary, description)
-        """
-        # Look for sentence end: period/exclamation/question followed by
-        # space and a capital letter (start of new sentence)
-        match = re.search(r"[.!?] (?=[A-Z])", text)
-        if match:
-            split_pos = match.start() + 1  # Include the punctuation
-            return text[:split_pos], text[split_pos:].strip()
-        return text, ""
+        blocks = docstrings.split_blocks(content.removeprefix('"""'))
+        blocks = docstrings.end_sentence(docstrings.split_summary(blocks))
+        text = docstrings.wrap(blocks, self.max_line_length - level * 4 - 4)
+        result = "\n\n".join(part for part in (text, params.strip()) if part)
+        return f'"""\n{result}\n"""' if result else ""
 
     def field_default_value(self, attr: Attr, ns_map: dict | None = None) -> Any:
         """Generate the field default value/factory for the given attribute."""

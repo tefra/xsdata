@@ -33,7 +33,11 @@ class Book:
     A book in the library. '''Every copy''' has its own entry, also when
     the title and the edition are the same.
 
-    The files are in C:\\Books, sorted by "author", "title".
+    The files are in C:\\Books, sorted by:
+
+    - "author" & "title", e.g. The books of one author are together, also
+      the ones with several authors
+    - "edition"
     """
 
     class Meta:
@@ -62,13 +66,20 @@ class Book:
     available: BookAvailable = field(
         metadata={
             "type": "Element",
+            "doc": "- Definition: If the copy can be borrowed\n- Since: 2.1",
         }
     )
 
     @dataclass(kw_only=True)
     class Publisher:
         """
-        A publishing house.
+        A publishing house, see the publishers
+        (https://example.com/publishers)
+
+        Its name is in one of these:
+
+        - the cover
+        - the first page
         """
 
         name: str = field(

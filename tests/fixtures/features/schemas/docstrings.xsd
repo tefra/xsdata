@@ -9,7 +9,9 @@
       <xs:documentation>
         A book in the library. """Every copy""" has its own entry, also when the title and the edition are the same.
 
-        The files are in C:\Books, sorted by "author", "title"
+        The files are in C:\Books, sorted by:
+        - "author" &amp; "title", e.g. The books of one author are together, also the ones with several authors
+        - "edition"
       </xs:documentation>
     </xs:annotation>
     <xs:complexType>
@@ -26,7 +28,14 @@
           </xs:annotation>
           <xs:complexType>
             <xs:annotation>
-              <xs:documentation>A publishing house.</xs:documentation>
+              <xs:documentation xmlns="http://www.w3.org/1999/xhtml">
+                <p>A <b>publishing</b> house, see <a href="https://example.com/publishers">the publishers</a></p>
+                <p>Its name is in one of these:</p>
+                <ul>
+                  <li>the cover</li>
+                  <li>the first page</li>
+                </ul>
+              </xs:documentation>
             </xs:annotation>
             <xs:sequence>
               <xs:element name="name" type="xs:string">
@@ -38,6 +47,12 @@
           </xs:complexType>
         </xs:element>
         <xs:element name="available">
+          <xs:annotation>
+            <xs:documentation>
+              <Definition>If the copy can be borrowed</Definition>
+              <Since>2.1</Since>
+            </xs:documentation>
+          </xs:annotation>
           <xs:simpleType>
             <xs:restriction base="xs:string">
               <xs:enumeration value="yes"/>

@@ -2,6 +2,7 @@ import json
 from dataclasses import asdict, dataclass, field, make_dataclass
 from decimal import Decimal
 from enum import Enum, StrEnum
+from typing import Any
 from xml.etree.ElementTree import QName
 
 from tests import fixtures_dir
@@ -461,32 +462,48 @@ class DictDecoderTests(FactoryTestCase):
         class Size(StrEnum):
             BIG = "big"
 
+        def choices(**kwargs: Any) -> dict:
+            choice = {"name": "a", "type": int, "nillable": True, **kwargs}
+            return {"type": "Elements", "choices": (choice,)}
+
         element = {"type": "Element"}
+        tokens = {**element, "tokens": True}
         clazz = make_dataclass(
             "Sample",
             [
-                ("text", str, field(metadata=element)),
-                ("tokens", list[str], field(metadata={**element, "tokens": True})),
+                ("text", str, field(default="", metadata=element)),
+                ("tokens", list[str], field(default_factory=list, metadata=tokens)),
+                ("items", list[str], field(default_factory=list, metadata=element)),
                 ("size", Size, field(default=Size.BIG, metadata=element)),
                 ("number", int, field(default=1, metadata=element)),
                 ("name", str | None, field(default=None, metadata=element)),
+                ("choice", int | None, field(default=None, metadata=choices())),
+                ("five", int | None, field(default=None, metadata=choices(default=5))),
             ],
         )
         meta = self.decoder.context.build(clazz)
+        class_type = self.decoder.context.class_type
 
         self.assertEqual(0, self.decoder.best_score(meta, {}))
         for key, value, expected in (
             ("text", "a", 1),
-            ("text", 1, 1.5),
             ("size", "big", 1),
             ("size", None, 1),
             ("number", "1", 1.5),
             ("number", None, 1.5),
             ("name", None, 0),
-            ("tokens", "a b", 1.5),
+            ("tokens", ["a", "b"], 1.5),
+            ("tokens", [], 0),
+            ("items", ["a"], 1.5),
+            ("items", [], 0),
+            ("choice", None, 0),
+            ("five", None, 1.5),
         ):
             with self.subTest(key=key, value=value):
-                self.assertEqual(expected, self.decoder.best_score(meta, {key: value}))
+                data = {key: value}
+                obj = self.decoder.bind_dataclass(data, clazz)
+                self.assertEqual(expected, class_type.score_object(obj, {key}))
+                self.assertEqual(expected, self.decoder.best_score(meta, data))
 
     def test_bind_dataclass_subclasses_remembers_the_nested_classes(self) -> None:
         @dataclass

@@ -281,6 +281,20 @@ class ClassUtilsTests(FactoryTestCase):
         )
         self.assertEqual(["attr_E", "attr_F"], [x.name for x in result[1].attrs])
 
+    def test_reduce_classes_keeps_strings(self) -> None:
+        number = AttrTypeFactory.native(DataType.INT)
+        string = AttrTypeFactory.native(DataType.STRING)
+        reference = AttrTypeFactory.create("a")
+        attrs = [
+            AttrFactory.create(types=[number, string]),
+            AttrFactory.create(types=[reference, number, string]),
+            AttrFactory.create(types=[reference, number]),
+        ]
+
+        result = ClassUtils.reduce_classes([ClassFactory.create(attrs=attrs)])
+        expected = [[string], [reference, string], [reference, number]]
+        self.assertEqual(expected, [attr.types for attr in result[0].attrs])
+
     def test_reduce_attributes(self) -> None:
         restrictions = Restrictions(min_occurs=1, max_occurs=1)
         attr_a = AttrFactory.create(name="a", restrictions=restrictions.clone())

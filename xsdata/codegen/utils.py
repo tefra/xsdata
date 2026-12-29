@@ -271,6 +271,9 @@ class ClassUtils:
     def reduce_classes(cls, classes: list[Class]) -> list[Class]:
         """Find duplicate classes and attrs and reduce them.
 
+        A field that needs a string loses its other simple types. The parser
+        tries the numbers first, and 02368 would turn into 2368.
+
         Args:
             classes: A list of classes
 
@@ -285,6 +288,13 @@ class ClassUtils:
             target.nillable = any(x.nillable for x in group)
 
             cls.cleanup_class(target)
+            for attr in target.attrs:
+                if any(tp.datatype == DataType.STRING for tp in attr.types):
+                    attr.types = collections.remove(
+                        attr.types,
+                        lambda x: x.native and x.datatype != DataType.STRING,
+                    )
+
             result.append(target)
 
         return result

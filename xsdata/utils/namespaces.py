@@ -169,12 +169,9 @@ def to_package_name(uri: str | None) -> str:
     if not tokens:
         return ""
 
-    # Remove extension, but keep versions like 4.4.2
+    # Remove extension
     if len(tokens) > 1:
-        last = tokens[-1]
-        pos = tokens[-1].rfind(".")
-        if pos > 0 and not last[pos + 1 :].isdigit():
-            tokens[-1] = last[:pos]
+        tokens[-1] = re.sub(r"\.(xsd|wsdl|html?|txt|dtd)$", "", tokens[-1])
 
     # Remove port from domain
     domain = tokens.pop(0)
@@ -185,6 +182,9 @@ def to_package_name(uri: str | None) -> str:
     # Remove www from domain
     if domain.startswith("www"):
         domain = domain[3:]
+
+    # Keep names like 4.4.2 or Foo.Bar in one part
+    tokens = [token.replace(".", "_") for token in tokens]
 
     for part in domain.split(domain_sep):
         tokens.insert(0, part)

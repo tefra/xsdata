@@ -1,6 +1,7 @@
 from collections.abc import Callable, Hashable
 from typing import TYPE_CHECKING
 
+from xsdata.codegen.handlers.designate_class_packages import DesignateClassPackages
 from xsdata.codegen.mixins import ContainerHandlerInterface
 from xsdata.codegen.models import (
     Attr,
@@ -26,29 +27,27 @@ class RenameDuplicateClasses(ContainerHandlerInterface):
 
     Attributes:
         use_names: Whether names or qualified names should be used to group classes
-        use_modules: Whether names must also be unique per source location
         renames: The renamed instructions applied at the end
         reserved: The reserved class names or qualified names
     """
 
-    __slots__ = ("renames", "reserved", "use_modules", "use_names")
+    __slots__ = ("renames", "reserved", "use_names")
 
     def __init__(self, container: "ClassContainer"):
         """Initialize the rename duplicate class handler."""
         super().__init__(container)
 
         self.use_names = self.should_use_names()
-        self.use_modules = self.should_use_modules()
         self.renames: dict[int, str] = {}
-        self.reserved: set[str | tuple[str | None, str]] = set()
+        self.reserved: set[Hashable] = set()
 
     def run(self) -> None:
         """Detect and resolve class name conflicts."""
         getter = get_name if self.use_names else get_qname
         self.rename_groups(lambda x: text.alnum(getter(x)))
 
-        if self.use_modules:
-            self.rename_groups(lambda x: (x.location, text.alnum(x.name)))
+        if not self.use_names:
+            self.rename_groups(lambda x: (self.get_module(x), text.alnum(x.name)))
 
         if self.renames:
             for target in self.container:
@@ -65,17 +64,19 @@ class RenameDuplicateClasses(ContainerHandlerInterface):
             if len(classes) > 1:
                 self.rename_classes(classes)
 
-    def should_use_modules(self) -> bool:
-        """Determine if names must also be unique per source location.
+    def get_module(self, target: Class) -> Hashable:
+        """Return a key for the module or package the class will end up in.
 
-        Chameleon schemas included by more than one namespace produce
-        classes with the same name and location but a different
-        namespace, which end up in the same module.
+        Classes from different namespaces can share one, if a chameleon
+        schema is included by both, or if both namespaces convert to
+        the same package.
         """
-        return (
-            not self.use_names
-            and self.container.config.output.structure_style == StructureStyle.FILENAMES
-        )
+        if self.container.config.output.structure_style == StructureStyle.FILENAMES:
+            return target.location
+
+        designate = DesignateClassPackages(self.container)
+        parts = designate.combine_ns_package(target.target_namespace)
+        return tuple(map(text.alnum, parts))
 
     def should_use_names(self) -> bool:
         """Determine if names or qualified names should be used for detection.
@@ -126,7 +127,7 @@ class RenameDuplicateClasses(ContainerHandlerInterface):
             target: The target class instance to rename
         """
         namespace, name = namespaces.split_qname(target.qname)
-        new_qname = self.next_qname(namespace, name, target.location)
+        new_qname = self.next_qname(namespace, name, self.get_module(target))
         self.rename_class(target, new_qname)
 
     def rename_class(self, target: Class, new_qname: str) -> None:
@@ -143,13 +144,13 @@ class RenameDuplicateClasses(ContainerHandlerInterface):
         self.container.reset(target, qname)
         self.renames[target.ref] = new_qname
 
-    def next_qname(self, namespace: str, name: str, location: str | None) -> str:
+    def next_qname(self, namespace: str, name: str, module: Hashable) -> str:
         """Use int suffixes to get the next available qualified name.
 
         Args:
             namespace: The class namespace
             name: The class name
-            location: The class source location
+            module: The key of the class module
         """
         index = 0
         reserved = self.get_reserved()
@@ -159,22 +160,19 @@ class RenameDuplicateClasses(ContainerHandlerInterface):
             new_name = f"{name}_{index}"
             qname = namespaces.build_qname(namespace, new_name)
             cmp = text.alnum(new_name if self.use_names else qname)
-            module = (location, text.alnum(new_name))
+            module_cmp = (module, text.alnum(new_name))
 
-            if cmp in reserved or (self.use_modules and module in reserved):
-                continue
+            if cmp not in reserved and module_cmp not in reserved:
+                reserved.update((cmp, module_cmp))
+                return qname
 
-            reserved.add(cmp)
-            reserved.add(module)
-            return qname
-
-    def get_reserved(self) -> set[str | tuple[str | None, str]]:
+    def get_reserved(self) -> set[Hashable]:
         """Build the reserved names or qualified names of the container."""
         if not self.reserved:
             getter = get_name if self.use_names else get_qname
             self.reserved = {text.alnum(getter(obj)) for obj in self.container}
             self.reserved.update(
-                (obj.location, text.alnum(obj.name)) for obj in self.container
+                (self.get_module(obj), text.alnum(obj.name)) for obj in self.container
             )
 
         return self.reserved

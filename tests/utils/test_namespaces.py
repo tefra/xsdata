@@ -133,6 +133,8 @@ class NamespacesTests(TestCase):
         cases = {
             "http://www.w3.org/XML/1998/namespace": "org.w3.XML.1998.namespace",
             "http://www.w3.org/XML/2008/06/xlink.xsd": "org.w3.XML.2008.06.xlink",
+            "https://www.w3.org/2008/06/xlink.xsd": "org.w3.2008.06.xlink",
+            "http://www.crossref.org/schema/4.4.2": "org.crossref.schema.4.4.2",
             "http://xsdtesting": "xsdtesting",
             "http://xsdtesting:8080": "xsdtesting",
             "http://xsdtesting:8080#target": "xsdtesting",

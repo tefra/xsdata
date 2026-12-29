@@ -79,6 +79,31 @@ class RenameDuplicateClassesTests(FactoryTestCase):
 
         self.assertEqual({}, processor.renames)
 
+    def test_run_renames_classes_with_duplicate_names_per_package(self) -> None:
+        self.container.config.output.structure_style = StructureStyle.NAMESPACES
+        classes = [
+            ClassFactory.create(
+                qname="{http://a.com/Foo}CS", location="a.xsd", tag=Tag.COMPLEX_TYPE
+            ),
+            ClassFactory.create(
+                qname="{https://a.com/foo}CS", location="b.xsd", tag=Tag.COMPLEX_TYPE
+            ),
+            ClassFactory.create(
+                qname="{http://www.a.com/foo}CS_2",
+                location="c.xsd",
+                tag=Tag.COMPLEX_TYPE,
+            ),
+            ClassFactory.create(
+                qname="{http://www.a.com/f/oo}CS",
+                location="d.xsd",
+                tag=Tag.COMPLEX_TYPE,
+            ),
+        ]
+        self.container.extend(classes)
+        self.processor.run()
+
+        self.assertEqual(["CS_1", "CS_3", "CS_2", "CS"], [x.name for x in classes])
+
     @mock.patch.object(RenameDuplicateClasses, "add_abstract_suffix")
     def test_rename_classes_with_abstract_type(self, mock_add_abstract_suffix) -> None:
         classes = [

@@ -126,7 +126,7 @@ class DataclassGenerator(AbstractGenerator):
                 classes=duplicates,
                 help="Rename one of the classes with a class substitution, "
                 "or change the class safe prefix.",
-                docs="https://xsdata.readthedocs.io/en/latest/codegen/config/#substitution-settings",
+                docs="https://xsdata.readthedocs.io/en/latest/codegen/config/#found-classes-with-the-same-name",
             )
 
     def validate_imports(self) -> None:

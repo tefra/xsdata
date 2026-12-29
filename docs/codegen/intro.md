@@ -56,7 +56,7 @@ $ xsdata generate project/schemas/feed.xsd project/schemas/extensions.xsd
 ```
 
 If the schemas depend on each other, the default structure style can fail with a
-circular dependencies error. See [how to fix it](config.md#structure).
+circular dependencies error. See [how to fix it](config.md#circular-dependencies-found).
 
 ## Keep the models reproducible
 

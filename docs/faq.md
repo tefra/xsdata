@@ -38,6 +38,22 @@ enumerations become classes. Simple types are replaced by the python type they a
 on, with their restrictions in the field metadata, and groups are copied into the
 classes that use them.
 
+## Why does generate stop with `Circular Dependencies Found`?
+
+The schemas use each other's types, and the default style creates a module for each
+schema. Python can't load modules that import each other. Generate the models again with
+`--structure-style clusters`.
+
+[What changes in your code, and what to do if it still fails](codegen/config.md#circular-dependencies-found).
+
+## Why does generate stop with `Found classes with the same name`?
+
+Two names in the schema become the same python name. For example, `Any` is reserved and
+becomes `AnyType`, and the schema also has a type `AnyType`. Rename one of them in the
+configuration.
+
+[How to rename a class](codegen/config.md#found-classes-with-the-same-name).
+
 ## Why does my own subclass change the XML?
 
 A subclass doesn't inherit the `Meta` of a generated class, so the element name and the

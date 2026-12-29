@@ -89,6 +89,8 @@ class DataclassGeneratorTests(FactoryTestCase):
             ClassFactory.create(qname="{b}fooBar", package="foo", module="a"),
             ClassFactory.create(qname="{a}bar", package="foo", module="a"),
             ClassFactory.create(qname="{b}bar", package="foo", module="b"),
+            ClassFactory.create(qname="Any", package="foo", module="a"),
+            ClassFactory.create(qname="AnyType", package="foo", module="b"),
         ]
 
         with self.assertRaises(CodegenError) as cm:
@@ -96,6 +98,11 @@ class DataclassGeneratorTests(FactoryTestCase):
 
         self.assertEqual(["foo.a.FooBar"], cm.exception.meta["classes"])
         self.assertIn("class substitution", cm.exception.meta["help"])
+
+        with self.assertRaises(CodegenError) as cm:
+            next(self.generator.render(classes[1:]))
+
+        self.assertEqual(["foo.AnyType"], cm.exception.meta["classes"])
 
     def test_render_package(self) -> None:
         classes = [

@@ -350,7 +350,8 @@ Indent output by the given string.
 
 ### `ignore_default_attributes`
 
-Ignore optional attributes with default values.
+Leave out optional attributes that have their default value, see
+[Skip attributes with default values](xml_serializing.md#skip-attributes-with-default-values).
 
 **Type**: `bool`
 

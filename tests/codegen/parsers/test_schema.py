@@ -62,6 +62,16 @@ class SchemaParserTests(TestCase):
             4, schema.simple_types[0].annotations[0].documentations[0].index
         )
 
+    def test_parse_recovers_from_small_mistakes(self) -> None:
+        xsd = """
+        <?xml version="1.0"?>
+        <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+          <xs:element name="a"/>
+        </xs:schema>"""
+
+        schema = self.parser.from_string(xsd, Schema)
+        self.assertEqual("a", schema.elements[0].name)
+
     def test_start_schema(self) -> None:
         self.parser.start_schema({})
 

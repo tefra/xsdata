@@ -135,7 +135,8 @@ Enable loading of external reference within XML documents with
 this option has security implications: the code becomes vulnerable for External Entity
 Injection (XXE).
 
-Entities with their text in the document, like `<!ENTITY name "text">`, always work.
+When it's off, a document that uses an external entity raises a `ParserError`. Entities
+with their text in the document, like `<!ENTITY name "text">`, always work.
 
 **Type:** `bool`
 
@@ -254,6 +255,37 @@ City(name='footown', streets=[])
 **Type:** `dict[str, Callable] | None`
 
 **Default:** `None`
+
+### `recover`
+
+Read what it can from broken XML with
+[LxmlEventHandler][xsdata.formats.dataclass.parsers.handlers.LxmlEventHandler], instead
+of raising a `ParserError`. You can lose data without an error, like the `&` here:
+
+```python
+>>> from dataclasses import dataclass
+>>> from xsdata.formats.dataclass.parsers import XmlParser
+>>> from xsdata.formats.dataclass.parsers.config import ParserConfig
+...
+>>> @dataclass
+... class Company:
+...     name: str
+...     city: str
+...
+>>> parser = XmlParser(config=ParserConfig(recover=True))
+>>> xml = "<Company><name>Black & White</name><city>Athens</city></Company>"
+>>> parser.from_string(xml, Company)
+Company(name='Black  White', city='Athens')
+
+```
+
+- lxml also refuses some documents that aren't broken, e.g. with a namespace that isn't
+  a valid URI, a duplicate `xml:id` or a very long attribute. This option reads those
+  too.
+
+**Type:** `bool`
+
+**Default:** `False`
 
 ## Serializer Config
 

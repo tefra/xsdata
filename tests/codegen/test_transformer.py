@@ -536,10 +536,11 @@ class ResourceTransformerTests(FactoryTestCase):
         self.enterContext(mock.patch.object(Path, "home", return_value=home))
 
         uris = ["a.xml", "b.json"]
+        self.transformer.config.output.package = "foo"
         actual = self.transformer.get_cache_file(uris)
         cache_dir = home.joinpath(".cache", "xsdata")
         expected = cache_dir.joinpath(
-            f"{__version__}.ae1bed744d3d3611e698a2d2ef5335d2.cache"
+            f"{__version__}.17ff687884d0bdf094e524e44f352ad0.cache"
         )
 
         self.assertEqual(expected, actual)

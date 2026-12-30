@@ -568,7 +568,7 @@ class DictDecoder:
             One of the xml vars, if all search attributes match, None otherwise.
         """
         for var in xml_vars:
-            if var.local_name == key:
+            if var.local_name == key and not var.wrapper:
                 if cls.accepts_value(var, value):
                     return var
             elif var.wrapper == key:

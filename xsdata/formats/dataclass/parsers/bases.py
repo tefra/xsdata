@@ -25,6 +25,7 @@ class NodeParser(PushParser):
     Args:
         context: The models context instance
         handler: The xml handler class
+        parent_ns: The inherited namespace of the root element
 
     Attributes:
         ns_map: The parsed namespace prefix-URI map
@@ -32,6 +33,7 @@ class NodeParser(PushParser):
 
     context: XmlContext = field(default_factory=XmlContext)
     handler: type[XmlHandler] = field(default=EventsHandler)
+    parent_ns: str | None = None
 
     def parse(
         self,
@@ -134,7 +136,7 @@ class NodeParser(PushParser):
         except IndexError:
             if clazz and self.config.fail_on_unexpected_root:
                 expected = self.context.build(
-                    clazz, globalns=self.config.globalns
+                    clazz, self.parent_ns, globalns=self.config.globalns
                 ).qname
                 if expected != qname:
                     raise ParserError(
@@ -155,7 +157,10 @@ class NodeParser(PushParser):
                 raise ParserError(f"No class found matching root: {qname}")
 
             meta = self.context.fetch(
-                clazz, xsi_type=xsi_type, globalns=self.config.globalns
+                clazz,
+                self.parent_ns,
+                xsi_type=xsi_type,
+                globalns=self.config.globalns,
             )
             if xsi_type is None or meta.qname == qname:
                 derived_factory = None

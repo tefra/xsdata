@@ -1,5 +1,4 @@
 import copy
-import functools
 from contextlib import suppress
 from dataclasses import replace
 from typing import Any
@@ -71,26 +70,18 @@ class UnionNode(XmlNode):
 
     def filter_candidates(self) -> list[type]:
         """Filter union candidates by fixed attributes."""
-        candidates = list(self.var.types)
-        fixed_attribute = functools.partial(
-            self.filter_fixed_attrs, parent_ns=target_uri(self.var.qname)
-        )
+        return list(filter(self.filter_fixed_attrs, self.var.types))
 
-        return list(filter(fixed_attribute, candidates))
-
-    def filter_fixed_attrs(self, candidate: type, parent_ns: str | None) -> bool:
+    def filter_fixed_attrs(self, candidate: type) -> bool:
         """Return whether the node attrs are incompatible with fixed attrs.
 
         Args:
             candidate: The candidate type
-            parent_ns: The parent namespace
         """
         if not self.context.class_type.is_model(candidate):
             return True
 
-        meta = self.context.build(
-            candidate, parent_ns=parent_ns, globalns=self.config.globalns
-        )
+        meta = self.context.build(candidate, self.meta.namespace, self.config.globalns)
         for qname, value in self.attrs.items():
             var = meta.find_attribute(qname)
             if not var or var.init:
@@ -111,7 +102,7 @@ class UnionNode(XmlNode):
         ):
             return False
 
-        parent_ns = target_uri(self.var.qname)
+        parent_ns = self.meta.namespace
         for clazz in filter(self.context.class_type.is_model, self.var.types):
             meta = self.context.build(clazz, parent_ns, self.config.globalns)
             if (
@@ -181,7 +172,7 @@ class UnionNode(XmlNode):
 
         obj = None
         max_score = -1.0
-        parent_namespace = target_uri(qname)
+        parent_namespace = self.meta.namespace
         config = replace(
             self.config,
             fail_on_converter_warnings=True,
@@ -202,6 +193,7 @@ class UnionNode(XmlNode):
                         config=config,
                         context=self.context,
                         handler=EventsHandler,
+                        parent_ns=parent_namespace,
                     )
                     result = parser.parse(self.events, candidate)
                 elif allows_simple:

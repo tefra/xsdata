@@ -104,6 +104,8 @@ class DictDecoderTests(FactoryTestCase):
             charlies=make.element(
                 list[Charlie], default_factory=list, wrapper="charlies", name="charlie"
             ),
+            bravo=make.element(list[int]),
+            delta=make.element(list[int], wrapper="delta"),
         )
         data = {
             "alphas": {"alpha": "value"},
@@ -114,6 +116,8 @@ class DictDecoderTests(FactoryTestCase):
                     {"value": "second", "lang": "en"},
                 ]
             },
+            "bravo": [3],
+            "delta": {"delta": [4]},
         }
 
         actual = self.decoder.decode(data, Wrapper)
@@ -124,6 +128,8 @@ class DictDecoderTests(FactoryTestCase):
                 Charlie(value="first", lang="en"),
                 Charlie(value="second", lang="en"),
             ],
+            bravo=[3],
+            delta=[4],
         )
         self.assertEqual(expected, actual)
 

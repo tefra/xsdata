@@ -1,4 +1,4 @@
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from typing import Any
 
 from lxml import etree
@@ -38,18 +38,26 @@ class Utf8Stream:
         return text.encode()
 
 
-class RecoverResolver(etree.Resolver):
-    """Repair the files of XML inclusions, libxml2 only recovers the main one."""
+class IncludeResolver(etree.Resolver):
+    """Load the files of XML inclusions, libxml2 ignores most parser options."""
 
-    def __init__(self, huge_tree: bool) -> None:
+    def __init__(self, load: Callable[[str], Any]) -> None:
         """Initialize the resolver."""
-        self.huge_tree = huge_tree
+        self.load = load
+        self.error: SyntaxError | None = None
 
     def resolve(self, system_url: str, public_id: str, context: Any) -> Any:
-        """Return the repaired file, libxml2 handles a missing one."""
-        parser = etree.XMLParser(recover=True, huge_tree=self.huge_tree)
-        tree = etree.parse(system_url, parser)  # nosec
-        return self.resolve_string(etree.tostring(tree), context, base_url=system_url)
+        """Return the loaded file, libxml2 handles a missing or broken one."""
+        self.error = None
+        try:
+            tree = self.load(system_url)
+        except SyntaxError as e:
+            # libxml2 only says that it can't load the file
+            self.error = e
+            raise
+
+        content = etree.tostring(tree)
+        return self.resolve_string(content, context, base_url=system_url)
 
 
 class LxmlEventHandler(XmlHandler):
@@ -69,25 +77,38 @@ class LxmlEventHandler(XmlHandler):
         if isinstance(source, (etree._ElementTree, etree._Element)):
             ctx = iterwalk(source)
         elif self.parser.config.process_xinclude:
-            source, encoding = decode(source)
-            recover = self.parser.config.recover
-            huge_tree = self.parser.config.huge_tree
-            parser = etree.XMLParser(  # NOSONAR
-                encoding=encoding, recover=recover, huge_tree=huge_tree
-            )
-            base_url = self.parser.config.base_url
-            tree = etree.parse(source, parser, base_url=base_url)  # nosec
-            if recover:
-                parser.resolvers.add(RecoverResolver(huge_tree))
+            tree = self.load(source, self.parser.config.base_url)
+            resolver = IncludeResolver(self.load)
+            tree.parser.resolvers.add(resolver)
             try:
                 tree.xinclude()
             except etree.XIncludeError as e:
-                raise ParserError(e)
+                raise ParserError(resolver.error or e)
             ctx = iterwalk(tree)
         else:
             ctx = self.stream(source)
 
         return self.process_context(ctx, ns_map)
+
+    def load(self, source: Any, base_url: str | None = None) -> Any:
+        """Load a file or stream, for XML inclusions.
+
+        Args:
+            source: The xml source, can be a file resource or an input stream
+            base_url: The location of the source, if it has none
+
+        Returns:
+            The lxml tree
+        """
+        source, encoding = decode(source)
+        config = self.parser.config
+        parser = etree.XMLParser(  # NOSONAR
+            encoding=encoding,
+            recover=config.recover,
+            huge_tree=config.huge_tree,
+            resolve_entities=config.resolve_entities or "internal",
+        )
+        return etree.parse(source, parser, base_url=base_url)  # nosec
 
     def stream(self, source: Any) -> Iterable[tuple[str, Any]]:
         """Read the events of a file or stream, without loading all of it.
@@ -99,17 +120,18 @@ class LxmlEventHandler(XmlHandler):
             The iterable lxml context
         """
         source, encoding = decode(source)
+        config = self.parser.config
         return etree.iterparse(
             source,
             EVENTS,
-            recover=self.parser.config.recover,
+            recover=config.recover,
             remove_comments=True,
             remove_pis=True,
-            load_dtd=self.parser.config.load_dtd,
+            load_dtd=config.load_dtd,
             # False also drops the entities with their text in the document
-            resolve_entities=self.parser.config.resolve_entities or "internal",
+            resolve_entities=config.resolve_entities or "internal",
             encoding=encoding,
-            huge_tree=self.parser.config.huge_tree,
+            huge_tree=config.huge_tree,
         )
 
     def process_context(

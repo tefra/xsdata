@@ -49,7 +49,8 @@ class DownloaderTests(TestCase):
     def test_wget_with_circular_imports(self, mock_open) -> None:
         template = (
             '<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">'
-            '<xs:import namespace="x" schemaLocation="{}"/></xs:schema>'
+            '<xs:import schemaLocation="{}" namespace="x"/>'
+            '<xs:import schemaLocation=""/></xs:schema>'
         )
         files = {
             "http://a.com/one.xsd": template.format("http://b.com/x/two.xsd"),
@@ -130,10 +131,10 @@ class DownloaderTests(TestCase):
 
     def test_adjust_imports(self) -> None:
         content = (
-            '<hypothetical location="http://foo.com/bar.xsd" />\n'
-            '<hypothetical schemaLocation="http://foo.com/bar/bar.xsd" />\n'
-            '<hypothetical location="http://bar.com/foo.xsd" />\n'
-            '<hypothetical location="../something.xsd" />\n'
+            '<xs:import location="http://foo.com/bar.xsd" />\n'
+            '<xs:import schemaLocation="http://foo.com/bar/bar.xsd" />\n'
+            '<xs:import location="http://bar.com/foo.xsd" />\n'
+            '<xs:import location="../something.xsd" />\n'
         )
 
         with tempfile.TemporaryDirectory() as dir:
@@ -149,19 +150,19 @@ class DownloaderTests(TestCase):
 
             result = self.downloader.adjust_imports(dir_path, content)
             expected = (
-                '<hypothetical location="some/place/bar.xsd" />\n'
-                '<hypothetical schemaLocation="other/bar.xsd" />\n'
-                '<hypothetical location="http://bar.com/foo.xsd" />\n'
-                '<hypothetical location="../something.xsd" />\n'
+                '<xs:import location="some/place/bar.xsd" />\n'
+                '<xs:import schemaLocation="other/bar.xsd" />\n'
+                '<xs:import location="http://bar.com/foo.xsd" />\n'
+                '<xs:import location="../something.xsd" />\n'
             )
             self.assertEqual(expected, result)
 
             result = self.downloader.adjust_imports(dir_path.joinpath("foo"), content)
             expected = (
-                '<hypothetical location="../some/place/bar.xsd" />\n'
-                '<hypothetical schemaLocation="../other/bar.xsd" />\n'
-                '<hypothetical location="http://bar.com/foo.xsd" />\n'
-                '<hypothetical location="../something.xsd" />\n'
+                '<xs:import location="../some/place/bar.xsd" />\n'
+                '<xs:import schemaLocation="../other/bar.xsd" />\n'
+                '<xs:import location="http://bar.com/foo.xsd" />\n'
+                '<xs:import location="../something.xsd" />\n'
             )
             self.assertEqual(expected, result)
 

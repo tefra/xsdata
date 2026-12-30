@@ -511,9 +511,10 @@ class ResourceTransformer:
 
         return main, inner
 
-    @classmethod
-    def get_cache_file(cls, uris: list[str]) -> Path:
+    def get_cache_file(self, uris: list[str]) -> Path:
         """Return the cache path for the raw mapped classes.
+
+        The package is part of the key, json classes are named after it.
 
         Args:
             uris: A list of URI strings
@@ -521,7 +522,8 @@ class ResourceTransformer:
         Returns:
             A file path in the user's private cache directory
         """
-        key = hashlib.md5("".join(uris).encode()).hexdigest()
+        package = self.config.output.package
+        key = hashlib.md5("".join([*uris, package]).encode()).hexdigest()  # nosec
         cache_dir = Path.home().joinpath(".cache", "xsdata")
         cache_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
         return cache_dir.joinpath(f"{__version__}.{key}.cache")

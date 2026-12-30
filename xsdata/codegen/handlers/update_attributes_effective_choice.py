@@ -1,13 +1,8 @@
-import itertools
 from collections import defaultdict
 
 from xsdata.codegen.mixins import HandlerInterface
 from xsdata.codegen.models import Attr, Class
-from xsdata.codegen.paths import (
-    is_exclusive,
-    steps_below,
-    steps_until,
-)
+from xsdata.codegen.paths import steps_below, steps_until
 from xsdata.utils import collections
 
 
@@ -31,33 +26,14 @@ class UpdateAttributesEffectiveChoice(HandlerInterface):
         if target.is_enumeration:
             return
 
-        groups = list(
-            collections.connected_components(self.group_repeating_attrs(target))
-        )
-        if groups:
-            for number, indices in enumerate(groups, start=1):
-                self.update_choice([target.attrs[i] for i in indices], -number)
-
-            target.attrs = self.merge_attrs(target, groups)
-
-    @classmethod
-    def update_choice(cls, attrs: list[Attr], choice: int) -> None:
-        """Group attrs that repeat in a new choice, unless they are symmetrical.
-
-        Args:
-            attrs: The attrs from the first to the last repeated one
-            choice: The id of the new choice
-        """
-        choices = {attr.restrictions.choice for attr in attrs}
-        if len(choices) == 1 and None not in choices:
-            # Attrs of a single choice stay next to the rest of its options
-            return
-
-        if cls.is_symmetrical(attrs):
-            cls.repeat_sequence(attrs)
-        else:
-            for attr in attrs:
-                attr.restrictions.choice = choice
+        groups = collections.connected_components(self.group_repeating_attrs(target))
+        for number, indices in enumerate(groups, start=1):
+            attrs = [target.attrs[i] for i in indices]
+            if self.is_symmetrical(attrs):
+                self.repeat_sequence(attrs)
+            else:
+                for attr in attrs:
+                    attr.restrictions.choice = -number
 
     @classmethod
     def is_symmetrical(cls, attrs: list[Attr]) -> bool:
@@ -108,34 +84,10 @@ class UpdateAttributesEffectiveChoice(HandlerInterface):
             )
 
     @classmethod
-    def merge_attrs(cls, target: Class, groups: list[list[int]]) -> list[Attr]:
-        """Merge same name/tag/namespace attrs.
-
-        Args:
-            target: The target class
-            groups: The list of connected attr indexes
-
-        Returns:
-            The final list of target class attrs
-        """
-        attrs: list[Attr] = []
-        for index, attr in enumerate(target.attrs):
-            pos = -1
-            if collections.find_connected_component(groups, index) > -1:
-                pos = collections.find(attrs, attr)
-
-            if pos == -1:
-                attrs.append(attr)
-                continue
-
-            existing = attrs[pos].restrictions
-            existing.places = existing.places + attr.restrictions.places
-
-        return attrs
-
-    @classmethod
     def group_repeating_attrs(cls, target: Class) -> list[list[int]]:
         """Create a list of indexes of the same attrs.
+
+        Skip the attrs that are always in a choice, they already have a group.
 
         Example: [
             [0, 1 ,2],
@@ -155,18 +107,9 @@ class UpdateAttributesEffectiveChoice(HandlerInterface):
             if not attr.is_attribute:
                 counters[attr.key].append(index)
 
-        result = []
-        for indices in counters.values():
-            if len(indices) > 1:
-                restrictions = [target.attrs[i].restrictions for i in indices]
-                choice_ids = {x.choice for x in restrictions}
-                places = [place for x in restrictions for place in x.places]
-                if None in choice_ids or not any(
-                    is_exclusive(a, b) for a, b in itertools.combinations(places, 2)
-                ):
-                    # Either one of them is outside a choice or they can all
-                    # occur together, this is a repeating pattern, group them
-                    result.append(list(range(indices[0], indices[-1] + 1)))
-                # else: different branches of the same choice, don't group
-
-        return result
+        return [
+            list(range(indices[0], indices[-1] + 1))
+            for indices in counters.values()
+            if len(indices) > 1
+            and any(target.attrs[i].restrictions.choice is None for i in indices)
+        ]

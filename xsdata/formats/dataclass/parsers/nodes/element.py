@@ -684,6 +684,7 @@ class ElementNode(XmlNode):
                 self.config,
                 bool(var.nillable and xsi_nil),
                 derived_factory if derived else None,
+                qname,
             )
 
         node = None

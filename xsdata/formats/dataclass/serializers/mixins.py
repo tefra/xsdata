@@ -638,7 +638,7 @@ class EventGenerator:
     ) -> PendingObject | None:
         """Write a xsi:type value.
 
-        The value can be assigned to wildcard, element or compound fields
+        The value can be assigned to wildcard or element fields
 
         Args:
             writer: The event handler to write to
@@ -654,21 +654,16 @@ class EventGenerator:
             if choice:
                 return self.convert_value(writer, value, choice, namespace)
             return self.convert_dataclass(writer, value, namespace)
-        if var.is_element:
-            xsi_type = self.xsi_type(var, value, namespace)
-            return self.convert_dataclass(
-                writer,
-                value,
-                namespace,
-                var.qname,
-                var.nillable,
-                xsi_type,
-            )
-        # var elements/compound
-        meta = self.context.build(
-            value.__class__, namespace, globalns=self.config.globalns
+
+        xsi_type = self.xsi_type(var, value, namespace)
+        return self.convert_dataclass(
+            writer,
+            value,
+            namespace,
+            var.qname,
+            var.nillable,
+            xsi_type,
         )
-        return self.convert_dataclass(writer, value, qname=meta.target_qname)
 
     def convert_value(
         self, writer: EventHandler, value: Any, var: XmlVar, namespace: str | None
@@ -951,8 +946,10 @@ class EventGenerator:
         """
         if isinstance(value, self.context.class_type.derived_element):
             choice = var.find_choice(value.qname)
-            value = value.value
+            if choice and choice.is_wildcard:
+                return self.convert_derived_element(writer, value, namespace)
 
+            value = value.value
             if self.context.class_type.is_model(value):
                 func = self.convert_xsi_type
             else:
@@ -965,14 +962,20 @@ class EventGenerator:
             check_subclass = self.context.class_type.is_model(value)
             choice = None if check_subclass else var.find_type_choice(value)
             choice = choice or var.find_value_choice(value, check_subclass)
+            choice = choice or var.find_type_choice(value)
             func = self.convert_value
 
             if choice and choice.tokens and not value:
                 func = self.convert_element
 
             if not choice and check_subclass:
-                func = self.convert_xsi_type
-                choice = var
+                meta = self.context.build(
+                    value.__class__, namespace, globalns=self.config.globalns
+                )
+                qname = meta.target_qname or meta.qname
+                wildcard = var.find_choice(qname)
+                if wildcard and wildcard.is_wildcard:
+                    return self.convert_dataclass(writer, value, qname=qname)
 
         if not choice:
             raise SerializerError(

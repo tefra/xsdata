@@ -364,6 +364,9 @@ Elements type represents repeatable choice elements. It's more commonly referred
     The value of an untyped choice, e.g. `object`, that looks like the value of another
     choice is parsed as an `AnyElement` or a `DerivedElement`, to keep the element name.
 
+    The serializers raise an error for a value that matches no choice. A wildcard choice
+    takes any object, if it allows the namespace of its element.
+
 #### Wildcard
 
 This type represents `xs:any` elements or elements with type `xs:AnyType`.

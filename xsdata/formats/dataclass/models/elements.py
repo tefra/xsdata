@@ -298,12 +298,13 @@ class XmlVar(MetaMixin):
         return self.find_primitive_choice(value, is_tokens)
 
     def find_type_choice(self, value: Any) -> XmlVar | None:
-        """Match and return the choice field with the exact type of a primitive value.
+        """Match and return the choice field with the type of the value.
 
-        A choice that supports any type is next, before any type conversions.
+        The exact type or the base class of a model is first, a choice that
+        supports any type is next, before any type conversions.
 
         Args:
-            value: A primitive value or a list of tokens
+            value: A primitive value, a list of tokens or a model instance
 
         Returns:
             The choice xml var instance or None if there are no matches.
@@ -322,7 +323,7 @@ class XmlVar(MetaMixin):
                 if element.any_type and value is not None:
                     fallback = element
 
-        return fallback
+        return self.find_clazz_choice(tp) or fallback
 
     def find_nillable_choice(self, is_tokens: bool) -> XmlVar | None:
         """Find the first nillable choice.

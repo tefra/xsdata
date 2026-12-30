@@ -476,6 +476,8 @@ class ElementNodeTests(FactoryTestCase):
         self.assertEqual(fixture("foo"), actual)
 
     def test_bind_untyped_choice_keeps_the_element_name(self) -> None:
+        note = make_dataclass("Note", [("content", str)])
+        long_span = make_dataclass("LongSpan", [], bases=(Span,))
         fixture = make_dataclass(
             "Fixture",
             [
@@ -501,7 +503,9 @@ class ElementNodeTests(FactoryTestCase):
             ' xmlns:x="xsdata">'
             "<ref>a</ref><all/><all>b</all>"
             '<all xsi:type="xs:short">1</all><all xsi:type="xs:boolean">true</all>'
-            '<all xsi:type="x:span">c</all><num>2</num></Fixture>'
+            '<all xsi:type="x:span">c</all><num>2</num>'
+            '<all xsi:type="LongSpan">d</all><span xsi:type="LongSpan">e</span>'
+            '<all xsi:type="Note">f</all></Fixture>'
         )
 
         obj = XmlParser(context=self.context).from_string(xml, fixture)
@@ -514,6 +518,9 @@ class ElementNodeTests(FactoryTestCase):
             True,
             DerivedElement(qname="all", value=Span(content="c")),
             2,
+            DerivedElement(qname="all", value=long_span("d")),
+            long_span("e"),
+            note("f"),
         ]
         self.assertEqual(expected, obj.choice)
 

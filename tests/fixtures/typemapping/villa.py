@@ -18,5 +18,11 @@ class Estate:
     wildcard: list[object] = field(default_factory=list, metadata={"type": "Wildcard"})
     compound: list[object] = field(
         default_factory=list,
-        metadata={"type": "Elements", "choices": ({"name": "id", "type": int},)},
+        metadata={
+            "type": "Elements",
+            "choices": (
+                {"name": "id", "type": int},
+                {"wildcard": True, "type": object, "namespace": "##any"},
+            ),
+        },
     )

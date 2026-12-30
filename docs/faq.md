@@ -138,11 +138,12 @@ Objects that you add later don't have it, unless the factory also replaces the l
 with your own `list` subclass that sets the parent. It only works for dataclasses,
 without `slots=True` or `frozen=True`.
 
-## Why does parsing fail with a missing required argument?
+## Why does parsing fail with a missing element or attribute?
 
-An error like `missing 1 required keyword-only argument: 'price'` means that the
-document doesn't have a required element or attribute. To read it anyway,
-[set the missing fields to `None`](data_binding/basics.md#class_factory).
+An error like `Missing element price in Book` means that the document doesn't have a
+required element or attribute. To read it anyway,
+[set the missing fields to `None`](data_binding/basics.md#class_factory). Pydantic
+models raise pydantic's own `ValidationError`.
 
 ## Why are invalid documents parsed without errors?
 

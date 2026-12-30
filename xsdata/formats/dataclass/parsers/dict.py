@@ -163,6 +163,7 @@ class DictDecoder:
         try:
             return create(clazz, params)
         except TypeError as e:
+            ParserUtils.reject_missing(meta, params, self.context.class_type)
             raise ParserError(e)
 
     def bind_derived_dataclass(self, data: dict, clazz: type[T]) -> Any:

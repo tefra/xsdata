@@ -5,6 +5,7 @@ from typing import Any
 
 from xsdata.exceptions import ConverterError, ConverterWarning, ParserError
 from xsdata.formats.converter import QNameConverter, converter
+from xsdata.formats.dataclass.compat import ClassType
 from xsdata.formats.dataclass.models.elements import XmlMeta, XmlVar
 from xsdata.formats.dataclass.parsers.config import ParserConfig
 from xsdata.models.enums import QNames
@@ -301,3 +302,40 @@ class ParserUtils:
                 f"Fixed value mismatch {meta.qname}:{var.qname}, "
                 f"`{default_value} != {value}`"
             )
+
+    @classmethod
+    def reject_missing(cls, meta: XmlMeta, params: dict, class_type: ClassType) -> None:
+        """Explain a failure to create an object, if required fields are missing.
+
+        Args:
+            meta: The class metadata
+            params: The parsed values of the fields
+            class_type: The class type
+
+        Raises:
+            ParserError: With the names of the missing fields in the document
+        """
+        missing = {
+            field.name
+            for field in class_type.get_fields(meta.clazz)
+            if field.init
+            and field.name not in params
+            and class_type.default_value(field, MISSING) is MISSING
+        }
+        names = []
+        for var in meta.get_all_vars():
+            if var.name not in missing:
+                continue
+
+            if var.is_text:
+                names.append("text")
+            elif var.is_attribute:
+                names.append(f"attribute {var.local_name}")
+            else:
+                options = var.elements.values() or [var]
+                name = " or ".join(x.wrapper or x.local_name for x in options)
+                names.append(f"element {name}")
+
+        if names:
+            clazz = meta.clazz.__qualname__
+            raise ParserError(f"Missing {', '.join(names)} in {clazz}")

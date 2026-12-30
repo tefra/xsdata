@@ -6,6 +6,7 @@ from tests import make
 from xsdata.exceptions import ParserError
 from xsdata.formats.converter import ConverterFactory
 from xsdata.formats.dataclass.context import XmlContext
+from xsdata.formats.dataclass.parsers import DictDecoder, XmlParser
 from xsdata.formats.dataclass.parsers.config import ParserConfig
 from xsdata.formats.dataclass.parsers.utils import ParserUtils
 from xsdata.models.enums import Namespace, ProcessType, QNames
@@ -173,6 +174,44 @@ class ParserUtilsTests(FactoryTestCase):
 
         var = XmlVarFactory.create("fixed", default=lambda: ProcessType.LAX)
         ParserUtils.validate_fixed_value(meta, var, "lax")
+
+    def test_reject_missing(self) -> None:
+        TypeA = make.model(
+            "TypeA",
+            given=make.element(str),
+            value=make.text(int),
+            price=make.element(float, name="Price"),
+            items=make.element(list[str], name="item", wrapper="items"),
+            choice=make.elements(
+                int | str,
+                choices=({"name": "a", "type": int}, {"name": "b", "type": str}),
+            ),
+            id=make.attribute(str, name="ID"),
+            fixed=make.element(str, init=False),
+            optional=make.element(str | None, default=None),
+        )
+
+        with self.assertRaises(ParserError) as xml:
+            XmlParser().from_string("<TypeA><given>a</given></TypeA>", TypeA)
+
+        with self.assertRaises(ParserError) as obj:
+            DictDecoder().decode({"given": "a"}, TypeA)
+
+        expected = (
+            "Missing text, element Price, element items, element a or b, "
+            "attribute ID in TypeA"
+        )
+        self.assertEqual(expected, str(xml.exception))
+        self.assertEqual(expected, str(obj.exception))
+
+    def test_reject_missing_keeps_other_errors(self) -> None:
+        TypeA = make.model("TypeA", x=make.element(int))
+        config = ParserConfig(class_factory=mock.Mock(side_effect=TypeError("a")))
+        with self.assertRaisesRegex(TypeError, "^a$"):
+            XmlParser(config=config).from_string("<TypeA><x>1</x></TypeA>", TypeA)
+
+        with self.assertRaisesRegex(ParserError, "^a$"):
+            DictDecoder(config=config).decode({"x": 1}, TypeA)
 
     def test_parse_var_with_error(self) -> None:
         TypeA = make.model("TypeA", x=int)

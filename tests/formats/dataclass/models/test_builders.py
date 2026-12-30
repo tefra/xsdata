@@ -112,6 +112,29 @@ class XmlMetaBuilderTests(FactoryTestCase):
         actual = self.builder.build(TypeNS1, None)
         self.assertEqual(["{ns2}x1", "{ns1}x2"], list(actual.elements.keys()))
 
+    def test_build_locates_target_namespace_per_field(self) -> None:
+        @dataclass
+        class Base:
+            class Meta:
+                target_namespace = "y"
+
+            choice: list[object] = field(
+                metadata={
+                    "type": "Elements",
+                    "choices": (
+                        {"wildcard": True, "type": object, "namespace": "##other"},
+                    ),
+                }
+            )
+
+        @dataclass
+        class Child(Base):
+            class Meta:
+                namespace = "x"
+
+        actual = self.builder.build(Child, None)
+        self.assertEqual(("!y",), actual.choices[0].wildcards[0].namespaces)
+
     def test_build_inner_type_has_no_target_qname(self) -> None:
         actual = self.builder.build(Parent.Inner, None)
         self.assertIsNone(actual.target_qname)
@@ -477,6 +500,9 @@ class XmlVarBuilderTests(TestCase):
 
         actual = func(XmlType.WILDCARD, "##targetNamespace", "p")
         self.assertEqual(("p",), actual)
+
+        actual = func(XmlType.WILDCARD, "##other ##targetNamespace", "p", "t")
+        self.assertEqual(("!t", "t"), tuple(sorted(actual)))
 
         actual = func(XmlType.WILDCARD, "##local", "p")
         self.assertEqual(("",), actual)

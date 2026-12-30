@@ -145,7 +145,14 @@ class ClassUtilsTests(FactoryTestCase):
     @mock.patch.object(ClassUtils, "clone_attribute")
     def test_copy_group_attributes(self, mock_clone_attribute) -> None:
         mock_clone_attribute.side_effect = lambda x, y: x.clone()
-        source = ClassFactory.elements(2)
+        prohibited = Restrictions(max_occurs=0)
+        source = ClassFactory.create(
+            attrs=[
+                AttrFactory.attribute(),
+                AttrFactory.element(restrictions=prohibited),
+                AttrFactory.attribute(restrictions=prohibited),
+            ]
+        )
         source.inner.append(ClassFactory.create())
         target = ClassFactory.elements(3)
         attrs = target.attrs.copy()
@@ -164,6 +171,24 @@ class ClassUtilsTests(FactoryTestCase):
                 mock.call(source.attrs[1], attrs[1].restrictions),
             ]
         )
+
+    def test_pin_namespace(self) -> None:
+        wildcard = "##other ##targetNamespace"
+        cases = {"{y}a": "!y y", "a": "!##local ##local", "{x}a": wildcard}
+        for qname, expected in cases.items():
+            attr = AttrFactory.any(namespace=wildcard)
+            source = ClassFactory.create(qname=qname, attrs=[attr])
+            group_attr = AttrFactory.reference(qname=qname, tag=Tag.GROUP)
+            extension = ExtensionFactory.create()
+            group_user = ClassFactory.create(qname="{x}b", attrs=[group_attr])
+            child = ClassFactory.create(qname="{x}b", extensions=[extension])
+
+            ClassUtils.copy_group_attributes(source, group_user, group_attr)
+            ClassUtils.copy_attributes(source, child, extension)
+
+            for target in (group_user, child):
+                with self.subTest(source=qname, target=target):
+                    self.assertEqual(expected, target.attrs[0].namespace)
 
     def test_copy_group_attributes_with_available_inner_class(self) -> None:
         first = ClassFactory.create(qname="a")

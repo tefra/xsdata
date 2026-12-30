@@ -375,9 +375,14 @@ everything fails, the parser will use the generic `AnyElement`.
 Wildcards can have a normal uri namespace or use one of xml schema generics.
 
 - `##any`: element from any namespace is allowed
-- `##other`: element from any namespace other than the parent’s namespace
+- `##other`: element from any namespace other than the target namespace
 - `##local`: element must come from no namespace
-- `##targetNamespace`: element from the namespace of the parent can be present
+- `##targetNamespace`: element from the target namespace can be present
+- `!uri`: element from any namespace other than the given one
+
+The target namespace is the one of the schema that declares the field, see
+[`target_namespace`](classes.md#target_namespace), and defaults to the namespace of the
+parent.
 
 ```python
 >>> from xsdata.formats.dataclass.parsers import XmlParser
@@ -402,9 +407,10 @@ Similar to Wildcard, this type can have a normal uri namespace or use one of xml
 generics.
 
 - `##any`: attributes from any namespace is allowed
-- `##other`: attributes from any namespace other than the parent’s namespace
+- `##other`: attributes from any namespace other than the target namespace
 - `##local`: attributes must come from no namespace
-- `##targetNamespace`: attributes from the namespace of the parent can be present
+- `##targetNamespace`: attributes from the target namespace can be present
+- `!uri`: attributes from any namespace other than the given one
 
 ```python
 >>> @dataclass

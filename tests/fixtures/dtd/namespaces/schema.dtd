@@ -1,0 +1,14 @@
+<!-- Only the elements that contain the others declare a namespace: https://github.com/tefra/xsdata/pull/1450 -->
+<!ELEMENT name (#PCDATA)>
+<!ATTLIST name lang CDATA #REQUIRED>
+<!ELEMENT math (#PCDATA | mi)*>
+<!ATTLIST math xmlns CDATA #FIXED "http://www.example.com/math">
+<!ELEMENT mi (#PCDATA)>
+<!ELEMENT svg:rect EMPTY>
+<!ATTLIST svg:rect name CDATA #REQUIRED>
+<!ELEMENT svg:g (svg:rect+)>
+<!ATTLIST svg:g xmlns CDATA #FIXED "http://www.example.com/shape">
+<!ELEMENT shape (name, math, svg:g)>
+<!ATTLIST shape
+  xmlns CDATA #FIXED "http://www.example.com/shape"
+  xmlns:svg CDATA #FIXED "http://www.example.com/svg">

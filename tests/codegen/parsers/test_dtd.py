@@ -214,7 +214,7 @@ class DtdParserTests(TestCase):
 
         self.assertIn("ns", dtd.elements[0].ns_map)
         self.assertEqual("http://www.example.com/", dtd.elements[0].ns_map["ns"])
-        self.assertNotIn("ns", dtd.elements[1].ns_map)
+        self.assertEqual("{http://www.example.com/}child1", dtd.elements[1].qname)
 
     def test_with_default_namespace(self) -> None:
         source = (
@@ -231,4 +231,4 @@ class DtdParserTests(TestCase):
 
         self.assertIn(None, dtd.elements[0].ns_map)
         self.assertEqual("http://www.example.com/", dtd.elements[0].ns_map[None])
-        self.assertNotIn(None, dtd.elements[1].ns_map)
+        self.assertEqual("{http://www.example.com/}child1", dtd.elements[1].qname)

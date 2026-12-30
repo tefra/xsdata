@@ -1,0 +1,8 @@
+<shape xmlns="http://www.example.com/shape" xmlns:svg="http://www.example.com/svg">
+  <name lang="en">a</name>
+  <math xmlns="http://www.example.com/math">x<mi>y</mi>z</math>
+  <svg:g>
+    <svg:rect name="b"/>
+    <svg:rect name="c"/>
+  </svg:g>
+</shape>

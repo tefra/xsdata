@@ -3,7 +3,8 @@
 Generating from remote resources is not a great idea, the cli includes a command to
 download schemas, wsdl and dtd files locally. The command will download any included
 files recursively, and mirror the host and path of each one under the output directory.
-DTDs require `lxml`.
+Query strings become part of the file name, `service.svc?wsdl=wsdl0` is saved as
+`service_wsdl_wsdl0.svc`. DTDs require `lxml`.
 
 ```console exec="1" source="console"
 $ xsdata download --help

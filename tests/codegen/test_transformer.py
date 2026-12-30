@@ -1,3 +1,4 @@
+import io
 import os
 import pickle
 import tempfile
@@ -406,6 +407,22 @@ class ResourceTransformerTests(FactoryTestCase):
         self.assertEqual(def_one, actual)
         mock_definitions_merge.assert_called_once_with(def_two)
         mock_process_schema.assert_called_once_with("file://types.xsd")
+
+    @mock.patch("xsdata.codegen.opener.open")
+    def test_parse_definitions_with_circular_imports(self, mock_open) -> None:
+        template = (
+            '<definitions xmlns="http://schemas.xmlsoap.org/wsdl/">'
+            '<import location="{}"/><message name="{}"/></definitions>'
+        )
+        files = {
+            "http://a.com/?wsdl=one": template.format("?wsdl=two", "one"),
+            "http://a.com/?wsdl=two": template.format("?wsdl=one", "two"),
+        }
+        mock_open.side_effect = lambda uri: io.BytesIO(files[uri].encode())
+
+        actual = self.transformer.parse_definitions("http://a.com/?wsdl=one", None)
+
+        self.assertEqual(["one", "two"], [msg.name for msg in actual.messages])
 
     @mock.patch("xsdata.codegen.transformer.logger.debug")
     def test_load_resource(self, mock_debug) -> None:

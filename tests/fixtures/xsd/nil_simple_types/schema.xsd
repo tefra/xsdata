@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:a="urn:a" targetNamespace="urn:a" elementFormDefault="qualified">
+  <!-- Nil elements of simple types and lists: https://github.com/tefra/xsdata/pull/1345 -->
+  <xs:element name="root">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="a" type="a:Code" nillable="true"/>
+        <xs:element name="b" type="a:Codes" nillable="true"/>
+        <xs:element name="c" type="xs:int" nillable="true" maxOccurs="unbounded"/>
+        <xs:element name="d" type="a:Codes" nillable="true" maxOccurs="unbounded"/>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+  <xs:simpleType name="Code">
+    <xs:restriction base="xs:string">
+      <xs:maxLength value="3"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="Codes">
+    <xs:list itemType="a:Code"/>
+  </xs:simpleType>
+</xs:schema>

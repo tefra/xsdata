@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:a="urn:a" targetNamespace="urn:a" elementFormDefault="qualified">
+  <!-- Nil elements keep their attributes, also if their type has required content: https://github.com/tefra/xsdata/pull/1347 -->
+  <xs:element name="root">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="text" type="a:Text" nillable="true"/>
+        <xs:element name="child" type="a:Child" nillable="true"/>
+        <xs:element name="own" type="a:Child" nillable="true"/>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+  <xs:complexType name="Text">
+    <xs:simpleContent>
+      <xs:extension base="xs:int">
+        <xs:attribute name="n" type="xs:int"/>
+      </xs:extension>
+    </xs:simpleContent>
+  </xs:complexType>
+  <xs:complexType name="Child">
+    <xs:sequence>
+      <xs:element name="a" type="xs:string"/>
+    </xs:sequence>
+    <xs:attribute name="n" type="xs:int"/>
+  </xs:complexType>
+</xs:schema>

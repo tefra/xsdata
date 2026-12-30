@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://schemas.xmlsoap.org/wsdl/" xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/" xmlns:http="http://schemas.xmlsoap.org/wsdl/http/" xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:a="urn:a" targetNamespace="urn:a" name="Items">
+  <!-- The header is written before the body, also if the binding has it last: https://github.com/tefra/xsdata/pull/1294 -->
+  <!-- A port with a plain http binding is skipped: https://github.com/tefra/xsdata/pull/1356 -->
+  <types>
+    <xs:schema targetNamespace="urn:a" elementFormDefault="qualified">
+      <xs:element name="token" type="xs:string"/>
+      <xs:element name="id" type="xs:int"/>
+    </xs:schema>
+  </types>
+  <message name="GetInput">
+    <part name="body" element="a:id"/>
+    <part name="token" element="a:token"/>
+  </message>
+  <portType name="Items">
+    <operation name="Get">
+      <input message="a:GetInput"/>
+    </operation>
+  </portType>
+  <binding name="ItemsSoap" type="a:Items">
+    <soap:binding transport="http://schemas.xmlsoap.org/soap/http" style="document"/>
+    <operation name="Get">
+      <soap:operation soapAction="urn:a/Get"/>
+      <input>
+        <soap:body use="literal" parts="body"/>
+        <soap:header message="a:GetInput" part="token" use="literal"/>
+      </input>
+    </operation>
+  </binding>
+  <binding name="ItemsHttp" type="a:Items">
+    <http:binding verb="GET"/>
+    <operation name="Get">
+      <http:operation location="/items"/>
+      <input>
+        <http:urlEncoded/>
+      </input>
+    </operation>
+  </binding>
+  <service name="Items">
+    <port name="ItemsSoap" binding="a:ItemsSoap">
+      <soap:address location="http://localhost/items"/>
+    </port>
+    <port name="ItemsHttp" binding="a:ItemsHttp">
+      <http:address location="http://localhost/items"/>
+    </port>
+  </service>
+</definitions>

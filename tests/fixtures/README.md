@@ -9,12 +9,17 @@ nothing got lost.
 to the unit tests, even if the samples or the W3C suite already cover it. It has to fail
 without your change.
 
+Look for a case that already shows the problem first. Extend or merge cases only if the
+result still fails without each of the changes it covers, undo them one by one to check.
+A merged case can pass and not guard anything.
+
 - Name the case after the problem, like `xsd/empty_and_nil`.
 - `schema.xsd`, `schema.dtd` or `schema.wsdl`: the smallest one that shows it, with a
   comment and the link to the pull request on top. The `xml` and `json` cases don't have
   one.
 - One or more `.xml` or `.json` documents. In `wsdl`, name them after their class, like
   `CalculatorSoapAddInput.xml`.
+  Write a document in one line if its spaces matter, they are ignored in an indented one.
 - `.xsdata.xml`: only if the case needs options.
 
 The models aren't committed, unless a test or a docs page needs them. For those, add an

@@ -4,12 +4,14 @@ from json import loads
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Any
+from warnings import catch_warnings, simplefilter
 from xml.etree.ElementTree import canonicalize
 
 from click.testing import CliRunner
 
 from tests import fixtures_dir, root
 from xsdata.cli import cli
+from xsdata.exceptions import ConverterWarning
 from xsdata.formats.dataclass.context import XmlContext
 from xsdata.formats.dataclass.parsers import JsonParser, XmlParser
 from xsdata.formats.dataclass.parsers.handlers import LxmlEventHandler, XmlEventHandler
@@ -81,13 +83,20 @@ class SchemaCases:
             (XmlEventHandler, XmlEventWriter),
         ):
             serializer = XmlSerializer(context=context, writer=writer)
-            obj = XmlParser(context=context, handler=handler).from_path(sample, clazz)
-            xml = serializer.render(obj)
+            ns_map: dict[str | None, str] = {}
+            with catch_warnings():
+                simplefilter("error", ConverterWarning)
+                parser = XmlParser(context=context, handler=handler)
+                obj = parser.from_path(sample, clazz, ns_map)
+
+            xml = serializer.render(obj, ns_map)
+            source = sample.read_text(encoding="utf-8").strip()
+            is_indented = "\n" in source
             self.assertEqual(
-                canonicalize(from_file=sample, strip_text=True, rewrite_prefixes=True),
-                canonicalize(xml, strip_text=True, rewrite_prefixes=True),
+                canonicalize(source, strip_text=is_indented, rewrite_prefixes=True),
+                canonicalize(xml, strip_text=is_indented, rewrite_prefixes=True),
             )
 
             namespace: dict[str, Any] = {}
             exec(PycodeSerializer(context=context).render(obj), namespace)
-            self.assertEqual(xml, serializer.render(namespace["obj"]))
+            self.assertEqual(xml, serializer.render(namespace["obj"], ns_map))

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:a="urn:a" targetNamespace="urn:a" elementFormDefault="qualified">
+  <!-- Values that look alike go back to their own option: https://github.com/tefra/xsdata/pull/1357 -->
+  <xs:element name="root">
+    <xs:complexType>
+      <xs:choice maxOccurs="unbounded">
+        <xs:element name="f" type="xs:float"/>
+        <xs:element name="i" type="xs:int"/>
+        <xs:element name="d" type="xs:decimal"/>
+        <xs:element name="b" type="xs:boolean"/>
+        <xs:element name="s" type="xs:string"/>
+        <xs:element name="t" type="xs:date"/>
+        <xs:element name="l" type="a:Ints"/>
+      </xs:choice>
+    </xs:complexType>
+  </xs:element>
+  <xs:simpleType name="Ints">
+    <xs:list itemType="xs:int"/>
+  </xs:simpleType>
+</xs:schema>

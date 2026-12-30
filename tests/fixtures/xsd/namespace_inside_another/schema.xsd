@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:t="http://a.b/c/v1/types" targetNamespace="http://a.b/c/v1" elementFormDefault="qualified">
+  <!-- The package of one namespace is inside the module of the other: https://github.com/tefra/xsdata/pull/1428 -->
+  <xs:import namespace="http://a.b/c/v1/types" schemaLocation="t.xsd"/>
+  <xs:element name="root">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="x" type="t:Item"/>
+        <xs:element name="item">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="p" type="xs:int"/>
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+</xs:schema>

@@ -135,6 +135,11 @@ class ElementNodeTests(FactoryTestCase):
         self.assertTrue(self.node.bind("foo", None, None, objects))
         self.assertEqual(("foo", fixture(value=None)), objects[-1])
 
+        fixture = make.model("Fixture", meta={"nillable": True})
+        self.node.meta = self.context.build(fixture)
+        self.assertTrue(self.node.bind("foo", None, None, objects))
+        self.assertEqual(("foo", fixture()), objects[-1])
+
     def test_bind_fixed_value(self) -> None:
         FixedType = make.model(
             "FixedType", value=make.var(str, init=False, default="abc")

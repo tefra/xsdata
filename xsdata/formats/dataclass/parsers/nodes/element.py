@@ -116,19 +116,23 @@ class ElementNode(XmlNode):
         """
         create = self.config.class_factory or self.context.class_type.create
         obj: Any = None
-        if not self.xsi_nil or self.meta.nillable:
+        is_nil = self.xsi_nil and not self.meta.nillable
+        if not is_nil or self.accepts_nil_content():
             params: dict = {}
             self.bind_attrs(params)
-            self.bind_content(params, text, tail, objects)
+            if is_nil:
+                self.bind_text(params, None)
+            else:
+                self.bind_content(params, text, tail, objects)
+
             if self.xsi_nil:
                 self.bind_nil_elements(params)
-            obj = create(self.meta.clazz, params)
-        elif self.accepts_nil_content():
-            params = {}
-            self.bind_attrs(params)
-            self.bind_text(params, None)
-            self.bind_nil_elements(params)
-            obj = create(self.meta.clazz, params)
+
+            try:
+                obj = create(self.meta.clazz, params)
+            except TypeError:
+                ParserUtils.reject_missing(self.meta, params, self.context.class_type)
+                raise
 
         if self.derived_factory:
             obj = self.derived_factory(qname=qname, value=obj, type=self.xsi_type)

@@ -45,7 +45,8 @@ class ResourceTransformerTests(FactoryTestCase):
         with tempfile.TemporaryDirectory() as tmpdir:
             cache = Path(tmpdir).joinpath("foo.cache")
             classes = ClassFactory.list(2)
-            cache.write_bytes(pickle.dumps(classes))
+            processed = {"https://xsdata/a.xsd": "changed"}
+            cache.write_bytes(pickle.dumps((classes, processed)))
 
             mock_get_cache_file.return_value = cache
             uris = ["a.xml", "b.xml"]
@@ -72,7 +73,7 @@ class ResourceTransformerTests(FactoryTestCase):
             self.transformer.process(uris, cache=True)
             self.assertEqual(1, mock_process_sources.call_count)
 
-            self.assertEqual(classes, pickle.loads(cache.read_bytes()))
+            self.assertEqual((classes, {}), pickle.loads(cache.read_bytes()))
             mock_process_classes.assert_called_once_with()
 
     @mock.patch.object(CodeWriter, "write")
@@ -89,6 +90,35 @@ class ResourceTransformerTests(FactoryTestCase):
 
         first, second = mock_write.call_args_list
         self.assertEqual(first, second)
+
+    @mock.patch.object(ResourceTransformer, "process_classes")
+    @mock.patch.object(ResourceTransformer, "get_cache_file")
+    def test_process_with_cache_and_changed_sources(
+        self, mock_get_cache_file, _
+    ) -> None:
+        xsd = '<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">{}</xs:schema>'
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        main = root.joinpath("main.xsd")
+        main.write_text(xsd.format('<xs:include schemaLocation="part.xsd"/>'))
+        mock_get_cache_file.return_value = root.joinpath("foo.cache")
+
+        def process() -> list[str]:
+            transformer = ResourceTransformer(config=GeneratorConfig())
+            transformer.process([main.as_uri()], cache=True)
+            return [obj.name for obj in transformer.classes]
+
+        self.assertEqual([], process())
+        for name in ("a", "b"):
+            element = f'<xs:element name="{name}" type="xs:string"/>'
+            root.joinpath("part.xsd").write_text(xsd.format(element))
+            self.assertEqual([name], process())
+
+        with mock.patch.object(ResourceTransformer, "process_sources") as mock_sources:
+            self.assertEqual(["b"], process())
+            mock_sources.assert_not_called()
+
+        root.joinpath("part.xsd").unlink()
+        self.assertEqual([], process())
 
     @mock.patch.object(ResourceTransformer, "process_classes")
     def test_process_with_circular_dependencies_error(

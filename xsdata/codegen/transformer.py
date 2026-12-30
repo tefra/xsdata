@@ -64,7 +64,7 @@ class ResourceTransformer:
 
     Attributes:
         classes: A list of class instances
-        processed: A list of processed uris
+        processed: A uri/content hash map of the processed resources
         preloaded: A uri/content map used as cache
         sources: A uri/content map of the loaded schemas
         parsed: The parsed schema uri/namespace pairs
@@ -87,7 +87,7 @@ class ResourceTransformer:
         """Initialize the transformer."""
         self.config = config
         self.classes: list[Class] = []
-        self.processed: list[str] = []
+        self.processed: dict[str, str] = {}
         self.preloaded: dict = {}
         self.sources: dict[str, bytes] = {}
         self.parsed: set[tuple[str, str | None]] = set()
@@ -102,15 +102,10 @@ class ResourceTransformer:
             cache: Specifies whether to catch the initial parsed classes
         """
         cache_file = self.get_cache_file(uris) if cache else None
-        if cache_file and cache_file.exists():
-            logger.info(f"Loading from cache {cache_file}")
-
-            self.classes = pickle.loads(cache_file.read_bytes())
-        else:
+        if not cache_file or not self.load_cache(cache_file):
             self.process_sources(uris)
-
-        if cache_file and not cache_file.exists():
-            cache_file.write_bytes(pickle.dumps(self.classes))
+            if cache_file:
+                cache_file.write_bytes(pickle.dumps((self.classes, self.processed)))
 
         try:
             self.process_classes()
@@ -126,6 +121,36 @@ class ResourceTransformer:
 
         for name, times in stopwatches.items():
             logger.debug(f"{name} - {sum(times) / 1e9}s")
+
+    def load_cache(self, cache_file: Path) -> bool:
+        """Load the classes from the cache, unless a local source changed.
+
+        Args:
+            cache_file: The cache file path
+
+        Returns:
+            Whether the classes were loaded.
+        """
+        if not cache_file.exists():
+            return False
+
+        classes, processed = pickle.loads(cache_file.read_bytes())  # NOSONAR
+        for uri, digest in processed.items():
+            if uri.startswith("file:") and self.hash_resource(uri) != digest:
+                logger.info("Ignoring the cache, source changed %s", uri)
+                return False
+
+        logger.info(f"Loading from cache {cache_file}")
+        self.classes = classes
+        return True
+
+    @classmethod
+    def hash_resource(cls, uri: str) -> str:
+        """Return the content hash, or an empty string if the resource is missing."""
+        try:
+            return hashlib.md5(opener.open(uri).read()).hexdigest()  # nosec
+        except OSError:
+            return ""
 
     def process_sources(self, uris: list[str]) -> None:
         """Process a list of resolved URI strings.
@@ -401,9 +426,11 @@ class ResourceTransformer:
             The raw bytes content or None if the resource could not be read
         """
         if uri not in self.processed:
+            self.processed[uri] = ""
             try:
-                self.processed.append(uri)
-                return self.preloaded.pop(uri, None) or opener.open(uri).read()  # nosec
+                content = self.preloaded.pop(uri, None) or opener.open(uri).read()  # nosec
+                self.processed[uri] = hashlib.md5(content).hexdigest()  # nosec
+                return content
             except OSError:
                 logger.warning("Resource not found %s", uri)
         else:
@@ -427,7 +454,7 @@ class ResourceTransformer:
         src = self.load_resource(uri)
         if src is not None:
             self.preloaded[uri] = src
-            self.processed.remove(uri)
+            del self.processed[uri]
             text = src.decode(json.detect_encoding(src), "replace").strip()
             return self.classify_content(text)
 

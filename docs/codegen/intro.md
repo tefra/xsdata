@@ -84,8 +84,9 @@ change the schemas or the models by hand, add those steps to the script too.
 ## Cache and debug
 
 The `--cache` flag saves the parsed sources in `~/.cache/xsdata` and loads them from
-there on the next run. The cache key is the xsdata version and the source URIs, not
-their content. Delete the `*.cache` file after you change a source.
+there on the next run. When a local source changes, or a file it includes or imports,
+all of them are loaded again. Changes in remote sources, or in files that a DTD
+includes, aren't noticed. Delete the `*.cache` file to load them again.
 
 The `--debug` flag prints debug messages, including how long each step took.
 

@@ -536,14 +536,27 @@ class DictDecoder:
         if not isinstance(params, dict):
             # Is this scenario still possible???
             value = self.bind_text(meta, var, params)
-        elif xsi_type:
+        elif xsi_type and var.clazz:
+            globalns = self.config.globalns
+            metas = [
+                self.context.fetch(tp, xsi_type=xsi_type, globalns=globalns)
+                for tp in var.types
+                if self.context.class_type.is_model(tp)
+            ]
+            named = [meta for meta in metas if meta.target_qname == xsi_type]
+            classes = [meta.clazz for meta in named or metas]
+            if len(classes) > 1:
+                value = self.bind_best_dataclass(params, classes)
+            else:
+                value = self.bind_dataclass(params, classes[0])
+        elif xsi_type and (var.any_type or var.is_wildcard):
             clazz: type | None = self.context.find_type(xsi_type)
 
             if clazz is None:
                 raise ParserError(f"Unable to locate xsi:type `{xsi_type}`")
 
             value = self.bind_dataclass(params, clazz)
-        elif var.clazz:
+        elif var.clazz or xsi_type:
             value = self.bind_complex_type(meta, var, params)
         else:
             value = self.bind_best_dataclass(params, meta.element_types)

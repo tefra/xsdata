@@ -791,6 +791,48 @@ class DictDecoderTests(FactoryTestCase):
         expected = ChoiceType(choice=[DerivedElement(qname="float", value=1)])
         self.assertEqual(expected, actual)
 
+    def test_bind_derived_value_with_xsi_type(self) -> None:
+        Base = make.model("Base", x=int)
+        Item = make.model("Item", Base, child=make.element("Item | None", default=None))
+        Sub = make.model("Sub", Item)
+        Sibling = make.model("Sibling", Base)
+        Other = make.model("Other", x=int)
+        make.model("Item", Base)
+        Root = make.model(
+            "Root",
+            one=make.element(Item | None, default=None),
+            union=make.element(Item | Other | str | None, default=None),
+            text=make.element(str | None, default=None),
+        )
+        self.decoder.config.globalns = {"Item": Item}
+
+        for name, xsi_type, clazz in (
+            ("one", "Item", Item),
+            ("one", "Sub", Sub),
+            ("one", "Sibling", Sibling),
+            ("one", "Other", Item),
+            ("union", "Sub", Sub),
+            ("union", "Other", Other),
+            ("union", "Unknown", Other),
+        ):
+            with self.subTest(name=name, xsi_type=xsi_type):
+                data = {name: {"qname": name, "type": xsi_type, "value": {"x": 1}}}
+                actual = getattr(self.decoder.bind_dataclass(data, Root), name)
+                self.assertIs(clazz, type(actual.value))
+
+        for name, message in (
+            ("one", "Unknown property Item.y"),
+            (
+                "text",
+                "Failed to bind object with properties(['y']) to Root.text field",
+            ),
+        ):
+            with self.subTest(name=name), self.assertRaises(ParserError) as cm:
+                data = {name: {"qname": name, "type": "Item", "value": {"y": 1}}}
+                self.decoder.bind_dataclass(data, Root)
+
+            self.assertEqual(message, str(cm.exception))
+
     def test_bind_wildcard_dataclass(self) -> None:
         TypeA = make.model("TypeA", x=int)
         ExtendedType = make.model(

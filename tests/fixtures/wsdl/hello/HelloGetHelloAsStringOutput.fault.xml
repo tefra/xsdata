@@ -1,0 +1,14 @@
+<?xml version="1.0" ?>
+<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/">
+    <soapenv:Body>
+        <soapenv:Fault xmlns:ns4="http://www.w3.org/2003/05/soap-envelope">
+            <faultcode>soapenv:Server</faultcode>
+            <faultstring>foobar</faultstring>
+            <detail>
+                <ns2:HelloError xmlns:ns2="http://hello/">
+                    <message>foobar</message>
+                </ns2:HelloError>
+            </detail>
+        </soapenv:Fault>
+    </soapenv:Body>
+</soapenv:Envelope>

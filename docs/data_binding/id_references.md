@@ -31,7 +31,7 @@ objects, and they don't check that the IDs are unique or that they exist.
 The `index_ids` function of the [recipe](#recipe) returns the objects by their ID.
 
 ```python
->>> from tests.fixtures.id_references import index_ids
+>>> from tests.fixtures.python.id_references import index_ids
 >>> from xsdata.formats.dataclass.parsers import XmlParser
 >>>
 >>> parser = XmlParser()
@@ -65,7 +65,7 @@ Copy it into your project. It also works with the attrs and pydantic plugins, if
 their `XmlParser`.
 
 ```python
---8<-- "tests/fixtures/id_references.py"
+--8<-- "tests/fixtures/python/id_references.py"
 ```
 
 !!! Warning
@@ -80,7 +80,7 @@ If you write your own models, a field can hold the object itself. The `Ref` type
 [second recipe](#recipe-for-objects) is written as the ID of its object.
 
 ```python
->>> from tests.fixtures.object_references import Ref, link_refs
+>>> from tests.fixtures.python.object_references import Ref, link_refs
 >>> from xsdata.formats.dataclass.serializers import XmlSerializer
 >>> from xsdata.formats.dataclass.serializers.config import SerializerConfig
 >>>
@@ -131,7 +131,7 @@ an `id` field. Pydantic models also need `arbitrary_types_allowed=True` in their
 `model_config`.
 
 ```python
---8<-- "tests/fixtures/object_references.py"
+--8<-- "tests/fixtures/python/object_references.py"
 ```
 
 ## Validation

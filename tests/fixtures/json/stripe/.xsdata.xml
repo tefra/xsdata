@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Config xmlns="http://pypi.org/project/xsdata">
+  <Output maxLineLength="79">
+    <Format frozen="true" order="true">dataclasses</Format>
+    <Structure>single-package</Structure>
+    <RelativeImports>true</RelativeImports>
+  </Output>
+</Config>

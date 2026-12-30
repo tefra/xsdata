@@ -2,7 +2,7 @@ import warnings
 from enum import Enum
 from unittest import mock
 
-from tests.fixtures.models import TypeA
+from tests.fixtures.python.models import TypeA
 from xsdata.exceptions import ParserError
 from xsdata.formats.converter import ConverterFactory
 from xsdata.formats.dataclass.context import XmlContext

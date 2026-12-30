@@ -1,3 +1,0 @@
-<!ENTITY % common SYSTEM "included/missing.mod">
-%common;
-<!ELEMENT root EMPTY>

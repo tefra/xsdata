@@ -5,7 +5,7 @@ from unittest import mock
 from unittest.case import TestCase
 from xml.etree.ElementTree import QName
 
-from tests.fixtures.models import (
+from tests.fixtures.python.models import (
     ChoiceType,
     ExtendedType,
     Paragraph,

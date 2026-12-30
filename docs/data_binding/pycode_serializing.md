@@ -3,13 +3,13 @@
 The pycode serializer will render an object tree into python representation code.
 
 ```python
->>> from tests.fixtures.books.fixtures import books
+>>> from tests.fixtures.python.books import books
 >>> from xsdata.formats.dataclass.serializers import PycodeSerializer
 ...
 >>> serializer = PycodeSerializer()
 >>> print(serializer.render(books, var_name="books"))
-from tests.fixtures.books.books import BookForm
-from tests.fixtures.books.books import Books
+from tests.fixtures.xsd.books.books import BookForm
+from tests.fixtures.xsd.books.books import Books
 from xsdata.models.datatype import XmlDate
 <BLANKLINE>
 <BLANKLINE>

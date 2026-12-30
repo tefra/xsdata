@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" targetNamespace="urn:a" xmlns:a="urn:a" elementFormDefault="qualified">
+  <!-- An anonymous type extends the type it's nested in: https://github.com/tefra/xsdata/pull/1358 -->
+  <xs:element name="root" type="a:Base"/>
+  <xs:complexType name="Base">
+    <xs:sequence>
+      <xs:element name="id" type="xs:int"/>
+      <xs:element name="child" minOccurs="0">
+        <xs:complexType>
+          <xs:complexContent>
+            <xs:extension base="a:Base">
+              <xs:sequence>
+                <xs:element name="name" type="xs:string"/>
+              </xs:sequence>
+            </xs:extension>
+          </xs:complexContent>
+        </xs:complexType>
+      </xs:element>
+    </xs:sequence>
+  </xs:complexType>
+</xs:schema>

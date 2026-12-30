@@ -80,7 +80,7 @@ class ResourceTransformerTests(FactoryTestCase):
     def test_process_with_cache_keeps_references(
         self, mock_get_cache_file, mock_write
     ) -> None:
-        uris = [fixtures_dir.joinpath("hello/hello.wsdl").as_uri()]
+        uris = [fixtures_dir.joinpath("wsdl/hello/schema.wsdl").as_uri()]
         with tempfile.TemporaryDirectory() as tmpdir:
             mock_get_cache_file.return_value = Path(tmpdir).joinpath("foo.cache")
             for _ in range(2):
@@ -372,7 +372,9 @@ class ResourceTransformerTests(FactoryTestCase):
         )
 
     def test_parse_schema(self) -> None:
-        uri = Path(__file__).parent.joinpath("../fixtures/books/schema.xsd").as_uri()
+        uri = (
+            Path(__file__).parent.joinpath("../fixtures/xsd/books/schema.xsd").as_uri()
+        )
         schema = self.transformer.parse_schema(uri, "foo.bar")
         self.assertIsInstance(schema, Schema)
         self.assertEqual(2, len(schema.complex_types))

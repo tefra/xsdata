@@ -202,7 +202,7 @@ When you enable compound fields, these elements are grouped into a single field 
 keeps the order of the document.
 
 ```xml
---8<-- "tests/fixtures/features/schemas/schema.xsd:compound"
+--8<-- "tests/fixtures/xsd/compound/schema.xsd:compound"
 ```
 
 If an xsd restriction removes some of the choices, or requires one of them, the subclass
@@ -247,7 +247,7 @@ The wrapper and wrapped elements can't be optional. If the wrapped value is a li
 must have minimum `occurs >= 1`.
 
 ```xml
---8<-- "tests/fixtures/features/schemas/schema.xsd:wrapper"
+--8<-- "tests/fixtures/xsd/wrapper/schema.xsd:wrapper"
 ```
 
 **Default Value:** `False`

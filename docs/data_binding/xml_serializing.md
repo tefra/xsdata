@@ -14,7 +14,7 @@
 ## Return as string
 
 ```python
->>> from tests.fixtures.books import Books, BookForm
+>>> from tests.fixtures.xsd.books import Books, BookForm
 ...
 >>> books = Books(
 ...     book=[
@@ -101,7 +101,7 @@ To write a document with its original prefixes, capture them while parsing.
 >>> from xsdata.formats.dataclass.parsers import XmlParser
 ...
 >>> ns_map = {}
->>> parsed = XmlParser().parse("tests/fixtures/books/books.xml", Books, ns_map=ns_map)
+>>> parsed = XmlParser().parse("tests/fixtures/xsd/books/books.xml", Books, ns_map=ns_map)
 >>> ns_map
 {'brk': 'urn:books'}
 >>> print(serializer.render(parsed, ns_map=ns_map).splitlines()[1])

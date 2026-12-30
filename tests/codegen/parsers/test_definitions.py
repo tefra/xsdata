@@ -12,7 +12,7 @@ class DefinitionsParserTests(TestCase):
         super().setUp()
 
     def test_complete(self) -> None:
-        path = fixtures_dir.joinpath("calculator/services.wsdl").resolve()
+        path = fixtures_dir.joinpath("wsdl/calculator/schema.wsdl").resolve()
         parser = DefinitionsParser(location="here.wsdl")
         definitions = parser.from_path(path, Definitions)
 

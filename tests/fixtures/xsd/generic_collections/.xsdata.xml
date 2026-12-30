@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Config xmlns="http://pypi.org/project/xsdata">
+  <Output>
+    <Format slots="true" order="true" unsafeHash="true">dataclasses</Format>
+    <CompoundFields>true</CompoundFields>
+    <GenericCollections>true</GenericCollections>
+    <IncludeHeader>true</IncludeHeader>
+  </Output>
+</Config>

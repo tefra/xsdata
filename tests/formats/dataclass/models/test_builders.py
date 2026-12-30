@@ -5,9 +5,8 @@ from typing import Any, get_type_hints
 from unittest import TestCase, mock
 from xml.etree.ElementTree import QName
 
-from tests.fixtures.artists import Artist
-from tests.fixtures.books import BookForm
-from tests.fixtures.models import (
+from tests.fixtures.json.series import Country
+from tests.fixtures.python.models import (
     AmbiguousChoiceType,
     ChoiceType,
     Parent,
@@ -16,8 +15,9 @@ from tests.fixtures.models import (
     TypeNS1,
     UnionType,
 )
-from tests.fixtures.series import Country
-from tests.fixtures.submodels import ChoiceTypeChild
+from tests.fixtures.python.submodels import ChoiceTypeChild
+from tests.fixtures.xml.artists import Artist
+from tests.fixtures.xsd.books import BookForm
 from xsdata.exceptions import XmlContextError
 from xsdata.formats.dataclass.compat import class_types
 from xsdata.formats.dataclass.models.builders import XmlMetaBuilder, XmlVarBuilder

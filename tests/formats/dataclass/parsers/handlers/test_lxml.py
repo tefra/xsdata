@@ -6,9 +6,9 @@ from unittest.case import TestCase
 from lxml import etree
 
 from tests import fixtures_dir
-from tests.fixtures.books import BookForm, Books
-from tests.fixtures.books.fixtures import books
-from tests.fixtures.models import Paragraph
+from tests.fixtures.python.books import books
+from tests.fixtures.python.models import Paragraph
+from tests.fixtures.xsd.books import BookForm, Books
 from tests.formats.dataclass.parsers.handlers.cases import EventHandlerCases
 from xsdata.exceptions import ParserError
 from xsdata.formats.dataclass.parsers import XmlParser
@@ -30,7 +30,7 @@ class LxmlEventHandlerTests(EventHandlerCases, TestCase):
     handler = LxmlEventHandler
 
     def test_parse_with_element_or_tree(self) -> None:
-        path = fixtures_dir.joinpath("books/books.xml")
+        path = fixtures_dir.joinpath("xsd/books/books.xml")
         tree = etree.parse(str(path))
 
         result = self.parser.parse(tree, Books)
@@ -56,7 +56,7 @@ class LxmlEventHandlerTests(EventHandlerCases, TestCase):
                 self.assertFalse(hasattr(cm.exception, "__notes__"))
 
     def test_parse_with_xinclude(self) -> None:
-        path = fixtures_dir.joinpath("books/books-xinclude.xml")
+        path = fixtures_dir.joinpath("xsd/books/xinclude/books-xinclude.xml")
         ns_map = {"brk": "urn:books", "xi": "http://www.w3.org/2001/XInclude"}
 
         self.parser.config.process_xinclude = True
@@ -67,7 +67,7 @@ class LxmlEventHandlerTests(EventHandlerCases, TestCase):
             self.assertEqual(books, self.parser.parse(fp, Books))
 
     def test_parse_with_xinclude_from_memory(self) -> None:
-        path = fixtures_dir.joinpath("books/books-xinclude.xml")
+        path = fixtures_dir.joinpath("xsd/books/xinclude/books-xinclude.xml")
         ns_map = {"brk": "urn:books", "xi": "http://www.w3.org/2001/XInclude"}
 
         self.parser.config.process_xinclude = True

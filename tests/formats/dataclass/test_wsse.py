@@ -1,6 +1,6 @@
 from unittest import TestCase
 
-from tests.fixtures.calculator import Add, CalculatorSoapAddInput
+from tests.fixtures.wsdl.calculator import Add, CalculatorSoapAddInput
 from xsdata.formats.dataclass.serializers import XmlSerializer
 from xsdata.formats.dataclass.wsse import WSSE, username_token
 

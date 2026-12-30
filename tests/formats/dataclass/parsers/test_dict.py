@@ -6,8 +6,7 @@ from typing import Any
 from xml.etree.ElementTree import QName
 
 from tests import fixtures_dir
-from tests.fixtures.books import BookForm, Books
-from tests.fixtures.models import (
+from tests.fixtures.python.models import (
     AttrsType,
     BaseC,
     BaseType,
@@ -23,6 +22,7 @@ from tests.fixtures.models import (
     UnionType,
     Wrapper,
 )
+from tests.fixtures.xsd.books import BookForm, Books
 from xsdata.exceptions import ParserError
 from xsdata.formats.dataclass.context import XmlContext
 from xsdata.formats.dataclass.models.elements import XmlType
@@ -39,7 +39,7 @@ class DictDecoderTests(FactoryTestCase):
         self.decoder = DictDecoder()
 
     def test_decode(self) -> None:
-        path = fixtures_dir.joinpath("books/books.json")
+        path = fixtures_dir.joinpath("xsd/books/books.json")
         source = json.loads(path.read_text())
         books = self.decoder.decode(source, Books)
 
@@ -72,7 +72,7 @@ class DictDecoderTests(FactoryTestCase):
         )
 
     def test_decode_list_of_objects(self) -> None:
-        path = fixtures_dir.joinpath("books/books.json")
+        path = fixtures_dir.joinpath("xsd/books/books.json")
         data = json.loads(path.read_text())
         book_list = data["book"]
 
@@ -83,7 +83,7 @@ class DictDecoderTests(FactoryTestCase):
         self.assertIsInstance(books[1], BookForm)
 
     def test_decode_with_unknown_class(self) -> None:
-        path = fixtures_dir.joinpath("books/books.json")
+        path = fixtures_dir.joinpath("xsd/books/books.json")
         source = json.loads(path.read_text())
         books = self.decoder.decode(source)
         self.assertIsInstance(books, Books)

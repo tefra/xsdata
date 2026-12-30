@@ -1,0 +1,8 @@
+<book>
+  <title>The First Book</title>
+  <genre>fiction</genre>
+  <publisher>
+    <name>Penguin</name>
+  </publisher>
+  <available>yes</available>
+</book>

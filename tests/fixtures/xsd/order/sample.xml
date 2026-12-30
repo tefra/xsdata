@@ -1,0 +1,23 @@
+<order xmlns="urn:features" orderDate="1999-10-20">
+  <shipTo country="US">
+    <street>123 Maple Street</street>
+    <zip>90952</zip>
+  </shipTo>
+  <billTo country="US">
+    <street>8 Oak Avenue</street>
+    <zip>95819</zip>
+  </billTo>
+  <comment>Hurry, my lawn is going wild!</comment>
+  <products>
+    <product partNum="872-AA">
+      <quantity>1</quantity>
+      <USPrice>148.95</USPrice>
+      <comment>Confirm this is electric</comment>
+    </product>
+    <product partNum="926-AA">
+      <quantity>2</quantity>
+      <USPrice>39.98</USPrice>
+      <shipDate>1999-05-21</shipDate>
+    </product>
+  </products>
+</order>

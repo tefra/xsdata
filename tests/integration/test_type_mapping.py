@@ -1,9 +1,9 @@
 from unittest import TestCase
 
-from tests.fixtures.typemapping.city import City
-from tests.fixtures.typemapping.house import House
-from tests.fixtures.typemapping.street import Street
-from tests.fixtures.typemapping.villa import Estate, Villa
+from tests.fixtures.python.typemapping.city import City
+from tests.fixtures.python.typemapping.house import House
+from tests.fixtures.python.typemapping.street import Street
+from tests.fixtures.python.typemapping.villa import Estate, Villa
 from xsdata.formats.dataclass.models.generics import DerivedElement
 from xsdata.formats.dataclass.parsers import JsonParser, XmlParser
 from xsdata.formats.dataclass.parsers.config import ParserConfig

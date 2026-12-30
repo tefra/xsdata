@@ -20,7 +20,7 @@ No schema? [Generate the classes from sample files](../codegen/samples_modeling.
 ## XML to JSON
 
 ```python
->>> from tests.fixtures.books import Books
+>>> from tests.fixtures.xsd.books import Books
 >>> from xsdata.formats.dataclass.parsers import XmlParser
 >>> from xsdata.formats.dataclass.serializers import JsonSerializer
 >>> from xsdata.formats.dataclass.serializers.config import SerializerConfig

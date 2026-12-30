@@ -1,5 +1,5 @@
 from tests import fixtures_dir
-from tests.fixtures.books import Books
+from tests.fixtures.xsd.books import Books
 from xsdata.formats.dataclass.parsers.json import JsonParser
 from xsdata.utils.testing import FactoryTestCase
 
@@ -11,7 +11,7 @@ class JsonParserTests(FactoryTestCase):
         self.parser = JsonParser()
 
     def test_parser_entry_points(self) -> None:
-        path = fixtures_dir.joinpath("books/books.json")
+        path = fixtures_dir.joinpath("xsd/books/books.json")
 
         books = self.parser.from_path(path)
         self.assertIsInstance(books, Books)

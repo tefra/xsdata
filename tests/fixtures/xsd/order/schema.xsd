@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:f="urn:features" targetNamespace="urn:features" elementFormDefault="qualified">
+  <!-- Named types, facets, a fixed attribute and a nested anonymous type -->
+  <xs:element name="order" type="f:Order"/>
+  <xs:element name="comment" type="xs:string"/>
+  <xs:complexType name="Order">
+    <xs:sequence>
+      <xs:element name="shipTo" type="f:Address"/>
+      <xs:element name="billTo" type="f:Address"/>
+      <xs:element ref="f:comment" minOccurs="0"/>
+      <xs:element name="products" type="f:Products"/>
+    </xs:sequence>
+    <xs:attribute name="orderDate" type="xs:date"/>
+  </xs:complexType>
+  <xs:complexType name="Address">
+    <xs:sequence>
+      <xs:element name="street" type="xs:string"/>
+      <xs:element name="zip" type="xs:decimal"/>
+    </xs:sequence>
+    <xs:attribute name="country" type="xs:NMTOKEN" fixed="US"/>
+  </xs:complexType>
+  <xs:complexType name="Products">
+    <xs:sequence>
+      <xs:element name="product" minOccurs="0" maxOccurs="unbounded">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="quantity">
+              <xs:simpleType>
+                <xs:restriction base="xs:positiveInteger">
+                  <xs:maxExclusive value="100"/>
+                </xs:restriction>
+              </xs:simpleType>
+            </xs:element>
+            <xs:element name="USPrice" type="xs:decimal"/>
+            <xs:element ref="f:comment" minOccurs="0"/>
+            <xs:element name="shipDate" type="xs:date" minOccurs="0"/>
+          </xs:sequence>
+          <xs:attribute name="partNum" type="f:SKU" use="required"/>
+        </xs:complexType>
+      </xs:element>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:simpleType name="SKU">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="\d{3}-[A-Z]{2}"/>
+    </xs:restriction>
+  </xs:simpleType>
+</xs:schema>

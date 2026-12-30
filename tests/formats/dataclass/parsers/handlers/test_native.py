@@ -8,8 +8,8 @@ from unittest.case import TestCase
 from xml import etree
 
 from tests import fixtures_dir
-from tests.fixtures.books import BookForm, Books
-from tests.fixtures.books.fixtures import books
+from tests.fixtures.python.books import books
+from tests.fixtures.xsd.books import BookForm, Books
 from tests.formats.dataclass.parsers.handlers.cases import EventHandlerCases
 from xsdata.exceptions import ParserError
 from xsdata.formats.dataclass.parsers.handlers import XmlEventHandler
@@ -31,7 +31,7 @@ class XmlEventHandlerTests(EventHandlerCases, TestCase):
         self.assertEqual("Maximum element depth of 256 exceeded", str(cm.exception))
 
     def test_parse_with_element_or_tree(self) -> None:
-        path = fixtures_dir.joinpath("books/books.xml")
+        path = fixtures_dir.joinpath("xsd/books/books.xml")
         tree = etree.ElementTree.parse(str(path))
 
         result = self.parser.parse(tree, Books)
@@ -62,7 +62,7 @@ class XmlEventHandlerTests(EventHandlerCases, TestCase):
                 self.assertEqual(notes, getattr(cm.exception, "__notes__", []))
 
     def test_parse_with_xinclude(self) -> None:
-        path = fixtures_dir.joinpath("books/books-xinclude.xml")
+        path = fixtures_dir.joinpath("xsd/books/xinclude/books-xinclude.xml")
         ns_map = {"ns0": "urn:books"}
 
         self.parser.config.process_xinclude = True
@@ -70,7 +70,7 @@ class XmlEventHandlerTests(EventHandlerCases, TestCase):
         self.assertEqual(ns_map, self.parser.ns_map)
 
     def test_parse_with_xinclude_from_memory(self) -> None:
-        path = fixtures_dir.joinpath("books/books-xinclude.xml")
+        path = fixtures_dir.joinpath("xsd/books/xinclude/books-xinclude.xml")
         ns_map = {"ns0": "urn:books"}
 
         self.parser.config.process_xinclude = True

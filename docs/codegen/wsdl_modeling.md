@@ -24,7 +24,7 @@ The message models are no different from XSD-derived classes and include the com
 structure of the `Envelope` wrapper.
 
 ```python
---8<-- "tests/fixtures/calculator/services.py:791:829"
+--8<-- "tests/fixtures/wsdl/calculator/schema.py:791:829"
 ```
 
 If the binding doesn't describe a `Header`, the envelope gets an optional one that
@@ -36,7 +36,7 @@ The [DefinitionsMapper][xsdata.codegen.mappers.DefinitionsMapper] will generate 
 static classes to describe all the unique operations and the binding procedure.
 
 ```python
---8<-- "tests/fixtures/calculator/services.py:1303:1309"
+--8<-- "tests/fixtures/wsdl/calculator/schema.py:1303:1309"
 ```
 
 ## SOAP 1.2
@@ -49,7 +49,7 @@ Classes are named after the port type. When a port type has both a SOAP 1.1 and 
 1.2 binding, the SOAP 1.2 classes take the binding name, e.g. `CalculatorSoap12Add`.
 
 ```python
---8<-- "tests/fixtures/calculator/services.py:1267:1273"
+--8<-- "tests/fixtures/wsdl/calculator/schema.py:1267:1273"
 ```
 
 The client reads the version from the input envelope. For SOAP 1.2 it sends the
@@ -75,10 +75,10 @@ The client can be initialized from the operation class directly:
 
 ```python
 >>> from xsdata.formats.dataclass.client import Client
->>> from tests.fixtures.calculator import CalculatorSoapAdd
+>>> from tests.fixtures.wsdl.calculator import CalculatorSoapAdd
 >>> client = Client.from_service(CalculatorSoapAdd)
 >>> client.config
-Config(style='document', location='http://www.dneonline.com/calculator.asmx', transport='http://schemas.xmlsoap.org/soap/http', soap_action='http://tempuri.org/Add', input=<class 'tests.fixtures.calculator.services.CalculatorSoapAddInput'>, output=<class 'tests.fixtures.calculator.services.CalculatorSoapAddOutput'>, encoding=None)
+Config(style='document', location='http://www.dneonline.com/calculator.asmx', transport='http://schemas.xmlsoap.org/soap/http', soap_action='http://tempuri.org/Add', input=<class 'tests.fixtures.wsdl.calculator.schema.CalculatorSoapAddInput'>, output=<class 'tests.fixtures.wsdl.calculator.schema.CalculatorSoapAddOutput'>, encoding=None)
 
 ```
 
@@ -87,7 +87,7 @@ You can also override any properties as needed:
 ```python
 >>> client = Client.from_service(CalculatorSoapAdd, location="http://testurl.com")
 >>> client.config
-Config(style='document', location='http://testurl.com', transport='http://schemas.xmlsoap.org/soap/http', soap_action='http://tempuri.org/Add', input=<class 'tests.fixtures.calculator.services.CalculatorSoapAddInput'>, output=<class 'tests.fixtures.calculator.services.CalculatorSoapAddOutput'>, encoding=None)
+Config(style='document', location='http://testurl.com', transport='http://schemas.xmlsoap.org/soap/http', soap_action='http://tempuri.org/Add', input=<class 'tests.fixtures.wsdl.calculator.schema.CalculatorSoapAddInput'>, output=<class 'tests.fixtures.wsdl.calculator.schema.CalculatorSoapAddOutput'>, encoding=None)
 
 ```
 

@@ -88,8 +88,8 @@ There is no query language, but the models are plain dataclasses and easy to wal
 
 ```python
 >>> from dataclasses import fields, is_dataclass
->>> from tests.fixtures.books import BookForm
->>> from tests.fixtures.books.fixtures import books
+>>> from tests.fixtures.xsd.books import BookForm
+>>> from tests.fixtures.python.books import books
 ...
 >>> def find(obj, clazz):
 ...     if isinstance(obj, (list, tuple)):
@@ -114,7 +114,7 @@ so the parent can reach them.
 
 ```python
 >>> from dataclasses import is_dataclass
->>> from tests.fixtures.books import Books
+>>> from tests.fixtures.xsd.books import Books
 >>> from xsdata.formats.dataclass.parsers import XmlParser
 >>> from xsdata.formats.dataclass.parsers.config import ParserConfig
 ...
@@ -127,7 +127,7 @@ so the parent can reach them.
 ...     return obj
 ...
 >>> parser = XmlParser(config=ParserConfig(class_factory=link_children))
->>> library = parser.parse("tests/fixtures/books/books.xml", Books)
+>>> library = parser.parse("tests/fixtures/xsd/books/books.xml", Books)
 >>> library.book[0].parent is library
 True
 
@@ -152,11 +152,11 @@ read only once.
 
 ```python
 >>> from lxml import etree
->>> from tests.fixtures.books import Books
+>>> from tests.fixtures.xsd.books import Books
 >>> from xsdata.formats.dataclass.parsers import XmlParser
 ...
->>> schema = etree.XMLSchema(file="tests/fixtures/books/schema.xsd")
->>> tree = etree.parse("tests/fixtures/books/books.xml")
+>>> schema = etree.XMLSchema(file="tests/fixtures/xsd/books/schema.xsd")
+>>> tree = etree.parse("tests/fixtures/xsd/books/books.xml")
 >>> schema.assertValid(tree)
 >>> books = XmlParser().parse(tree, Books)
 >>> books.book[0].title

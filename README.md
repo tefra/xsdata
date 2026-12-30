@@ -29,7 +29,7 @@ Install xsdata and generate the classes of a schema, from a file or a URL:
 
 ```console
 $ pip install "xsdata[cli,lxml,soap]"
-$ xsdata generate https://raw.githubusercontent.com/tefra/xsdata/main/tests/fixtures/books/schema.xsd --package books
+$ xsdata generate https://raw.githubusercontent.com/tefra/xsdata/main/tests/fixtures/xsd/books/schema.xsd --package books
 ```
 
 The books in this schema:

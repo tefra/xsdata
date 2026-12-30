@@ -18,7 +18,7 @@ class DownloaderTests(TestCase):
 
     @mock.patch.object(Downloader, "write_file")
     def test_wget_with_schema(self, mock_write_file) -> None:
-        path = fixtures_dir.joinpath("books/schema.xsd")
+        path = fixtures_dir.joinpath("xsd/books/schema.xsd")
         content = path.read_bytes()
         uri = path.as_uri()
         location = "http://a.com/schema.xsd"
@@ -35,8 +35,8 @@ class DownloaderTests(TestCase):
         wsdl2 = "http://a.com/v2.wsdl"
         files = {
             wsdl2: b'<description xmlns="http://www.w3.org/ns/wsdl"/>',
-            wsdl: fixtures_dir.joinpath("hello/hello.wsdl").read_bytes(),
-            xsd: fixtures_dir.joinpath("hello/hello.xsd").read_bytes(),
+            wsdl: fixtures_dir.joinpath("wsdl/hello/schema.wsdl").read_bytes(),
+            xsd: fixtures_dir.joinpath("wsdl/hello/hello.xsd").read_bytes(),
         }
         mock_open.side_effect = lambda uri: io.BytesIO(files[uri])
 
@@ -210,7 +210,7 @@ class DownloaderTests(TestCase):
             self.assertEqual(expected, result)
 
     def test_write_file_with_bundled_schema(self) -> None:
-        file_uri = fixtures_dir.joinpath("books/schema.xsd").as_uri()
+        file_uri = fixtures_dir.joinpath("xsd/books/schema.xsd").as_uri()
         http_location = "http://www.example.com/schemas/v1/schema.xsd"
         content = "foo"
 
@@ -239,7 +239,7 @@ class DownloaderTests(TestCase):
             self.assertFalse(Path(dir).joinpath("escape.xsd").exists())
 
     def test_write_file_raises_for_local_without_location(self) -> None:
-        file_uri = fixtures_dir.joinpath("books/schema.xsd").as_uri()
+        file_uri = fixtures_dir.joinpath("xsd/books/schema.xsd").as_uri()
         content = "foo"
 
         with tempfile.TemporaryDirectory() as dir:

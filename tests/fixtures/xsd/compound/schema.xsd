@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:f="urn:features" targetNamespace="urn:features" elementFormDefault="qualified">
+  <!-- docs/codegen/config.md loads the marked section -->
+  <!-- -8<- [start:compound] -->
+  <xs:element name="compound">
+    <xs:complexType>
+      <xs:choice maxOccurs="unbounded">
+        <xs:element ref="f:alpha"/>
+        <xs:element ref="f:bravo"/>
+        <xs:element name="charlie" type="f:tokens"/>
+      </xs:choice>
+    </xs:complexType>
+  </xs:element>
+  <!-- -8<- [end:compound] -->
+  <xs:element name="alpha">
+    <xs:complexType>
+      <xs:attribute name="a" type="xs:boolean" fixed="true"/>
+    </xs:complexType>
+  </xs:element>
+  <xs:element name="bravo">
+    <xs:complexType>
+      <xs:attribute name="b" type="xs:boolean" fixed="true"/>
+    </xs:complexType>
+  </xs:element>
+  <xs:simpleType name="tokens">
+    <xs:restriction base="xs:NMTOKENS"/>
+  </xs:simpleType>
+</xs:schema>

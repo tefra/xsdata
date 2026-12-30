@@ -1,5 +1,7 @@
 import io
 from dataclasses import asdict
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest import TestCase, mock
 
 from tests import fixtures_dir
@@ -30,13 +32,17 @@ class DtdParserTests(TestCase):
         self.assertEqual("DtdParser requires lxml to run.", str(cm.exception))
 
     def test_parse_with_included_files(self) -> None:
-        dtd = self.parse("dtd/included_files.dtd")
+        dtd = self.parse("dtd/included_files/schema.dtd")
 
         self.assertEqual(["b", "a", "root"], [el.name for el in dtd.elements])
 
     @mock.patch("xsdata.codegen.parsers.dtd.logger.warning")
     def test_parse_with_missing_included_file(self, mock_warning) -> None:
-        dtd = self.parse("dtd/missing_included_file.dtd")
+        path = Path(self.enterContext(TemporaryDirectory()), "a.dtd")
+        path.write_text(
+            '<!ENTITY % common SYSTEM "missing.mod">\n%common;\n<!ELEMENT root EMPTY>'
+        )
+        dtd = DtdParser.parse(path.read_bytes(), path.resolve().as_uri())
 
         self.assertEqual(["root"], [el.name for el in dtd.elements])
         mock_warning.assert_called_once()
@@ -58,7 +64,7 @@ class DtdParserTests(TestCase):
         mock_open.assert_called_once_with("http://localhost/dtd/sub/a.mod")
 
     def test_build_element(self) -> None:
-        dtd = self.parse("dtd/complete_example.dtd")
+        dtd = self.parse("dtd/blog/schema.dtd")
         self.assertEqual(8, len(dtd.elements))
 
         element = dtd.elements[1]
@@ -82,7 +88,7 @@ class DtdParserTests(TestCase):
         self.assertEqual(expected, asdict(dtd.elements[1]))
 
     def test_build_content(self) -> None:
-        dtd = self.parse("dtd/complete_example.dtd")
+        dtd = self.parse("dtd/blog/schema.dtd")
         post = next(el for el in dtd.elements if el.name == "Post")
 
         actual = asdict(post.content)
@@ -144,7 +150,7 @@ class DtdParserTests(TestCase):
         self.assertEqual(expected, actual)
 
     def test_build_attribute(self) -> None:
-        dtd = self.parse("dtd/complete_example.dtd")
+        dtd = self.parse("dtd/blog/schema.dtd")
         post = next(el for el in dtd.elements if el.name == "Post")
 
         self.assertEqual(4, len(post.attributes))
@@ -188,13 +194,18 @@ class DtdParserTests(TestCase):
         self.assertEqual(expected, actual)
 
     def test_build_ns_map(self) -> None:
-        dtd = self.parse("dtd/complete_example.dtd")
+        dtd = self.parse("dtd/blog/schema.dtd")
         expected = {ns.prefix: ns.uri for ns in Namespace.common()}
         for element in dtd.elements:
             self.assertEqual(expected, element.ns_map)
 
     def test_with_prefix_namespace(self) -> None:
-        dtd = self.parse("dtd/prefix_namespace.dtd")
+        source = (
+            b"<!ELEMENT ns:root (ns:child1)>"
+            b'<!ATTLIST ns:root xmlns:ns CDATA #FIXED "http://www.example.com/">'
+            b"<!ELEMENT ns:child1 (#PCDATA)>"
+        )
+        dtd = DtdParser.parse(source, "http://localhost/a.dtd")
 
         self.assertEqual(2, len(dtd.elements))
 
@@ -206,7 +217,12 @@ class DtdParserTests(TestCase):
         self.assertNotIn("ns", dtd.elements[1].ns_map)
 
     def test_with_default_namespace(self) -> None:
-        dtd = self.parse("dtd/default_namespace.dtd")
+        source = (
+            b"<!ELEMENT root (child1)>"
+            b'<!ATTLIST root xmlns CDATA #FIXED "http://www.example.com/">'
+            b"<!ELEMENT child1 (#PCDATA)>"
+        )
+        dtd = DtdParser.parse(source, "http://localhost/a.dtd")
 
         self.assertEqual(2, len(dtd.elements))
 

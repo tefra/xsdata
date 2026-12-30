@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" targetNamespace="urn:a" xmlns:a="urn:a" elementFormDefault="qualified">
+  <xs:element name="root">
+    <xs:complexType>
+      <xs:choice maxOccurs="unbounded">
+        <xs:element name="number" type="xs:int"/>
+        <xs:element name="tokens" type="xs:NMTOKENS"/>
+      </xs:choice>
+      <xs:attribute name="codes" type="xs:NMTOKENS"/>
+    </xs:complexType>
+  </xs:element>
+</xs:schema>

@@ -19,17 +19,17 @@ warning. A remote DTD can only include `http(s)` files, use
 ## Example
 
 ```console
-$ xsdata generate --package tests.fixtures.dtd.models tests/fixtures/dtd/complete_example.dtd
+$ xsdata generate --package tests.fixtures.dtd.blog tests/fixtures/dtd/blog/schema.dtd
 ```
 
 === "DTD Definition"
 
     ```dtd
-    --8<-- "tests/fixtures/dtd/complete_example.dtd"
+    --8<-- "tests/fixtures/dtd/blog/schema.dtd"
     ```
 
 === "Output"
 
     ```python
-    --8<-- "tests/fixtures/dtd/models/complete_example.py"
+    --8<-- "tests/fixtures/dtd/blog/schema.py"
     ```

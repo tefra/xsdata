@@ -3,8 +3,8 @@ from typing import Any
 from unittest import mock
 from unittest.case import TestCase
 
-from tests.fixtures.books import BookForm, Books
-from tests.fixtures.models import TypeA
+from tests.fixtures.python.models import TypeA
+from tests.fixtures.xsd.books import BookForm, Books
 from xsdata.exceptions import ParserError
 from xsdata.formats.dataclass.models.elements import XmlType
 from xsdata.formats.dataclass.models.generics import DerivedElement

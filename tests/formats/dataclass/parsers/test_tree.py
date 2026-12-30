@@ -8,7 +8,7 @@ from xsdata.formats.dataclass.parsers.tree import TreeParser
 class TreeParserTests(TestCase):
     def test_parser(self) -> None:
         parser = TreeParser()
-        path = fixtures_dir.joinpath("books/bk001.xml")
+        path = fixtures_dir.joinpath("xsd/books/xinclude/bk001.xml")
 
         actual = parser.from_path(path)
         expected = AnyElement(

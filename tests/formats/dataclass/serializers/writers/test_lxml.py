@@ -3,7 +3,7 @@ from unittest import TestCase
 import lxml
 
 from tests import fixtures_dir
-from tests.fixtures.books.fixtures import books
+from tests.fixtures.python.books import books
 from tests.formats.dataclass.serializers.writers.cases import EventWriterCases
 from xsdata.formats.dataclass.serializers import TreeSerializer
 from xsdata.formats.dataclass.serializers.writers import LxmlEventWriter
@@ -24,7 +24,7 @@ class LxmlTreeBuilderTests(TestCase):
 
         actual = lxml.etree.tostring(tree).decode()
 
-        expected = fixtures_dir.joinpath("books/books_auto_ns.xml").read_text()
+        expected = fixtures_dir.joinpath("xsd/books/books_auto_ns.xml").read_text()
         expected = "\n".join(expected.splitlines()[1:])
         self.assertEqual(expected, actual)
 
@@ -35,6 +35,6 @@ class LxmlTreeBuilderTests(TestCase):
         lxml.etree.indent(tree, "  ")
         actual = lxml.etree.tostring(tree).decode()
 
-        expected = fixtures_dir.joinpath("books/books_auto_ns.xml").read_text()
+        expected = fixtures_dir.joinpath("xsd/books/books_auto_ns.xml").read_text()
         expected = "\n".join(expected.splitlines()[1:])
         self.assertEqual(expected, actual)

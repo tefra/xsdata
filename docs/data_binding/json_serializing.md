@@ -16,7 +16,7 @@
 
 ```python
 >>> from xsdata.models.datatype import XmlDate
->>> from tests.fixtures.books import Books, BookForm
+>>> from tests.fixtures.xsd.books import Books, BookForm
 >>>
 >>> books = Books(
 ...    book=[

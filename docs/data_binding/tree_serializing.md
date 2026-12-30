@@ -11,7 +11,7 @@ namespaces.
 
 ```python
 >>> from lxml import etree
->>> from tests.fixtures.books.fixtures import books
+>>> from tests.fixtures.python.books import books
 >>> from xsdata.formats.dataclass.serializers import TreeSerializer
 ...
 >>> serializer = TreeSerializer()

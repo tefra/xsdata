@@ -1,0 +1,13 @@
+<wrapper xmlns="urn:features">
+  <alphas>
+    <alpha>ααα</alpha>
+  </alphas>
+  <bravos>
+    <bravo>1</bravo>
+    <bravo>2</bravo>
+  </bravos>
+  <charlies>
+    <charlie lang="en">δδδ</charlie>
+    <charlie>eee</charlie>
+  </charlies>
+</wrapper>

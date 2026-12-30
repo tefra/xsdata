@@ -3,7 +3,7 @@ from typing import Any
 
 import pytest
 
-from tests.fixtures.models import (
+from tests.fixtures.python.models import (
     BaseA,
     BaseB,
     BaseC,

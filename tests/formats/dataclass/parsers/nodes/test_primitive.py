@@ -1,7 +1,7 @@
 from enum import Enum
 from unittest import TestCase, mock
 
-from tests.fixtures.artists import Artist
+from tests.fixtures.xml.artists import Artist
 from xsdata.exceptions import ParserError
 from xsdata.formats.dataclass.models.elements import XmlType
 from xsdata.formats.dataclass.parsers.config import ParserConfig

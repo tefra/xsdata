@@ -2,7 +2,7 @@ import json
 from unittest import mock
 from unittest.case import TestCase
 
-from tests.fixtures.books import BookForm, Books
+from tests.fixtures.xsd.books import BookForm, Books
 from xsdata.formats.dataclass.serializers import DictFactory
 from xsdata.formats.dataclass.serializers.config import SerializerConfig
 from xsdata.formats.dataclass.serializers.json import JsonSerializer

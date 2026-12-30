@@ -244,9 +244,9 @@ their imports with [typing.TYPE_CHECKING][].
 ```python
 >>> from xsdata.formats.dataclass.parsers import XmlParser
 >>> from xsdata.formats.dataclass.parsers.config import ParserConfig
->>> from tests.fixtures.typemapping.city import City
->>> from tests.fixtures.typemapping.house import House
->>> from tests.fixtures.typemapping.street import Street
+>>> from tests.fixtures.python.typemapping.city import City
+>>> from tests.fixtures.python.typemapping.house import House
+>>> from tests.fixtures.python.typemapping.street import Street
 >>>
 >>> type_map = {"City": City, "Street": Street, "House": House}
 >>> parser = XmlParser(config=ParserConfig(globalns=type_map))
@@ -397,27 +397,27 @@ types.
 === "city.py"
 
     ```python
-    --8<-- "tests/fixtures/typemapping/city.py"
+    --8<-- "tests/fixtures/python/typemapping/city.py"
     ```
 
 === "street.py"
 
     ```python
-    --8<-- "tests/fixtures/typemapping/street.py"
+    --8<-- "tests/fixtures/python/typemapping/street.py"
     ```
 
 === "house.py"
 
     ```python
-    --8<-- "tests/fixtures/typemapping/house.py"
+    --8<-- "tests/fixtures/python/typemapping/house.py"
     ```
 
 ```python
 >>> from xsdata.formats.dataclass.serializers import XmlSerializer
 >>> from xsdata.formats.dataclass.serializers.config import SerializerConfig
->>> from tests.fixtures.typemapping.city import City
->>> from tests.fixtures.typemapping.house import House
->>> from tests.fixtures.typemapping.street import Street
+>>> from tests.fixtures.python.typemapping.city import City
+>>> from tests.fixtures.python.typemapping.house import House
+>>> from tests.fixtures.python.typemapping.street import Street
 >>>
 >>> city1 = City(name="footown")
 >>> street1 = Street(name="foostreet")

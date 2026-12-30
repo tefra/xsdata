@@ -9,9 +9,8 @@ from xml.etree.ElementTree import QName
 from xml.sax import ContentHandler
 from xml.sax.saxutils import XMLGenerator
 
-from tests.fixtures.books import BookForm
-from tests.fixtures.datatypes import Telephone
-from tests.fixtures.models import (
+from tests.fixtures.python.datatypes import Telephone
+from tests.fixtures.python.models import (
     AttrsType,
     Paragraph,
     SequentialType,
@@ -19,6 +18,7 @@ from tests.fixtures.models import (
     TypeA,
     TypeB,
 )
+from tests.fixtures.xsd.books import BookForm
 from xsdata.exceptions import SerializerError, XmlContextError, XmlWriterError
 from xsdata.formats.dataclass.models.elements import XmlType
 from xsdata.formats.dataclass.models.generics import AnyElement, DerivedElement

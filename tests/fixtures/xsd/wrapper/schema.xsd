@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:f="urn:features" targetNamespace="urn:features" elementFormDefault="qualified">
+  <!-- docs/codegen/config.md loads the marked section -->
+  <!-- -8<- [start:wrapper] -->
+  <xs:element name="wrapper">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element ref="f:alphas"/>
+        <xs:element ref="f:bravos"/>
+        <xs:element ref="f:charlies"/>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+  <xs:element name="alphas">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="alpha" type="xs:string"/>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+  <xs:element name="bravos">
+    <xs:complexType>
+      <xs:sequence maxOccurs="unbounded">
+        <xs:element name="bravo" type="xs:int"/>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+  <xs:element name="charlies">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element ref="f:charlie" maxOccurs="unbounded"/>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+  <!-- -8<- [end:wrapper] -->
+  <xs:element name="charlie">
+    <xs:complexType>
+      <xs:simpleContent>
+        <xs:extension base="xs:string">
+          <xs:attribute name="lang"/>
+        </xs:extension>
+      </xs:simpleContent>
+    </xs:complexType>
+  </xs:element>
+</xs:schema>

@@ -11,7 +11,7 @@ entrypoints.
 >>> from xsdata.formats.dataclass.context import XmlContext
 >>> from xsdata.formats.dataclass.parsers import DictDecoder
 >>> from xsdata.formats.dataclass.parsers.config import ParserConfig
->>> from tests.fixtures.books.books import BookForm
+>>> from tests.fixtures.xsd.books.books import BookForm
 >>>
 >>> config = ParserConfig()
 >>> context = XmlContext()
@@ -35,7 +35,7 @@ entrypoints.
 ## List of objects
 
 ```python
->>> from tests.fixtures.books.books import BookForm
+>>> from tests.fixtures.xsd.books.books import BookForm
 >>>
 >>> data = [
 ...     {

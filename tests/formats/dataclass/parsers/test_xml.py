@@ -1,7 +1,7 @@
 from unittest import mock
 
-from tests.fixtures.artists import Artist
-from tests.fixtures.books import Books
+from tests.fixtures.xml.artists import Artist
+from tests.fixtures.xsd.books import Books
 from xsdata.formats.dataclass.models.elements import XmlType
 from xsdata.formats.dataclass.parsers.nodes import PrimitiveNode, SkipNode
 from xsdata.formats.dataclass.parsers.xml import UserXmlParser

@@ -3,8 +3,7 @@ from dataclasses import dataclass, field, make_dataclass
 from unittest import mock
 from xml.etree import ElementTree as etree
 
-from tests.fixtures.books import Books
-from tests.fixtures.models import (
+from tests.fixtures.python.models import (
     AttrsType,
     ExtendedListType,
     ExtendedType,
@@ -17,6 +16,7 @@ from tests.fixtures.models import (
     TypeB,
     TypeC,
 )
+from tests.fixtures.xsd.books import Books
 from xsdata.exceptions import ParserError
 from xsdata.formats.dataclass.context import XmlContext
 from xsdata.formats.dataclass.models.elements import XmlType

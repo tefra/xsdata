@@ -5,9 +5,9 @@ from dataclasses import dataclass, field
 from xml.etree.ElementTree import QName
 
 from tests import fixtures_dir
-from tests.fixtures.books import BookForm, Books
-from tests.fixtures.books.fixtures import books, events, events_default_ns
-from tests.fixtures.models import Paragraph
+from tests.fixtures.python.books import books, events, events_default_ns
+from tests.fixtures.python.models import Paragraph
+from tests.fixtures.xsd.books import BookForm, Books
 from tests.formats.dataclass.parsers.record import RecordParser
 from xsdata.exceptions import ParserError, XmlHandlerError
 from xsdata.formats.dataclass.parsers import XmlParser
@@ -22,13 +22,13 @@ class EventHandlerCases:
         self.parser = RecordParser(handler=self.handler)
 
     def test_parse(self) -> None:
-        path = fixtures_dir.joinpath("books/books.xml")
+        path = fixtures_dir.joinpath("xsd/books/books.xml")
         self.assertEqual(books, self.parser.from_path(path, Books))
         self.assertEqual({"brk": "urn:books"}, self.parser.ns_map)
         self.assertEqual(events, self.parser.events)
 
     def test_parse_with_default_ns(self) -> None:
-        path = fixtures_dir.joinpath("books/books_default_ns.xml")
+        path = fixtures_dir.joinpath("xsd/books/books_default_ns.xml")
         self.assertEqual(books, self.parser.from_path(path, Books))
         self.assertEqual({None: "urn:books"}, self.parser.ns_map)
         self.assertEqual(events_default_ns, self.parser.events)
@@ -178,7 +178,7 @@ class EventHandlerCases:
         self.assertEqual(["é€"], obj.content)
 
     def test_iterparse(self) -> None:
-        path = fixtures_dir.joinpath("books/books.xml")
+        path = fixtures_dir.joinpath("xsd/books/books.xml")
         parser = XmlParser(handler=self.handler)
 
         with path.open("rb") as binary, path.open(encoding="utf-8") as text:

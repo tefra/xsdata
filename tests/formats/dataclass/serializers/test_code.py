@@ -5,9 +5,9 @@ from enum import StrEnum
 from unittest import TestCase
 from zoneinfo import ZoneInfo
 
-from tests.fixtures.books import BookForm, Books
-from tests.fixtures.books.fixtures import books
-from tests.fixtures.models import Parent
+from tests.fixtures.python.books import books
+from tests.fixtures.python.models import Parent
+from tests.fixtures.xsd.books import BookForm, Books
 from xsdata.formats.dataclass.serializers import PycodeSerializer
 from xsdata.models.datatype import XmlDate
 from xsdata.models.enums import Namespace
@@ -21,8 +21,8 @@ class PycodeSerializerTests(TestCase):
         result = self.serializer.render(books, var_name="books")
 
         expected = (
-            "from tests.fixtures.books.books import BookForm\n"
-            "from tests.fixtures.books.books import Books\n"
+            "from tests.fixtures.xsd.books.books import BookForm\n"
+            "from tests.fixtures.xsd.books.books import Books\n"
             "from xsdata.models.datatype import XmlDate\n"
             "\n"
             "\n"
@@ -67,8 +67,8 @@ class PycodeSerializerTests(TestCase):
         )
         result = self.serializer.render(books, var_name="books")
         expected = (
-            "from tests.fixtures.books.books import BookForm\n"
-            "from tests.fixtures.books.books import Books\n"
+            "from tests.fixtures.xsd.books.books import BookForm\n"
+            "from tests.fixtures.xsd.books.books import Books\n"
             "from xsdata.models.datatype import XmlDate\n"
             "\n"
             "\n"
@@ -102,8 +102,8 @@ class PycodeSerializerTests(TestCase):
         )
         result = self.serializer.render(books, var_name="books")
         expected = (
-            "from tests.fixtures.books.books import BookForm\n"
-            "from tests.fixtures.books.books import Books\n"
+            "from tests.fixtures.xsd.books.books import BookForm\n"
+            "from tests.fixtures.xsd.books.books import Books\n"
             "from xsdata.models.datatype import XmlDate\n"
             "\n"
             "\n"
@@ -259,4 +259,4 @@ class PycodeSerializerTests(TestCase):
         self.assertEqual(
             "Parent_2.Inner", self.serializer.code_name(Parent.Inner, names)
         )
-        self.assertEqual("Parent_2", names["tests.fixtures.models", "Parent"])
+        self.assertEqual("Parent_2", names["tests.fixtures.python.models", "Parent"])

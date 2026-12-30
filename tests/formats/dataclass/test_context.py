@@ -3,9 +3,9 @@ from dataclasses import make_dataclass
 from pathlib import Path
 from unittest import mock
 
-from tests.fixtures.artists import Artist, BeginArea
-from tests.fixtures.books import BookForm, BooksForm
-from tests.fixtures.models import BaseType, ChoiceType, UnionType
+from tests.fixtures.python.models import BaseType, ChoiceType, UnionType
+from tests.fixtures.xml.artists import Artist, BeginArea
+from tests.fixtures.xsd.books import BookForm, BooksForm
 from xsdata.formats.dataclass.context import XmlContext
 from xsdata.models.enums import DataType
 from xsdata.utils.testing import FactoryTestCase, XmlMetaFactory
@@ -121,7 +121,7 @@ class XmlContextTests(FactoryTestCase):
     def test_is_binding_model(self) -> None:
         self.assertTrue(self.ctx.is_binding_model(ChoiceType))
 
-        self.ctx.models_package = "tests.fixtures.models"
+        self.ctx.models_package = "tests.fixtures.python.models"
         self.assertTrue(self.ctx.is_binding_model(ChoiceType))
 
         self.ctx.models_package = "tests.fixtures"

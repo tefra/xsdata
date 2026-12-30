@@ -2,7 +2,7 @@ from dataclasses import dataclass, field
 from unittest import TestCase
 from xml.etree.ElementTree import QName
 
-from tests.fixtures.books.fixtures import books
+from tests.fixtures.python.books import books
 from xsdata.formats.dataclass.models.generics import AnyElement
 from xsdata.formats.dataclass.parsers import XmlParser
 from xsdata.formats.dataclass.serializers import XmlSerializer

@@ -1,7 +1,7 @@
 from unittest.case import TestCase
 
-from tests.fixtures.books import Books
-from tests.fixtures.books.fixtures import books, events
+from tests.fixtures.python.books import books, events
+from tests.fixtures.xsd.books import Books
 from tests.formats.dataclass.parsers.record import RecordParser
 from xsdata.exceptions import XmlHandlerError
 from xsdata.formats.dataclass.parsers.mixins import EventsHandler, XmlHandler

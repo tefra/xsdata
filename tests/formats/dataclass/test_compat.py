@@ -1,6 +1,6 @@
 from unittest import TestCase, mock
 
-from tests.fixtures.models import TypeA, TypeC
+from tests.fixtures.python.models import TypeA, TypeC
 from xsdata.exceptions import XmlContextError
 from xsdata.formats.dataclass.compat import Dataclasses
 from xsdata.formats.dataclass.parsers import DictDecoder, XmlParser

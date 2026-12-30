@@ -1,6 +1,6 @@
 import pytest
 
-from tests.fixtures.books import BookForm, Books
+from tests.fixtures.xsd.books import BookForm, Books
 from xsdata.formats.dataclass.context import XmlContext
 from xsdata.formats.dataclass.parsers import JsonParser, XmlParser
 from xsdata.formats.dataclass.parsers.handlers import LxmlEventHandler, XmlEventHandler

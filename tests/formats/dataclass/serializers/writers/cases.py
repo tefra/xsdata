@@ -1,7 +1,7 @@
 from dataclasses import dataclass, field, make_dataclass
 
 from tests import fixtures_dir
-from tests.fixtures.books.fixtures import books
+from tests.fixtures.python.books import books
 from xsdata.formats.dataclass.models.generics import AnyElement
 from xsdata.formats.dataclass.parsers import XmlParser
 from xsdata.formats.dataclass.serializers import XmlSerializer
@@ -18,17 +18,17 @@ class EventWriterCases:
 
     def test_render(self) -> None:
         actual = self.serializer.render(books)
-        expected = fixtures_dir.joinpath("books/books_auto_ns.xml").read_text()
+        expected = fixtures_dir.joinpath("xsd/books/books_auto_ns.xml").read_text()
         self.assertEqual(expected, actual)
 
     def test_render_with_provided_namespaces(self) -> None:
         actual = self.serializer.render(books, {"brk": "urn:books"})
-        expected = fixtures_dir.joinpath("books/books.xml").read_text()
+        expected = fixtures_dir.joinpath("xsd/books/books.xml").read_text()
         self.assertEqual(expected, actual)
 
     def test_render_with_default_namespace_prefix(self) -> None:
         actual = self.serializer.render(books, {None: "urn:books"})
-        expected = fixtures_dir.joinpath("books/books_default_ns.xml").read_text()
+        expected = fixtures_dir.joinpath("xsd/books/books_default_ns.xml").read_text()
         self.assertEqual(expected, actual)
 
     def test_default_namespace_does_not_apply_to_attributes(self) -> None:
@@ -119,7 +119,7 @@ class EventWriterCases:
     def test_declaration_disabled(self) -> None:
         self.serializer.config.xml_declaration = False
         actual = self.serializer.render(books, {None: "urn:books"})
-        expected = fixtures_dir.joinpath("books/books_default_ns.xml").read_text()
+        expected = fixtures_dir.joinpath("xsd/books/books_default_ns.xml").read_text()
         _xml_declaration, expected = expected.split("\n", 1)
 
         self.assertEqual(expected, actual)
@@ -127,7 +127,7 @@ class EventWriterCases:
     def test_no_indent(self) -> None:
         self.serializer.config.indent = None
         actual = self.serializer.render(books)
-        expected = fixtures_dir.joinpath("books/books_auto_ns.xml").read_text()
+        expected = fixtures_dir.joinpath("xsd/books/books_auto_ns.xml").read_text()
 
         _, actual = actual.split("\n", 1)
         _, expected = expected.split("\n", 1)

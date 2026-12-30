@@ -8,7 +8,7 @@ from xml.etree.ElementTree import QName
 
 import pytest
 
-from tests.fixtures.datatypes import Telephone
+from tests.fixtures.python.datatypes import Telephone
 from xsdata.exceptions import ConverterError
 from xsdata.formats.converter import Converter, ProxyConverter, converter
 from xsdata.models.datatype import XmlDate, XmlDuration, XmlPeriod

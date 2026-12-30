@@ -1,6 +1,6 @@
 from unittest import TestCase
 
-from tests.fixtures.artists import Artist
+from tests.fixtures.xml.artists import Artist
 from xsdata.exceptions import ParserError
 from xsdata.formats.dataclass.models.elements import XmlType
 from xsdata.formats.dataclass.models.generics import DerivedElement

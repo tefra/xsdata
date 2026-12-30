@@ -2,7 +2,7 @@ from itertools import product
 
 from xsdata.codegen.mixins import HandlerInterface
 from xsdata.codegen.models import Attr, Class
-from xsdata.codegen.paths import is_before
+from xsdata.codegen.paths import is_before, is_exclusive
 from xsdata.codegen.utils import ClassUtils
 from xsdata.utils import collections
 
@@ -58,9 +58,11 @@ class MergeAttributes(HandlerInterface):
                 e_res = existing.restrictions
                 a_res = attr.restrictions
 
-                e_res.places = e_res.places + a_res.places
-                if a_res.sequence is not None:
+                if a_res.sequence is not None and any(
+                    is_exclusive(a, b) for a, b in product(e_res.places, a_res.places)
+                ):
                     e_res.sequence = a_res.sequence
+                e_res.places = e_res.places + a_res.places
 
                 existing.fixed = False
                 existing.types.extend(attr.types)

@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:a="urn:a" targetNamespace="urn:a" elementFormDefault="qualified">
   <!-- A root without a type keeps its attributes: https://github.com/tefra/xsdata/pull/1377 -->
-  <xs:element name="root"/>
+  <!-- Also if it has documentation: https://github.com/tefra/xsdata/pull/1339 -->
+  <xs:element name="root">
+    <xs:annotation>
+      <xs:documentation>Anything</xs:documentation>
+    </xs:annotation>
+  </xs:element>
 </xs:schema>

@@ -1,0 +1,3 @@
+<!-- An element with any content, neither the samples nor the W3C suite have one -->
+<!ELEMENT root ANY>
+<!ELEMENT a (#PCDATA)>

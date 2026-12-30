@@ -4,11 +4,9 @@ from json import loads
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Any
-from unittest import TestCase
 from xml.etree.ElementTree import canonicalize
 
 from click.testing import CliRunner
-from lxml import etree
 
 from tests import fixtures_dir, root
 from xsdata.cli import cli
@@ -24,42 +22,42 @@ from xsdata.formats.dataclass.serializers.writers import LxmlEventWriter, XmlEve
 from xsdata.utils.testing import filter_none
 
 
-class CasesTests(TestCase):
+class SchemaCases:
+    """Generate each case of a kind, and read and write its documents."""
+
+    kind: str
+
     def test_round_trip(self) -> None:
-        cases = [
-            (kind, case)
-            for kind in ("dtd", "json", "wsdl", "xml", "xsd")
-            for case in sorted(fixtures_dir.glob(f"{kind}/[!_]*/"))
-        ]
-        for kind, case in cases:
+        cases = sorted(fixtures_dir.glob(f"{self.kind}/[!_]*/"))
+        self.assertTrue(cases, "The folder has no cases")
+        for case in cases:
             name = case.name
             committed = case.joinpath("__init__.py").exists()
             with (
-                self.subTest(kind=kind, name=name),
+                self.subTest(name=name),
                 TemporaryDirectory() as tmp,
                 chdir(root if committed else tmp),
             ):
                 samples = [*case.glob("[!.]*.xml"), *case.glob("*.json")]
                 self.assertTrue(samples, "The case has no documents")
-                schema = case.joinpath(f"schema.{kind}")
-                sources = samples if kind in ("xml", "json") else [schema]
-                package = f"case_{kind}_{name}"
+                package = f"case_{self.kind}_{name}"
                 if committed:
-                    package = f"tests.fixtures.{kind}.{name}"
+                    package = f"tests.fixtures.{self.kind}.{name}"
 
-                models = self.generate(case, sources, package)
+                models = self.generate(case, self.sources(case, samples), package)
                 context = XmlContext(models_package=package)
-
                 for sample in samples:
-                    # Every SOAP message has the same root, the file name says its class
-                    clazz = None
-                    if kind == "wsdl":
-                        clazz = getattr(models, sample.name.split(".")[0])
-
+                    clazz = self.root_class(models, sample)
                     if sample.suffix == ".json":
                         self.assert_json(sample, clazz, context)
                     else:
                         self.assert_xml(sample, clazz, context)
+
+    def sources(self, case: Path, samples: list[Path]) -> list[Path]:
+        return [case.joinpath(f"schema.{self.kind}")]
+
+    def root_class(self, models: Any, sample: Path) -> Any:
+        return None
 
     def generate(self, case: Path, sources: list[Path], package: str) -> Any:
         args = ["generate", *map(str, sources), "--package", package]
@@ -78,10 +76,6 @@ class CasesTests(TestCase):
         self.assertEqual(filter_none(expected), filter_none(actual))
 
     def assert_xml(self, sample: Path, clazz: Any, context: XmlContext) -> None:
-        schema = sample.with_name("schema.xsd")
-        if schema.exists():
-            etree.XMLSchema(etree.parse(schema)).assertValid(etree.parse(sample))
-
         for handler, writer in (
             (LxmlEventHandler, LxmlEventWriter),
             (XmlEventHandler, XmlEventWriter),

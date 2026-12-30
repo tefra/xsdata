@@ -179,7 +179,10 @@ jobs:
         run: uv pip install -e .[test]
       - name: Verify
         run: |
-          pytest --noconftest -k "not lxml and not tree" tests/formats/dataclass/test_round_trip.py
+          pytest tests/formats/dataclass/parsers/handlers/test_native.py \
+            tests/formats/dataclass/serializers/writers/test_native.py \
+            tests/formats/dataclass/serializers/test_code.py \
+            tests/integration/test_type_mapping.py
           xsdata | xargs -0 python -c "import sys; assert 'Install cli' in sys.argv[1]"
   pre-commit:
     name: Pre-commit Hooks

@@ -1,11 +1,12 @@
 # Fixtures
 
 Everything is in a folder of what it's made from: `dtd`, `json`, `wsdl`, `xml` or `xsd`.
-Each folder in there is a case. `tests/integration/test_cases.py` generates its models,
-reads and writes every document, and checks that nothing got lost.
+Each folder in there is a case. The tests in `tests/integration`, like
+`test_xsd_cases.py`, generate its models, read and write every document, and check that
+nothing got lost.
 
-**Add a case when you need a schema or a document to show what your change does**, next to
-the unit tests, even if the samples or the W3C suite already cover it. It has to fail
+**Add a case when you need a schema or a document to show what your change does**, next
+to the unit tests, even if the samples or the W3C suite already cover it. It has to fail
 without your change.
 
 - Name the case after the problem, like `xsd/empty_and_nil`.
@@ -19,6 +20,19 @@ without your change.
 The models aren't committed, unless a test or a docs page needs them. For those, add an
 empty `__init__.py`, and the test writes the models next to it.
 
-`python` has the handwritten models, and the ones that no case generates. Changes that
-only show with handwritten models, in the SOAP client, the command line or an error
+`python` has the Python objects of the cases, and the models that the docs show.
+
+Any other model is made in the test that needs it, or in `setUp`, with only the fields
+that the test uses:
+
+```python
+Shape = make.model("Shape", name=make.element(str))
+Circle = make.model("Circle", Shape, size=make.element(int | None, default=None))
+```
+
+There are no shared models, so a change in one test can't break another. The models are
+gone when their test ends, that's why the factory refuses to make them at the top of a
+file.
+
+Changes that only show without a schema, in the SOAP client, the command line or an error
 message only need a unit test.

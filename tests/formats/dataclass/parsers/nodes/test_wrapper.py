@@ -1,6 +1,6 @@
-from dataclasses import dataclass, field
 from unittest import TestCase
 
+from tests import make
 from xsdata.exceptions import ParserError
 from xsdata.formats.dataclass.parsers import XmlParser
 
@@ -10,17 +10,10 @@ class WrapperTests(TestCase):
         self.parser = XmlParser()
 
     def test_namespace(self) -> None:
-        @dataclass
-        class NamespaceWrapper:
-            items: list[str] = field(
-                metadata={
-                    "wrapper": "Items",
-                    "type": "Element",
-                    "name": "item",
-                    "namespace": "ns",
-                }
-            )
-
+        NamespaceWrapper = make.model(
+            "NamespaceWrapper",
+            items=make.element(list[str], wrapper="Items", name="item", namespace="ns"),
+        )
         xml = '<NamespaceWrapper xmlns:foo="ns"><foo:Items><foo:item>a</foo:item><foo:item>b</foo:item></foo:Items></NamespaceWrapper>'
         obj = self.parser.from_string(xml, clazz=NamespaceWrapper)
         self.assertIsInstance(obj, NamespaceWrapper)
@@ -30,16 +23,12 @@ class WrapperTests(TestCase):
         self.assertEqual(obj.items[1], "b")
 
     def test_primitive(self) -> None:
-        @dataclass
-        class PrimitiveWrapper:
-            primitive_list: list[str] = field(
-                metadata={
-                    "wrapper": "PrimitiveList",
-                    "type": "Element",
-                    "name": "Value",
-                }
-            )
-
+        PrimitiveWrapper = make.model(
+            "PrimitiveWrapper",
+            primitive_list=make.element(
+                list[str], wrapper="PrimitiveList", name="Value"
+            ),
+        )
         xml = r"<PrimitiveWrapper><PrimitiveList><Value>Value 1</Value><Value>Value 2</Value></PrimitiveList></PrimitiveWrapper>"
         obj = self.parser.from_string(xml, clazz=PrimitiveWrapper)
         self.assertTrue(hasattr(obj, "primitive_list"))
@@ -56,16 +45,13 @@ class WrapperTests(TestCase):
         self.assertEqual("Unknown attribute PrimitiveList:a", str(cm.exception))
 
     def test_element(self) -> None:
-        @dataclass
-        class ElementObject:
-            content: str = field(metadata={"type": "Element"})
-
-        @dataclass
-        class ElementWrapper:
-            elements: list[ElementObject] = field(
-                metadata={"wrapper": "Elements", "type": "Element", "name": "Object"}
-            )
-
+        ElementObject = make.model("ElementObject", content=make.element(str))
+        ElementWrapper = make.model(
+            "ElementWrapper",
+            elements=make.element(
+                list[ElementObject], wrapper="Elements", name="Object"
+            ),
+        )
         xml = "<ElementWrapper><Elements><Object><content>Hello</content></Object><Object><content>World</content></Object></Elements></ElementWrapper>"
         obj = self.parser.from_string(xml, clazz=ElementWrapper)
         self.assertTrue(hasattr(obj, "elements"))
@@ -77,28 +63,19 @@ class WrapperTests(TestCase):
         self.assertEqual(obj.elements[1].content, "World")
 
     def test_reused_item_name(self) -> None:
-        @dataclass
-        class Foo:
-            class Meta:
-                name = "Property"
+        Foo = make.model(
+            "Foo", meta={"name": "Property"}, foo_id=make.attribute(int, name="Foo-Id")
+        )
 
-            foo_id: int = field(metadata={"name": "Foo-Id", "type": "Attribute"})
+        Bar = make.model(
+            "Bar", meta={"name": "Property"}, bar_id=make.attribute(str, name="Bar-Id")
+        )
 
-        @dataclass
-        class Bar:
-            class Meta:
-                name = "Property"
-
-            bar_id: str = field(metadata={"name": "Bar-Id", "type": "Attribute"})
-
-        @dataclass
-        class Response:
-            foos: list[Foo] = field(
-                metadata={"wrapper": "Foos", "name": "Property", "type": "Element"}
-            )
-            bars: list[Bar] = field(
-                metadata={"wrapper": "Bars", "name": "Property", "type": "Element"}
-            )
+        Response = make.model(
+            "Response",
+            foos=make.element(list[Foo], wrapper="Foos", name="Property"),
+            bars=make.element(list[Bar], wrapper="Bars", name="Property"),
+        )
 
         xml = (
             "<Response>"
@@ -111,12 +88,11 @@ class WrapperTests(TestCase):
         self.assertEqual([Bar(bar_id="3"), Bar(bar_id="4")], obj.bars)
 
     def test_sibling_with_same_name_as_wrapped(self) -> None:
-        @dataclass
-        class Doc:
-            item: list[int] = field(metadata={"type": "Element"})
-            items: list[int] = field(
-                metadata={"wrapper": "items", "name": "item", "type": "Element"}
-            )
+        Doc = make.model(
+            "Doc",
+            item=make.element(list[int]),
+            items=make.element(list[int], wrapper="items", name="item"),
+        )
 
         xml = "<Doc><item>1</item><items><item>2</item><item>3</item></items></Doc>"
         obj = self.parser.from_string(xml, clazz=Doc)

@@ -1,21 +1,8 @@
 import copy
-from dataclasses import dataclass, field, make_dataclass
 from unittest import mock
 from xml.etree import ElementTree as etree
 
-from tests.fixtures.python.models import (
-    AttrsType,
-    ExtendedListType,
-    ExtendedType,
-    FixedType,
-    NillableType,
-    Paragraph,
-    SequentialType,
-    Span,
-    TypeA,
-    TypeB,
-    TypeC,
-)
+from tests import make
 from tests.fixtures.xsd.books import Books
 from xsdata.exceptions import ParserError
 from xsdata.formats.dataclass.context import XmlContext
@@ -40,6 +27,7 @@ from xsdata.utils.testing import FactoryTestCase, XmlMetaFactory, XmlVarFactory
 
 class ElementNodeTests(FactoryTestCase):
     def setUp(self) -> None:
+        TypeC = make.model("TypeC", x=int, y=str, z=float)
         super().setUp()
         self.context = XmlContext()
         self.meta = XmlMetaFactory.create(clazz=TypeC, qname="foo", wildcards=[])
@@ -53,6 +41,14 @@ class ElementNodeTests(FactoryTestCase):
         )
 
     def test_bind(self) -> None:
+        SequentialType = make.model(
+            "SequentialType",
+            a0=make.attribute(str | None, default=None),
+            a1=make.attributes(dict[str, str], default_factory=dict),
+            x0=make.text(int | None, default=None),
+            x1=make.element(list[int], default_factory=list),
+            x2=make.element(list[int], default_factory=list),
+        )
         node = ElementNode(
             position=0,
             meta=self.context.build(SequentialType),
@@ -76,13 +72,10 @@ class ElementNodeTests(FactoryTestCase):
         self.assertEqual(("foo", None), objects[-1])
 
     def test_bind_nil_value_without_required_content(self) -> None:
-        element = {"type": "Element"}
-        fixture = make_dataclass(
+        fixture = make.model(
             "Fixture",
-            [
-                ("reason", str, field(metadata={"type": "Attribute"})),
-                ("value", int | None, field(default=None, metadata=element)),
-            ],
+            reason=make.attribute(str),
+            value=make.element(int | None, default=None),
         )
         self.node.meta = self.context.build(fixture)
         self.node.attrs = {QNames.XSI_NIL: "true", "reason": "r"}
@@ -93,43 +86,41 @@ class ElementNodeTests(FactoryTestCase):
         self.assertEqual(("foo", fixture(reason="r")), objects[-1])
 
         self.node.attrs = {QNames.XSI_NIL: "true"}
-        fixture = make_dataclass(
+        fixture = make.model(
             "Fixture",
-            [
-                ("value", int | None, field(metadata=element)),
-                ("items", list[int], field(default_factory=list, metadata=element)),
-            ],
+            value=make.element(int | None),
+            items=make.element(list[int], default_factory=list),
         )
         self.node.meta = self.context.build(fixture)
         self.assertTrue(self.node.bind("foo", None, None, objects))
         self.assertEqual(("foo", fixture(value=None)), objects[-1])
 
         self.node.attrs["reason"] = "r"
-        text = {"type": "Text", "nillable": True}
-        fixture = make_dataclass(
+        fixture = make.model(
             "Fixture",
-            [
-                ("value", str | None, field(metadata=text)),
-                ("reason", str, field(default="", metadata={"type": "Attribute"})),
-            ],
+            value=make.text(str | None, nillable=True),
+            reason=make.attribute(str, default=""),
         )
         self.node.meta = self.context.build(fixture)
         self.assertTrue(self.node.bind("foo", None, None, objects))
         self.assertEqual(("foo", fixture(value=None, reason="r")), objects[-1])
 
-        nillable = {**element, "nillable": True}
-        fixture = make_dataclass(
+        fixture = make.model(
             "Fixture",
-            [
-                ("value", int | None, field(metadata=nillable)),
-                ("reason", str, field(default="", metadata={"type": "Attribute"})),
-            ],
+            value=make.element(int | None, nillable=True),
+            reason=make.attribute(str, default=""),
         )
         self.node.meta = self.context.build(fixture)
         self.assertTrue(self.node.bind("foo", None, None, objects))
         self.assertEqual(("foo", None), objects[-1])
 
     def test_bind_nillable_type(self) -> None:
+        NillableType = make.model(
+            "NillableType",
+            meta={"nillable": True},
+            value=make.var(str | None, default="abc"),
+        )
+
         self.node.meta = self.context.build(NillableType)
         self.node.xsi_nil = True
 
@@ -137,16 +128,17 @@ class ElementNodeTests(FactoryTestCase):
         self.assertTrue(self.node.bind("foo", None, None, objects))
         self.assertEqual(("foo", NillableType(None)), objects[-1])
 
-        fixture = make_dataclass(
-            "Fixture",
-            [("value", int | None, field(metadata={"type": "Element"}))],
-            namespace={"Meta": type("Meta", (), {"nillable": True})},
+        fixture = make.model(
+            "Fixture", meta={"nillable": True}, value=make.element(int | None)
         )
         self.node.meta = self.context.build(fixture)
         self.assertTrue(self.node.bind("foo", None, None, objects))
         self.assertEqual(("foo", fixture(value=None)), objects[-1])
 
     def test_bind_fixed_value(self) -> None:
+        FixedType = make.model(
+            "FixedType", value=make.var(str, init=False, default="abc")
+        )
         self.node.meta = self.context.build(FixedType)
 
         objects = []
@@ -154,6 +146,7 @@ class ElementNodeTests(FactoryTestCase):
         self.assertEqual(("foo", FixedType()), objects[-1])
 
     def test_bind_with_derived_element(self) -> None:
+        TypeA = make.model("TypeA", x=int)
         self.node.meta = self.context.build(TypeA)
         self.node.derived_factory = DerivedElement
 
@@ -163,6 +156,12 @@ class ElementNodeTests(FactoryTestCase):
         self.assertEqual(DerivedElement("foo", TypeA(2)), objects[-1][1])
 
     def test_bind_with_wildcard_var(self) -> None:
+        TypeA = make.model("TypeA", x=int)
+        ExtendedType = make.model(
+            "ExtendedType",
+            a=make.element(TypeA | None, default=None),
+            wildcard=make.wildcard(object | None, default=None),
+        )
         self.node.meta = self.context.build(ExtendedType)
         self.node.attrs = {"a": "b"}
         self.node.ns_map = {"ns0": "xsdata"}
@@ -183,6 +182,7 @@ class ElementNodeTests(FactoryTestCase):
         self.assertEqual(expected, objects[-1][1])
 
     def test_bind_with_mixed_flag_true(self) -> None:
+        TypeB = make.model("TypeB", x=int, y=str)
         self.node.meta = self.context.build(TypeB)
         self.node.attrs = {"a": "b"}
         self.node.ns_map = {"ns0": "xsdata"}
@@ -200,6 +200,11 @@ class ElementNodeTests(FactoryTestCase):
         self.assertEqual(" tail ", objects[-1][1])
 
     def test_bind_with_mixed_content_var(self) -> None:
+        Paragraph = make.model(
+            "Paragraph",
+            meta={"name": "p"},
+            content=make.wildcard(list[object], default_factory=list, mixed=True),
+        )
         self.node.meta = self.context.build(Paragraph)
         self.node.attrs = {"a": "b"}
         self.node.ns_map = {"ns0": "xsdata"}
@@ -211,16 +216,13 @@ class ElementNodeTests(FactoryTestCase):
         self.assertListEqual([("foo", expected)], objects)
 
     def test_bind_with_mixed_content_choices(self) -> None:
-        metadata = {
-            "type": "Wildcard",
-            "mixed": True,
-            "choices": (
-                {"name": "hex", "type": bytes, "format": "base16"},
-                {"name": "num", "type": int, "nillable": True},
-            ),
-        }
-        fixture = make_dataclass(
-            "Fixture", [("content", list[object], field(metadata=metadata))]
+        choices = (
+            {"name": "hex", "type": bytes, "format": "base16"},
+            {"name": "num", "type": int, "nillable": True},
+        )
+        fixture = make.model(
+            "Fixture",
+            content=make.wildcard(list[object], mixed=True, choices=choices),
         )
         self.node.meta = self.context.build(fixture)
 
@@ -237,6 +239,12 @@ class ElementNodeTests(FactoryTestCase):
         self.assertListEqual([("foo", expected)], objects)
 
     def test_bind_with_child_tail_and_wildcard_var(self) -> None:
+        TypeA = make.model("TypeA", x=int)
+        ExtendedType = make.model(
+            "ExtendedType",
+            a=make.element(TypeA | None, default=None),
+            wildcard=make.wildcard(object | None, default=None),
+        )
         parser = XmlParser(context=self.context)
         xml = "<ExtendedType><a>1</a>tail</ExtendedType>"
 
@@ -244,8 +252,7 @@ class ElementNodeTests(FactoryTestCase):
         self.assertEqual(ExtendedType(a=TypeA(1)), actual)
 
     def test_bind_text_with_missing_text(self) -> None:
-        text = {"type": "Text"}
-        fixture = make_dataclass("Fixture", [("value", str, field(metadata=text))])
+        fixture = make.model("Fixture", value=make.text(str))
         self.node.meta = self.context.build(fixture)
 
         params = {}
@@ -253,8 +260,7 @@ class ElementNodeTests(FactoryTestCase):
         self.assertEqual({"value": ""}, params)
 
     def test_bind_text_with_missing_bytes_text(self) -> None:
-        text = {"type": "Text", "format": "base64"}
-        fixture = make_dataclass("Fixture", [("value", bytes, field(metadata=text))])
+        fixture = make.model("Fixture", value=make.text(bytes, format="base64"))
         self.node.meta = self.context.build(fixture)
 
         params = {}
@@ -262,8 +268,7 @@ class ElementNodeTests(FactoryTestCase):
         self.assertEqual({"value": b""}, params)
 
     def test_bind_text_with_missing_text_and_unsupported_var(self) -> None:
-        text = {"type": "Text"}
-        fixture = make_dataclass("Fixture", [("value", int, field(metadata=text))])
+        fixture = make.model("Fixture", value=make.text(int))
         self.node.meta = self.context.build(fixture)
 
         params = {}
@@ -271,10 +276,8 @@ class ElementNodeTests(FactoryTestCase):
         self.assertEqual({}, params)
 
     def test_bind_text_with_empty_value(self) -> None:
-        text = {"type": "Text"}
-        child = make_dataclass("Child", [("value", int, field(metadata=text))])
-        element = {"type": "Element", "empty_value": "5"}
-        parent = make_dataclass("Parent", [("child", child, field(metadata=element))])
+        child = make.model("Child", value=make.text(int))
+        parent = make.model("Parent", child=make.element(child, empty_value="5"))
         self.node.meta = self.context.build(parent)
         var = next(self.node.meta.find_children("child"))
 
@@ -292,6 +295,13 @@ class ElementNodeTests(FactoryTestCase):
                 self.assertEqual({"value": expected}, params)
 
     def test_bind_wild_text(self) -> None:
+        ExtendedListType = make.model(
+            "ExtendedListType",
+            wildcard=make.wildcard(list[object], default_factory=list),
+        )
+        ExtendedType = make.model(
+            "ExtendedType", wildcard=make.wildcard(object | None, default=None)
+        )
         self.node.meta = self.context.build(ExtendedType)
         var = self.node.meta.wildcards[0]
 
@@ -326,13 +336,12 @@ class ElementNodeTests(FactoryTestCase):
         self.assertEqual({"wildcard": ["first", "txt"]}, params)
 
     def test_bind_wild_text_skips_attributes_with_a_field(self) -> None:
-        @dataclass
-        class Extensible:
-            index: int = field(metadata={"type": "Attribute"})
-            others: dict[str, str] = field(
-                metadata={"type": "Attributes", "namespace": "urn:o"}
-            )
-            content: object = field(metadata={"type": "Wildcard"})
+        Extensible = make.model(
+            "Extensible",
+            index=make.attribute(int),
+            others=make.attributes(dict[str, str], namespace="urn:o"),
+            content=make.wildcard(object),
+        )
 
         self.node.meta = self.context.build(Extensible)
         self.node.attrs = {"index": "1", "{urn:o}a": "b", "unknown": "c"}
@@ -343,6 +352,12 @@ class ElementNodeTests(FactoryTestCase):
         self.assertEqual({"content": expected}, params)
 
     def test_bind_attrs(self) -> None:
+        AttrsType = make.model(
+            "AttrsType",
+            index=make.attribute(int),
+            attrs=make.attributes(dict[str, str], namespace="##any"),
+            fixed=make.attribute(str, init=False, default="ignored"),
+        )
         self.node.meta = self.context.build(AttrsType)
         self.node.attrs = {
             "index": "0",
@@ -358,6 +373,12 @@ class ElementNodeTests(FactoryTestCase):
         self.assertEqual(expected, params)
 
     def test_bind_attrs_with_fail_on_unknown_attributes(self) -> None:
+        AttrsType = make.model(
+            "AttrsType",
+            index=make.attribute(int),
+            attrs=make.attributes(dict[str, str], namespace="##any"),
+            fixed=make.attribute(str, init=False, default="ignored"),
+        )
         self.node.meta = self.context.build(AttrsType)
         self.node.config.fail_on_unknown_attributes = True
         self.node.attrs = {
@@ -374,6 +395,12 @@ class ElementNodeTests(FactoryTestCase):
         self.assertEqual(expected, params)
 
     def test_bind_with_fail_on_unknown_attributes(self) -> None:
+        TypeA = make.model("TypeA", x=int)
+        ExtendedType = make.model(
+            "ExtendedType",
+            a=make.element(TypeA | None, default=None),
+            wildcard=make.wildcard(object | None, default=None),
+        )
         self.node.meta = self.context.build(ExtendedType)
         self.node.config.fail_on_unknown_attributes = True
         self.node.attrs = {"a": "b"}
@@ -385,6 +412,9 @@ class ElementNodeTests(FactoryTestCase):
         self.assertEqual("Unknown attribute ExtendedType:a", str(cm.exception))
 
     def test_bind_with_fail_on_unknown_attributes_ignores_xsi_attributes(self) -> None:
+        ExtendedType = make.model(
+            "ExtendedType", wildcard=make.wildcard(object | None, default=None)
+        )
         self.node.meta = self.context.build(ExtendedType)
         self.node.config.fail_on_unknown_attributes = True
         self.node.attrs = {QNames.XSI_TYPE: "b"}
@@ -395,6 +425,13 @@ class ElementNodeTests(FactoryTestCase):
 
     @mock.patch("xsdata.formats.dataclass.parsers.nodes.element.logger.warning")
     def test_bind_objects(self, mock_warning) -> None:
+        TypeC = make.model(
+            "TypeC",
+            x=int,
+            y=str,
+            z=float,
+            fixed=make.var(str, init=False, default="ignored"),
+        )
         self.node.meta = self.context.build(TypeC)
 
         objects = [("x", 1), ("x", 2), ("z", 3.0), ("fixed", "ignored")]
@@ -406,8 +443,11 @@ class ElementNodeTests(FactoryTestCase):
         mock_warning.assert_called_once_with("Unassigned parsed object %s", "x")
 
     def test_bind_wild_var(self) -> None:
+        ExtendedType = make.model(
+            "ExtendedType", wildcard=make.wildcard(object | None, default=None)
+        )
         self.node.meta = self.context.build(ExtendedType)
-        x = make_dataclass("x", [("value", int)])
+        x = make.model("x", value=int)
 
         params = {}
         objects = [("x", x(1)), ("y", 2), ("z", 3.0)]
@@ -424,6 +464,10 @@ class ElementNodeTests(FactoryTestCase):
         self.assertEqual(expected, params)
 
     def test_bind_wild_list_var(self) -> None:
+        ExtendedListType = make.model(
+            "ExtendedListType",
+            wildcard=make.wildcard(list[object], default_factory=list),
+        )
         self.node.meta = self.context.build(ExtendedListType)
 
         params = {}
@@ -439,13 +483,10 @@ class ElementNodeTests(FactoryTestCase):
         self.assertEqual(expected, params)
 
     def test_bind_object_with_fixed_value(self) -> None:
-        metadata = {"type": "Element"}
-        fixture = make_dataclass(
+        fixture = make.model(
             "Fixture",
-            [
-                ("a", str, field(init=False, default="x", metadata=metadata)),
-                ("b", list[str], field(init=False, metadata=metadata)),
-            ],
+            a=make.element(str, init=False, default="x"),
+            b=make.element(list[str], init=False),
         )
         self.node.meta = self.context.build(fixture)
 
@@ -471,32 +512,27 @@ class ElementNodeTests(FactoryTestCase):
         expected = AnyElement(qname="a", text="foo")
         self.assertEqual(expected, actual)
 
-        fixture = make_dataclass("Fixture", [("content", str)])
+        fixture = make.model("Fixture", content=str)
         actual = self.node.prepare_generic_value("a", fixture("foo"))
         self.assertEqual(fixture("foo"), actual)
 
     def test_bind_untyped_choice_keeps_the_element_name(self) -> None:
-        note = make_dataclass("Note", [("content", str)])
-        long_span = make_dataclass("LongSpan", [], bases=(Span,))
-        fixture = make_dataclass(
+        Span = make.model(
+            "Span", meta={"name": "span", "target_namespace": "xsdata"}, content=str
+        )
+        note = make.model("Note", content=str)
+        long_span = make.model("LongSpan", Span)
+        fixture = make.model(
             "Fixture",
-            [
-                (
-                    "choice",
-                    list[object],
-                    field(
-                        metadata={
-                            "type": "Elements",
-                            "choices": (
-                                {"name": "ref", "type": str},
-                                {"name": "num", "type": int},
-                                {"name": "span", "type": Span},
-                                {"name": "all", "type": object},
-                            ),
-                        }
-                    ),
-                )
-            ],
+            choice=make.elements(
+                list[object],
+                choices=(
+                    {"name": "ref", "type": str},
+                    {"name": "num", "type": int},
+                    {"name": "span", "type": Span},
+                    {"name": "all", "type": object},
+                ),
+            ),
         )
         xml = (
             f'<Fixture xmlns:xs="{Namespace.XS.uri}" xmlns:xsi="{Namespace.XSI.uri}"'
@@ -533,6 +569,12 @@ class ElementNodeTests(FactoryTestCase):
         )
 
     def test_bind_tail_of_non_wildcard_attaches_to_wildcard_parent(self) -> None:
+        Span = make.model("Span", meta={"name": "span"}, content=str)
+        Paragraph = make.model(
+            "Paragraph",
+            meta={"name": "p"},
+            content=make.wildcard(list[object], default_factory=list, mixed=True),
+        )
         self.node.meta = self.context.build(Paragraph)
         expected_inner_node = Span(content="This is a note inside the paragraph.")
         expected_first_text = "This is before the note."
@@ -585,6 +627,11 @@ class ElementNodeTests(FactoryTestCase):
         self.assertListEqual(objects, [("p", expected_outer_node)])
 
     def test_bind_tail_of_wildcard_attaches_to_wildcard_parent(self) -> None:
+        Paragraph = make.model(
+            "Paragraph",
+            meta={"name": "p"},
+            content=make.wildcard(list[object], default_factory=list, mixed=True),
+        )
         self.node.meta = self.context.build(Paragraph)
         subparagraph = Paragraph(
             content=["This is a subparagraph inside the paragraph."],
@@ -606,6 +653,7 @@ class ElementNodeTests(FactoryTestCase):
         self.assertEqual(result, expected)
 
     def test_child(self) -> None:
+        TypeC = make.model("TypeC", x=int)
         var = XmlVarFactory.create(xml_type=XmlType.ELEMENT, name="a", types=(TypeC,))
         attrs = {"a": "b"}
         ns_map = {"ns0": "xsdata"}
@@ -619,6 +667,7 @@ class ElementNodeTests(FactoryTestCase):
         self.assertEqual(position, actual.position)
 
     def test_child_with_unique_element(self) -> None:
+        TypeC = make.model("TypeC", x=int)
         single = XmlVarFactory.create(
             index=1, xml_type=XmlType.ELEMENT, name="cc", types=(TypeC,)
         )
@@ -677,6 +726,8 @@ class ElementNodeTests(FactoryTestCase):
                 self.assertEqual("Unknown attribute a:b", str(cm.exception))
 
     def test_build_node_with_dataclass_union_var(self) -> None:
+        TypeB = make.model("TypeB", x=int, y=str)
+        TypeC = make.model("TypeC", x=int, y=str, z=float)
         var = XmlVarFactory.create(
             xml_type=XmlType.ELEMENT,
             name="a",
@@ -697,6 +748,7 @@ class ElementNodeTests(FactoryTestCase):
     @mock.patch.object(ParserUtils, "xsi_type", return_value="foo")
     @mock.patch.object(XmlContext, "fetch")
     def test_build_node_with_dataclass_var(self, mock_ctx_fetch, mock_xsi_type) -> None:
+        TypeC = make.model("TypeC", x=int, y=str, z=float)
         var = XmlVarFactory.create(
             xml_type=XmlType.ELEMENT,
             name="a",
@@ -723,6 +775,7 @@ class ElementNodeTests(FactoryTestCase):
     def test_build_node_with_dataclass_var_and_mismatch_xsi_type(
         self, mock_ctx_fetch, mock_xsi_type
     ) -> None:
+        TypeB = make.model("TypeB", x=int, y=str)
         var = XmlVarFactory.create(
             xml_type=XmlType.ELEMENT,
             name="a",
@@ -750,6 +803,7 @@ class ElementNodeTests(FactoryTestCase):
     def test_build_node_with_dataclass_var_validates_nillable(
         self, mock_ctx_fetch
     ) -> None:
+        TypeC = make.model("TypeC", x=int, y=str, z=float)
         var = XmlVarFactory.create(xml_type=XmlType.ELEMENT, name="a", types=(TypeC,))
         ns_map = {}
         nillable_meta = copy.deepcopy(self.meta)
@@ -845,7 +899,7 @@ class ElementNodeTests(FactoryTestCase):
             any_type=True,
         )
         attrs = {}
-        a = make_dataclass("a", [("a", int)])
+        a = make.model("a", a=int)
         actual = self.node.build_node(var.qname, var, attrs, {}, 10)
 
         self.assertIsInstance(actual, ElementNode)

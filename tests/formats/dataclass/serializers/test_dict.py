@@ -1,10 +1,9 @@
-from dataclasses import field, make_dataclass
 from datetime import date
 from enum import Enum, StrEnum
 from unittest.case import TestCase
 
+from tests import make
 from tests.fixtures.python.datatypes import Telephone
-from tests.fixtures.python.models import Wrapper
 from tests.fixtures.xsd.books import BookForm, Books
 from xsdata.formats.dataclass.models.generics import AnyElement, DerivedElement
 from xsdata.formats.dataclass.serializers import DictEncoder, DictFactory
@@ -100,6 +99,19 @@ class DictEncoderTests(TestCase):
         self.assertEqual("30-234-56783", actual)
 
     def test_convert_wrapper(self) -> None:
+        Charlie = make.model(
+            "Charlie", value=str, lang=make.attribute(object | None, default=None)
+        )
+        Wrapper = make.model(
+            "Wrapper",
+            alphas=make.element(str, wrapper="alphas", name="alpha"),
+            bravos=make.element(
+                list[int], default_factory=list, wrapper="bravos", name="bravo"
+            ),
+            charlies=make.element(
+                list[Charlie], default_factory=list, wrapper="charlies", name="charlie"
+            ),
+        )
         obj = Wrapper(alphas="value")
         value = self.encoder.encode(obj)
         expected = {
@@ -120,15 +132,8 @@ class DictEncoderTests(TestCase):
             {"name": "magic", "type": Magic, "format": "base16"},
             {"name": "x", "type": int},
         ]
-        compound = make_dataclass(
-            "Compound",
-            [
-                (
-                    "choice",
-                    list[object],
-                    field(metadata={"type": "Elements", "choices": choices}),
-                )
-            ],
+        compound = make.model(
+            "Compound", choice=make.elements(list[object], choices=choices)
         )
         obj = compound(
             [b"a", date(2020, 1, 2), Magic.PNG, 1, DerivedElement("raw", b"a")]

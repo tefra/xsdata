@@ -332,6 +332,22 @@ class GeneratorSubstitution:
     search: str = field(metadata={"type": "Attribute", "required": True})
     replace: str = field(metadata={"type": "Attribute", "required": True})
 
+    def __post_init__(self):
+        """Post initialization method.
+
+        Raises:
+            CodegenError: If the search or replace pattern is invalid.
+        """
+        try:
+            re.sub(self.search, self.replace, "")
+        except (re.error, IndexError) as e:
+            raise CodegenError(
+                f"Invalid substitution: {e}",
+                type=self.type.value,
+                search=self.search,
+                replace=self.replace,
+            )
+
 
 @dataclass
 class GeneratorExtension:

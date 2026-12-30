@@ -11,6 +11,8 @@ from xsdata.models.config import (
     GeneratorConfig,
     GeneratorExtension,
     GeneratorOutput,
+    GeneratorSubstitution,
+    ObjectType,
     OutputFormat,
 )
 
@@ -186,6 +188,19 @@ class GeneratorConfigTests(TestCase):
                 "Generic Collections, requires frozen=False, reverting...",
                 str(w[-1].message),
             )
+
+    def test_substitution_with_invalid_pattern(self) -> None:
+        cases = [("(", "x"), ("a", r"\1"), ("a", r"\g<b>")]
+        for search, replace in cases:
+            with self.subTest(search=search, replace=replace):
+                with self.assertRaises(CodegenError) as cm:
+                    GeneratorSubstitution(ObjectType.CLASS, search, replace)
+
+                self.assertIn(str(cm.exception.__context__), str(cm.exception))
+                self.assertEqual(
+                    {"type": "class", "search": search, "replace": replace},
+                    cm.exception.meta,
+                )
 
     def test_extension_with_invalid_import_string(self) -> None:
         cases = [None, "", "bar"]

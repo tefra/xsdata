@@ -3,6 +3,7 @@ from unittest import mock
 
 from xsdata.codegen.mappers import DtdMapper
 from xsdata.codegen.models import Class, Restrictions
+from xsdata.codegen.parsers import DtdParser
 from xsdata.models.dtd import (
     DtdAttributeDefault,
     DtdAttributeType,
@@ -32,6 +33,19 @@ class DtdMapperTests(FactoryTestCase):
             self.assertIsInstance(cls, Class)
             self.assertEqual(cls.location, dtd.location)
 
+    def test_map_with_namespaces(self) -> None:
+        source = (
+            b"<!ELEMENT p:root (p:same, none, undeclared)>"
+            b'<!ATTLIST p:root xmlns:p CDATA #FIXED "a">'
+            b"<!ELEMENT p:same EMPTY>"
+            b"<!ELEMENT none EMPTY>"
+        )
+        dtd = DtdParser.parse(source, "http://localhost/a.dtd")
+
+        root = next(DtdMapper.map(dtd))
+
+        self.assertEqual([None, "", None], [attr.namespace for attr in root.attrs])
+
     @mock.patch.object(DtdMapper, "build_attributes")
     @mock.patch.object(DtdMapper, "build_elements")
     def test_build_class(self, mock_build_elements, mock_build_attributes) -> None:
@@ -42,6 +56,7 @@ class DtdMapperTests(FactoryTestCase):
         actual = DtdMapper.build_class(element, "tests.dtd")
         expected = ClassFactory.create(
             qname="{xsdata}root",
+            namespace="xsdata",
             ns_map=element.ns_map,
             tag=Tag.ELEMENT,
             location=location,

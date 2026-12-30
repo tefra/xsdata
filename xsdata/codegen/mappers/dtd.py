@@ -32,8 +32,16 @@ class DtdMapper:
         Yields:
             An iterator of mapped classes.
         """
+        elements = {element.name: element for element in dtd.elements}
         for element in dtd.elements:
-            yield cls.build_class(element, dtd.location)
+            target = cls.build_class(element, dtd.location)
+            for attr in target.attrs:
+                child = elements.get(attr.name)
+                if child and attr.tag == Tag.ELEMENT:
+                    attr.types[0].qname = child.qname
+                    if child.namespace != target.namespace:
+                        attr.namespace = child.namespace or ""
+            yield target
 
     @classmethod
     def build_class(cls, element: DtdElement, location: str) -> Class:
@@ -48,6 +56,7 @@ class DtdMapper:
         """
         target = Class(
             qname=element.qname,
+            namespace=element.namespace,
             ns_map=element.ns_map,
             tag=Tag.ELEMENT,
             location=location,
@@ -80,7 +89,7 @@ class DtdMapper:
         attr_type = cls.build_attribute_type(target, attribute)
         attr = Attr(
             name=attribute.name,
-            namespace=target.ns_map.get(attribute.prefix),
+            namespace=attribute.prefix and target.ns_map.get(attribute.prefix),
             tag=Tag.ATTRIBUTE,
             types=[attr_type],
         )

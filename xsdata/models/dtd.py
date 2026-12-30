@@ -1,4 +1,5 @@
 import enum
+from collections.abc import Iterator
 from dataclasses import dataclass
 from typing import Optional
 
@@ -102,6 +103,15 @@ class DtdContent:
     left: Optional["DtdContent"]
     right: Optional["DtdContent"]
 
+    def names(self) -> Iterator[str]:
+        """Yield the names of all the elements in the content."""
+        if self.name:
+            yield self.name
+
+        for content in (self.left, self.right):
+            if content:
+                yield from content.names()
+
 
 @dataclass
 class DtdElement:
@@ -124,10 +134,14 @@ class DtdElement:
     ns_map: dict
 
     @property
+    def namespace(self) -> str | None:
+        """Return the element namespace."""
+        return self.ns_map.get(self.prefix)
+
+    @property
     def qname(self) -> str:
         """Return the element qualified name."""
-        namespace = self.ns_map.get(self.prefix)
-        return build_qname(namespace, self.name)
+        return build_qname(self.namespace, self.name)
 
 
 @dataclass

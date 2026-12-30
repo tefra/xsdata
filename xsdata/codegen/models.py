@@ -236,6 +236,7 @@ class AttrType(CodegenModel):
         qname: The namespace qualified name
         alias: The type alias
         reference: The type reference number
+        origin: The origin of the outer class a nested class shares, if any
         native: Specifies if it's python native type
         forward: Specifies if it's a forward reference
         circular: Specifies if it's a circular reference
@@ -247,6 +248,7 @@ class AttrType(CodegenModel):
     qname: str
     alias: str | None = field(default=None, compare=False)
     reference: int = field(default=0, compare=False)
+    origin: int = field(default=0, compare=False)
     native: bool = field(default=False)
     forward: bool = field(default=False)
     circular: bool = field(default=False)
@@ -550,6 +552,7 @@ class Class(CodegenModel):
 
     Attributes:
         ref: The number the types use to reference this class
+        origin: The number all the copies of a class share
     """
 
     qname: str
@@ -577,6 +580,7 @@ class Class(CodegenModel):
     content: dict[str, list[Place]] = field(default_factory=dict, compare=False)
     accepts_nil: bool = field(default=False, compare=False)
     ref: int = field(default_factory=unique_id, init=False, compare=False, repr=False)
+    origin: int = field(default_factory=unique_id, compare=False, repr=False)
 
     def clone_nested(self) -> None:
         """Replace the nested models of a new copy with clones."""

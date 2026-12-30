@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:a="urn:a" targetNamespace="urn:a" elementFormDefault="qualified">
+  <!-- A group leads back to itself, and an element name repeats deeper inside: https://github.com/tefra/xsdata/pull/1434 -->
+  <xs:element name="root">
+    <xs:complexType>
+      <xs:group ref="a:g"/>
+    </xs:complexType>
+  </xs:element>
+  <xs:group name="g">
+    <xs:sequence>
+      <xs:element name="dir" minOccurs="0">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:group ref="a:g"/>
+            <xs:element name="x" minOccurs="0">
+              <xs:complexType>
+                <xs:sequence>
+                  <xs:element name="dir">
+                    <xs:complexType>
+                      <xs:sequence>
+                        <xs:element name="n" type="xs:int"/>
+                      </xs:sequence>
+                    </xs:complexType>
+                  </xs:element>
+                </xs:sequence>
+              </xs:complexType>
+            </xs:element>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+    </xs:sequence>
+  </xs:group>
+</xs:schema>

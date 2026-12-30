@@ -1,11 +1,10 @@
 import copy
-from dataclasses import dataclass, field, make_dataclass
 from pathlib import Path
 from unittest import mock
 
-from tests.fixtures.artists import Artist, BeginArea
-from tests.fixtures.books import BookForm, BooksForm
-from tests.fixtures.models import BaseType, ChoiceType, UnionType
+from tests import make
+from tests.fixtures.xml.artists import Artist, BeginArea
+from tests.fixtures.xsd.books import BookForm, BooksForm
 from xsdata.formats.dataclass.context import XmlContext
 from xsdata.models.enums import DataType
 from xsdata.utils.testing import FactoryTestCase, XmlMetaFactory
@@ -75,9 +74,9 @@ class XmlContextTests(FactoryTestCase):
         self.assertIsNone(self.ctx.find_type_by_fields(field_names))
 
     def test_local_names_match_remove_clazz_from_cache_on_error(self) -> None:
-        undefined = make_dataclass("UndefinedType", [("content", "Literal['yes']")])
-        unsupported = make_dataclass("UndefinedType", [("content", Path)])
-        uncached = make_dataclass("Uncached", [("content", Path)])
+        undefined = make.model("UndefinedType", content="Literal['yes']")
+        unsupported = make.model("UndefinedType", content=Path)
+        uncached = make.model("Uncached", content=Path)
 
         builder = self.ctx.get_builder()
         for clazz in (undefined, unsupported):
@@ -92,10 +91,10 @@ class XmlContextTests(FactoryTestCase):
         self.assertEqual(0, len(total))
 
     def test_find_subclass(self) -> None:
-        a = make_dataclass("A", fields=[])
-        b = make_dataclass("B", fields=[], bases=(a,))
-        c = make_dataclass("C", fields=[], bases=(a,))
-        make_dataclass("Other", fields=[])  # Included in the locals
+        a = make.model("A")
+        b = make.model("B", a)
+        c = make.model("C", a)
+        make.model("Other")  # Included in the locals
 
         self.assertEqual(b, self.ctx.find_subclass(a, "B"))
         self.assertEqual(b, self.ctx.find_subclass(c, "B"))
@@ -105,9 +104,8 @@ class XmlContextTests(FactoryTestCase):
         self.assertIsNone(self.ctx.find_subclass(c, "Other"))
 
     def test_find_subclass_with_slots(self) -> None:
-        fields = [("x", int)]
-        a = make_dataclass("A", fields=fields, slots=True)
-        b = make_dataclass("B", fields=fields, bases=(a,), slots=True)
+        a = make.model("A", options={"slots": True}, x=int)
+        b = make.model("B", a, options={"slots": True}, x=int)
 
         # Hold on to the class that slots replaced, or it might get collected
         replaced, latest = a.__subclasses__()
@@ -119,29 +117,30 @@ class XmlContextTests(FactoryTestCase):
         self.assertNotIn(replaced, self.ctx.xsi_cache["B"])
 
     def test_is_binding_model(self) -> None:
-        self.assertTrue(self.ctx.is_binding_model(ChoiceType))
+        TypeA = make.model("TypeA", x=int)
+        self.assertTrue(self.ctx.is_binding_model(TypeA))
 
-        self.ctx.models_package = "tests.fixtures.models"
-        self.assertTrue(self.ctx.is_binding_model(ChoiceType))
+        self.ctx.models_package = __name__
+        self.assertTrue(self.ctx.is_binding_model(TypeA))
 
-        self.ctx.models_package = "tests.fixtures"
-        self.assertTrue(self.ctx.is_binding_model(ChoiceType))
+        self.ctx.models_package = "tests.formats"
+        self.assertTrue(self.ctx.is_binding_model(TypeA))
 
-        self.ctx.models_package = "tests.fixtures.model"
-        self.assertFalse(self.ctx.is_binding_model(ChoiceType))
+        self.ctx.models_package = "tests.format"
+        self.assertFalse(self.ctx.is_binding_model(TypeA))
 
         self.ctx.models_package = "xsdata.models"
-        self.assertFalse(self.ctx.is_binding_model(ChoiceType))
+        self.assertFalse(self.ctx.is_binding_model(TypeA))
 
-        clazz = make_dataclass("A", fields=[])
+        clazz = make.model("A")
         clazz.__module__ = "missing"
         self.assertFalse(self.ctx.is_binding_model(clazz))
 
     def test_is_derived(self) -> None:
-        a = make_dataclass("A", fields=[])
-        b = make_dataclass("B", fields=[], bases=(a,))
-        c = make_dataclass("C", fields=[], bases=(a,))
-        d = make_dataclass("D", fields=[])
+        a = make.model("A")
+        b = make.model("B", a)
+        c = make.model("C", a)
+        d = make.model("D")
 
         self.assertTrue(self.ctx.is_derived(c(), b))
         self.assertTrue(self.ctx.is_derived(b(), c))
@@ -152,19 +151,31 @@ class XmlContextTests(FactoryTestCase):
         self.assertFalse(self.ctx.is_derived(None, d))
 
     def test_build_recursive(self) -> None:
+        TypeA = make.model("TypeA", x=int)
+        TypeB = make.model("TypeB", x=int, y=str)
+        UnionType = make.model("UnionType", element=TypeA | TypeB)
+        ChoiceType = make.model(
+            "ChoiceType",
+            choice=make.elements(
+                list[object],
+                choices=(
+                    {"name": "a", "type": TypeA},
+                    {"name": "union", "type": UnionType},
+                ),
+            ),
+        )
         self.ctx.build_recursive(ChoiceType)
+        self.assertEqual(4, len(self.ctx.cache))
+
+        nested = make.model("Nested", element=make.model("Child", x=str))
+        self.ctx.build_recursive(nested)
         self.assertEqual(6, len(self.ctx.cache))
 
-        self.ctx.build_recursive(BaseType)
-        self.assertEqual(8, len(self.ctx.cache))
-
         self.ctx.build_recursive(UnionType)
-        self.assertEqual(8, len(self.ctx.cache))
+        self.assertEqual(6, len(self.ctx.cache))
 
     def test_build_with_parent_namespace(self) -> None:
-        @dataclass
-        class Child:
-            value: str = field(default="", metadata={"type": "Element"})
+        Child = make.model("Child", value=make.element(str))
 
         meta_a = self.ctx.build(Child, "urn:a")
         meta_b = self.ctx.build(Child, "urn:b")

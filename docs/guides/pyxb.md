@@ -39,11 +39,11 @@ xml = doc.toxml("utf-8")
 With xsdata:
 
 ```python
->>> from tests.fixtures.books import Books
+>>> from tests.fixtures.xsd.books import Books
 >>> from xsdata.formats.dataclass.parsers import XmlParser
 >>> from xsdata.formats.dataclass.serializers import XmlSerializer
 ...
->>> doc = XmlParser().parse("tests/fixtures/books/books.xml", Books)
+>>> doc = XmlParser().parse("tests/fixtures/xsd/books/books.xml", Books)
 >>> doc.book[0].price = 39.95
 >>> xml = XmlSerializer().render(doc, ns_map={"bks": "urn:books"})
 
@@ -73,7 +73,7 @@ doesn't, it leaves that to other tools:
 ```python
 >>> from lxml import etree
 ...
->>> schema = etree.XMLSchema(file="tests/fixtures/books/schema.xsd")
+>>> schema = etree.XMLSchema(file="tests/fixtures/xsd/books/schema.xsd")
 >>> schema.assertValid(etree.fromstring(xml.encode()))
 
 ```

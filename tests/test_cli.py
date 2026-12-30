@@ -50,7 +50,7 @@ class CliTests(TestCase):
 
     @mock.patch.object(ResourceTransformer, "process")
     def test_generate_with_multiple_sources(self, mock_process) -> None:
-        directory = fixtures_dir.joinpath("hello")
+        directory = fixtures_dir.joinpath("wsdl/hello")
         file = directory.joinpath("hello.xsd")
         url = "http://www.xsdata/schema.xsd"
         result = self.runner.invoke(
@@ -194,7 +194,7 @@ class CliTests(TestCase):
         mock_wget.assert_called_once_with(uri)
 
     def test_resolve_source(self) -> None:
-        hello_path = fixtures_dir.joinpath("hello")
+        hello_path = fixtures_dir.joinpath("wsdl/hello")
 
         file = hello_path.joinpath("hello.xsd")
         url = "http://www.xsdata/schema.xsd"
@@ -203,8 +203,9 @@ class CliTests(TestCase):
         self.assertEqual([url], list(resolve_source(url, False)))
         self.assertEqual(5, len(list(resolve_source(str(hello_path), False))))
 
-        def_xml_path = fixtures_dir.joinpath("calculator")
+        def_xml_path = fixtures_dir.joinpath("wsdl/calculator")
         self.assertEqual(3, len(list(resolve_source(str(def_xml_path), False))))
 
-        actual = list(resolve_source(str(fixtures_dir), True))
-        self.assertEqual(33, len(actual))
+        books_path = fixtures_dir.joinpath("xsd/books")
+        self.assertEqual(6, len(list(resolve_source(str(books_path), False))))
+        self.assertEqual(9, len(list(resolve_source(str(books_path), True))))

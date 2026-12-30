@@ -46,7 +46,10 @@ class XmlEventHandler(XmlHandler):
             parser = etree.XMLParser(encoding="utf-8") if is_text else None  # nosec
             root = etree.parse(source, parser).getroot()  # nosec
             base_url = get_base_url(self.parser.config.base_url, source)
-            xinclude.include(root, xinclude_loader, base_url)
+            try:
+                xinclude.include(root, xinclude_loader, base_url)
+            except OSError as e:
+                raise ParserError(e)
             ctx = iterwalk(root, {})
         elif not hasattr(source, "read"):
             with open(source, "rb") as stream:

@@ -337,62 +337,70 @@ Example(good=11.0, bad=-9.9827632)
 
 ### Overriding standard type converters
 
-It is also possible to override the converter for any of the standard types. For
-example, we can override the standard serialize function for `XmlDateTime`.
+You can also replace the converter of a standard type. It applies to all the parsers and
+serializers of the process.
+
+For example, `XmlDateTime` writes `12:00:01.000` as `12:00:01`. The value is the same,
+but signatures and text comparisons can break. This subclass keeps the original text:
 
 ```python
 >>> from dataclasses import dataclass
->>> from typing import Any
->>>
->>> from xsdata.formats.converter import Converter, converter
+>>> from xsdata.formats.converter import converter
 >>> from xsdata.formats.dataclass.parsers import XmlParser
 >>> from xsdata.formats.dataclass.serializers import XmlSerializer
 >>> from xsdata.formats.dataclass.serializers.config import SerializerConfig
 >>> from xsdata.models.datatype import XmlDateTime
 ...
->>> serializer = XmlSerializer(config=SerializerConfig(xml_declaration=False))
+>>> class OriginalDateTime(XmlDateTime):
+...     @classmethod
+...     def from_string(cls, string):
+...         result = super().from_string(string)
+...         result.text = string
+...         return result
 ...
+...     def __str__(self):
+...         return getattr(self, "text", super().__str__())
 ...
 >>> @dataclass
-... class DateTimeObject:
-...     datetime: XmlDateTime
-...
-...
->>> datetime_obj = DateTimeObject(
-...     datetime=XmlDateTime(
-...         year=2023,
-...         month=11,
-...         day=24,
-...         hour=10,
-...         minute=38,
-...         second=56,
-...         fractional_second=123_000_000,
-...     )
-... )
-...
->>> print(serializer.render(datetime_obj))
-<DateTimeObject>2023-11-24T10:38:56.123</DateTimeObject>
->>>
->>>
->>> class MyXmlDateTimeConverter(Converter):
-...     def deserialize(self, value: Any, **kwargs: Any) -> XmlDateTime:
-...         return XmlDateTime.from_string(value)
-...
-...     def serialize(self, value: Any, **kwargs: Any) -> str | None:
-...         if isinstance(value, XmlDateTime):
-...             # Can be anything you like
-...             return (
-...                 f"{value.day}-{value.month}-{value.year}"
-...                 f"T{value.hour}:{value.minute}:{value.second}"
-...             )
-...
+... class Event:
+...     start: XmlDateTime
 ...
 >>> standard_converter = converter.type_converter(XmlDateTime)
->>> converter.register_converter(XmlDateTime, MyXmlDateTimeConverter())
->>> print(serializer.render(datetime_obj))
-<DateTimeObject>24-11-2023T10:38:56</DateTimeObject>
+>>> converter.register_converter(XmlDateTime, OriginalDateTime.from_string)
+>>>
+>>> event = XmlParser().from_string("<Event>2026-01-01T12:00:01.000Z</Event>", Event)
+>>> serializer = XmlSerializer(config=SerializerConfig(xml_declaration=False))
+>>> print(serializer.render(event))
+<Event>2026-01-01T12:00:01.000Z</Event>
+>>> event.start = event.start.replace(year=2027)
+>>> print(serializer.render(event))
+<Event>2027-01-01T12:00:01Z</Event>
 >>>
 >>> # Restore the standard converter
 >>> converter.register_converter(XmlDateTime, standard_converter)
+
+```
+
+To change only how a type is written, extend its converter. This one writes booleans as
+`1` and `0`:
+
+```python
+>>> from xsdata.formats.converter import BoolConverter
+...
+>>> class BitConverter(BoolConverter):
+...     def serialize(self, value, **kwargs):
+...         return "1" if value else "0"
+...
+>>> @dataclass
+... class Flag:
+...     locked: bool
+...
+>>> standard_converter = converter.type_converter(bool)
+>>> converter.register_converter(bool, BitConverter())
+>>> print(serializer.render(Flag(locked=True)))
+<Flag>1</Flag>
+>>>
+>>> # Restore the standard converter
+>>> converter.register_converter(bool, standard_converter)
 
 ```

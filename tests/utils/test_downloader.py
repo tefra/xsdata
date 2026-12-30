@@ -4,6 +4,7 @@ from pathlib import Path
 from unittest import TestCase, mock
 
 from tests import fixtures_dir
+from xsdata.codegen.exceptions import CodegenError
 from xsdata.codegen.parsers import DtdParser
 from xsdata.models.xsd import Import, Schema
 from xsdata.utils.downloader import Downloader
@@ -17,7 +18,7 @@ class DownloaderTests(TestCase):
 
     @mock.patch.object(Downloader, "write_file")
     def test_wget_with_schema(self, mock_write_file) -> None:
-        path = fixtures_dir.joinpath("books/schema.xsd")
+        path = fixtures_dir.joinpath("xsd/books/schema.xsd")
         content = path.read_bytes()
         uri = path.as_uri()
         location = "http://a.com/schema.xsd"
@@ -31,9 +32,11 @@ class DownloaderTests(TestCase):
     def test_wget_with_definitions(self, mock_write_file, mock_open) -> None:
         wsdl = "http://a.com/hello.wsdl"
         xsd = "http://a.com/hello.xsd"
+        wsdl2 = "http://a.com/v2.wsdl"
         files = {
-            wsdl: fixtures_dir.joinpath("hello/hello.wsdl").read_bytes(),
-            xsd: fixtures_dir.joinpath("hello/hello.xsd").read_bytes(),
+            wsdl2: b'<description xmlns="http://www.w3.org/ns/wsdl"/>',
+            wsdl: fixtures_dir.joinpath("wsdl/hello/schema.wsdl").read_bytes(),
+            xsd: fixtures_dir.joinpath("wsdl/hello/hello.xsd").read_bytes(),
         }
         mock_open.side_effect = lambda uri: io.BytesIO(files[uri])
 
@@ -44,12 +47,15 @@ class DownloaderTests(TestCase):
                 mock.call(wsdl, None, files[wsdl].decode()),
             ]
         )
+        with self.assertRaises(CodegenError):
+            self.downloader.wget(wsdl2)
 
     @mock.patch("xsdata.codegen.opener.open")
     def test_wget_with_circular_imports(self, mock_open) -> None:
         template = (
             '<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">'
-            '<xs:import namespace="x" schemaLocation="{}"/></xs:schema>'
+            '<xs:import schemaLocation="{}" namespace="x"/>'
+            '<xs:import schemaLocation=""/></xs:schema>'
         )
         files = {
             "http://a.com/one.xsd": template.format("http://b.com/x/two.xsd"),
@@ -65,6 +71,41 @@ class DownloaderTests(TestCase):
             two = Path(dir).joinpath("b.com/x/two.xsd").read_text()
             self.assertEqual(template.format("../b.com/x/two.xsd"), one)
             self.assertEqual(template.format("../../a.com/one.xsd"), two)
+
+    @mock.patch("xsdata.codegen.opener.open")
+    def test_wget_with_query_strings(self, mock_open) -> None:
+        wsdl = (
+            '<definitions xmlns="http://schemas.xmlsoap.org/wsdl/">'
+            '<import location="{}" namespace="x"/>'
+            '<service name="a"><port name="a" binding="a">'
+            '<address xmlns="http://schemas.xmlsoap.org/wsdl/soap/" location="{}"/>'
+            "</port></service></definitions>"
+        )
+        files = {
+            "http://a.com/a.svc?wsdl": wsdl.format(
+                "http://a.com/a.svc?wsdl=wsdl0", "http://[host]/a.svc"
+            ),
+            "http://a.com/a.svc?wsdl=wsdl0": wsdl.format("a.svc?xsd=1&amp;v=2", ""),
+            "http://a.com/a.svc?xsd=1&v=2": (
+                '<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"/>'
+            ),
+        }
+        mock_open.side_effect = lambda uri: io.BytesIO(files[uri].encode())
+
+        with tempfile.TemporaryDirectory() as dir:
+            self.downloader.output = Path(dir)
+            self.downloader.wget("http://a.com/a.svc?wsdl")
+
+            actual = {
+                path.name: path.read_text() for path in Path(dir, "a.com").iterdir()
+            }
+
+        expected = {
+            "a_wsdl.svc": wsdl.format("a_wsdl_wsdl0.svc", "http://[host]/a.svc"),
+            "a_wsdl_wsdl0.svc": wsdl.format("a_xsd_1_v_2.svc", ""),
+            "a_xsd_1_v_2.svc": files["http://a.com/a.svc?xsd=1&v=2"],
+        }
+        self.assertEqual(expected, actual)
 
     @mock.patch("xsdata.codegen.opener.open")
     def test_wget_with_dtd(self, mock_open) -> None:
@@ -129,11 +170,12 @@ class DownloaderTests(TestCase):
             self.assertEqual(file_path, self.downloader.downloaded[uri])
 
     def test_adjust_imports(self) -> None:
+        uri = "http://foo.com/main.xsd"
         content = (
-            '<hypothetical location="http://foo.com/bar.xsd" />\n'
-            '<hypothetical schemaLocation="http://foo.com/bar/bar.xsd" />\n'
-            '<hypothetical location="http://bar.com/foo.xsd" />\n'
-            '<hypothetical location="../something.xsd" />\n'
+            '<xs:import location="http://foo.com/bar.xsd" />\n'
+            '<xs:import schemaLocation="http://foo.com/bar/bar.xsd" />\n'
+            '<xs:import location="http://bar.com/foo.xsd" />\n'
+            '<xs:import location="../something.xsd" />\n'
         )
 
         with tempfile.TemporaryDirectory() as dir:
@@ -147,26 +189,28 @@ class DownloaderTests(TestCase):
                 }
             )
 
-            result = self.downloader.adjust_imports(dir_path, content)
+            result = self.downloader.adjust_imports(uri, dir_path, content)
             expected = (
-                '<hypothetical location="some/place/bar.xsd" />\n'
-                '<hypothetical schemaLocation="other/bar.xsd" />\n'
-                '<hypothetical location="http://bar.com/foo.xsd" />\n'
-                '<hypothetical location="../something.xsd" />\n'
+                '<xs:import location="some/place/bar.xsd" />\n'
+                '<xs:import schemaLocation="other/bar.xsd" />\n'
+                '<xs:import location="http://bar.com/foo.xsd" />\n'
+                '<xs:import location="../something.xsd" />\n'
             )
             self.assertEqual(expected, result)
 
-            result = self.downloader.adjust_imports(dir_path.joinpath("foo"), content)
+            result = self.downloader.adjust_imports(
+                uri, dir_path.joinpath("foo"), content
+            )
             expected = (
-                '<hypothetical location="../some/place/bar.xsd" />\n'
-                '<hypothetical schemaLocation="../other/bar.xsd" />\n'
-                '<hypothetical location="http://bar.com/foo.xsd" />\n'
-                '<hypothetical location="../something.xsd" />\n'
+                '<xs:import location="../some/place/bar.xsd" />\n'
+                '<xs:import schemaLocation="../other/bar.xsd" />\n'
+                '<xs:import location="http://bar.com/foo.xsd" />\n'
+                '<xs:import location="../something.xsd" />\n'
             )
             self.assertEqual(expected, result)
 
     def test_write_file_with_bundled_schema(self) -> None:
-        file_uri = fixtures_dir.joinpath("books/schema.xsd").as_uri()
+        file_uri = fixtures_dir.joinpath("xsd/books/schema.xsd").as_uri()
         http_location = "http://www.example.com/schemas/v1/schema.xsd"
         content = "foo"
 
@@ -195,7 +239,7 @@ class DownloaderTests(TestCase):
             self.assertFalse(Path(dir).joinpath("escape.xsd").exists())
 
     def test_write_file_raises_for_local_without_location(self) -> None:
-        file_uri = fixtures_dir.joinpath("books/schema.xsd").as_uri()
+        file_uri = fixtures_dir.joinpath("xsd/books/schema.xsd").as_uri()
         content = "foo"
 
         with tempfile.TemporaryDirectory() as dir:

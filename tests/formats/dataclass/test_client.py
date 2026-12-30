@@ -1,22 +1,21 @@
 from dataclasses import asdict, replace
 from unittest import TestCase, mock
 
-from tests.fixtures.calculator import (
+from tests.fixtures.wsdl.calculator import (
     Add,
     CalculatorSoap12AddInput,
     CalculatorSoapAdd,
     CalculatorSoapAddInput,
     CalculatorSoapAddOutput,
 )
-from tests.fixtures.hello import HelloGetHelloAsString
+from tests.fixtures.wsdl.hello import HelloGetHelloAsString
 from xsdata.exceptions import ClientValueError
 from xsdata.formats.dataclass.client import Client, Config, TransportTypes
 from xsdata.formats.dataclass.parsers import XmlParser
 from xsdata.formats.dataclass.serializers import XmlSerializer
 from xsdata.formats.dataclass.transports import DefaultTransport
 
-response = """
-<?xml version="1.0" encoding="utf-8"?>
+response = """<?xml version="1.0" encoding="utf-8"?>
 <soap:Envelope
     xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"

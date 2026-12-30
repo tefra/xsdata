@@ -2,7 +2,7 @@ import warnings
 from enum import Enum
 from unittest import mock
 
-from tests.fixtures.models import TypeA
+from tests import make
 from xsdata.exceptions import ParserError
 from xsdata.formats.converter import ConverterFactory
 from xsdata.formats.dataclass.context import XmlContext
@@ -153,6 +153,7 @@ class ParserUtilsTests(FactoryTestCase):
         self.assertFalse(ParserUtils.accepts_empty_text(var))
 
     def test_validate_fixed_value(self) -> None:
+        TypeA = make.model("TypeA", x=int)
         meta = XmlMetaFactory.create(clazz=TypeA, qname="foo")
         var = XmlVarFactory.create("fixed", default="a")
         with self.assertRaises(ParserError) as cm:
@@ -174,6 +175,7 @@ class ParserUtilsTests(FactoryTestCase):
         ParserUtils.validate_fixed_value(meta, var, "lax")
 
     def test_parse_var_with_error(self) -> None:
+        TypeA = make.model("TypeA", x=int)
         meta = XmlMetaFactory.create(clazz=TypeA, qname="foo")
         var = XmlVarFactory.create("fixed", default="a")
         config = ParserConfig()

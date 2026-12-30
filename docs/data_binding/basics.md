@@ -135,41 +135,47 @@ Enable loading of external reference within XML documents with
 this option has security implications: the code becomes vulnerable for External Entity
 Injection (XXE).
 
+When it's off, a document that uses an external entity raises a `ParserError`. Entities
+with their text in the document, like `<!ENTITY name "text">`, always work.
+
 **Type:** `bool`
 
 **Default:** `False`
 
 ### `class_factory`
 
-Override default object instantiation, to apply pre/post-initialization logic.
+Create the objects yourself. The function gets the class and the parsed values of each
+object.
+
+For example, a missing required element or attribute normally raises an error. To read
+incomplete documents, set these fields to `None`:
 
 ```python
->>> from dataclasses import dataclass
->>> from xsdata.formats.dataclass.parsers import JsonParser
+>>> from dataclasses import MISSING, dataclass, fields
+>>> from xsdata.formats.dataclass.parsers import XmlParser
 >>> from xsdata.formats.dataclass.parsers.config import ParserConfig
-...
->>> def custom_class_factory(clazz, params):
-...     if clazz.__name__ == "Person":
-...         return clazz(**{k: v.upper() for k, v in params.items()})
-...
-...     return clazz(**params)
-...
-
->>> config = ParserConfig(class_factory=custom_class_factory)
->>> parser = JsonParser(config=config)
 ...
 >>> @dataclass
 ... class Person:
 ...     first_name: str
 ...     last_name: str
 ...
->>> json_str = """{"first_name": "chris", "last_name": "foo"}"""
+>>> def allow_missing(clazz, params):
+...     for f in fields(clazz):
+...         if f.init and f.default is MISSING and f.default_factory is MISSING:
+...             params.setdefault(f.name, None)
+...     return clazz(**params)
 ...
-...
->>> print(parser.from_string(json_str, Person))
-Person(first_name='CHRIS', last_name='FOO')
+>>> parser = XmlParser(config=ParserConfig(class_factory=allow_missing))
+>>> parser.from_string("<Person><first_name>Chris</first_name></Person>", Person)
+Person(first_name='Chris', last_name=None)
 
 ```
+
+- Type checkers don't know that these fields can be `None`.
+- The serializers leave out the missing elements again, but write nillable ones with
+  `xsi:nil="true"`.
+- This function is for dataclasses, not for pydantic or attrs models.
 
 **Type:** `Callable[[type[T], dict[str, Any]], T] | None`
 
@@ -178,7 +184,9 @@ Person(first_name='CHRIS', last_name='FOO')
 
 ### `fail_on_unknown_properties`
 
-Fail if the document includes properties not defined in the model.
+Fail if the document includes properties not defined in the model. If it's off, the
+parser skips them. In an element with text, like `<help>a <i>b</i> c</help>`, only the
+text before the first skipped element is kept.
 
 **Type:** `bool`
 
@@ -186,7 +194,8 @@ Fail if the document includes properties not defined in the model.
 
 ### `fail_on_unknown_attributes`
 
-Fail if the document includes attributes not defined in the model.
+Fail if the document includes attributes not defined in the model, except the `xsi`
+ones.
 
 **Type:** `bool`
 
@@ -235,9 +244,9 @@ their imports with [typing.TYPE_CHECKING][].
 ```python
 >>> from xsdata.formats.dataclass.parsers import XmlParser
 >>> from xsdata.formats.dataclass.parsers.config import ParserConfig
->>> from tests.fixtures.typemapping.city import City
->>> from tests.fixtures.typemapping.house import House
->>> from tests.fixtures.typemapping.street import Street
+>>> from tests.fixtures.python.typemapping.city import City
+>>> from tests.fixtures.python.typemapping.house import House
+>>> from tests.fixtures.python.typemapping.street import Street
 >>>
 >>> type_map = {"City": City, "Street": Street, "House": House}
 >>> parser = XmlParser(config=ParserConfig(globalns=type_map))
@@ -249,6 +258,51 @@ City(name='footown', streets=[])
 **Type:** `dict[str, Callable] | None`
 
 **Default:** `None`
+
+### `recover`
+
+Read what it can from broken XML with
+[LxmlEventHandler][xsdata.formats.dataclass.parsers.handlers.LxmlEventHandler], instead
+of raising a `ParserError`. You can lose data without an error, like the `&` here:
+
+```python
+>>> from dataclasses import dataclass
+>>> from xsdata.formats.dataclass.parsers import XmlParser
+>>> from xsdata.formats.dataclass.parsers.config import ParserConfig
+...
+>>> @dataclass
+... class Company:
+...     name: str
+...     city: str
+...
+>>> parser = XmlParser(config=ParserConfig(recover=True))
+>>> xml = "<Company><name>Black & White</name><city>Athens</city></Company>"
+>>> parser.from_string(xml, Company)
+Company(name='Black  White', city='Athens')
+
+```
+
+- lxml also refuses some documents that aren't broken, e.g. with a namespace that isn't
+  a valid URI, a duplicate `xml:id` or a very long attribute. This option reads those
+  too.
+
+**Type:** `bool`
+
+**Default:** `False`
+
+### `huge_tree`
+
+Read texts and attributes over 10 MB with
+[LxmlEventHandler][xsdata.formats.dataclass.parsers.handlers.LxmlEventHandler], e.g.
+embedded files. Without it they raise a `ParserError`. It also raises the limit for the
+element depth, from 256 to at least 2,048.
+
+Leave it off for documents you don't trust. With an old libxml2, a small document can
+use up all the memory.
+
+**Type:** `bool`
+
+**Default:** `False`
 
 ## Serializer Config
 
@@ -296,7 +350,8 @@ Indent output by the given string.
 
 ### `ignore_default_attributes`
 
-Ignore optional attributes with default values.
+Leave out optional attributes that have their default value, see
+[Skip attributes with default values](xml_serializing.md#skip-attributes-with-default-values).
 
 **Type**: `bool`
 
@@ -342,27 +397,27 @@ types.
 === "city.py"
 
     ```python
-    --8<-- "tests/fixtures/typemapping/city.py"
+    --8<-- "tests/fixtures/python/typemapping/city.py"
     ```
 
 === "street.py"
 
     ```python
-    --8<-- "tests/fixtures/typemapping/street.py"
+    --8<-- "tests/fixtures/python/typemapping/street.py"
     ```
 
 === "house.py"
 
     ```python
-    --8<-- "tests/fixtures/typemapping/house.py"
+    --8<-- "tests/fixtures/python/typemapping/house.py"
     ```
 
 ```python
 >>> from xsdata.formats.dataclass.serializers import XmlSerializer
 >>> from xsdata.formats.dataclass.serializers.config import SerializerConfig
->>> from tests.fixtures.typemapping.city import City
->>> from tests.fixtures.typemapping.house import House
->>> from tests.fixtures.typemapping.street import Street
+>>> from tests.fixtures.python.typemapping.city import City
+>>> from tests.fixtures.python.typemapping.house import House
+>>> from tests.fixtures.python.typemapping.street import Street
 >>>
 >>> city1 = City(name="footown")
 >>> street1 = Street(name="foostreet")

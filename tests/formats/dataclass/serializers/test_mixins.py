@@ -1,6 +1,5 @@
 import inspect
 import sys
-from dataclasses import dataclass, field, make_dataclass
 from enum import StrEnum
 from io import StringIO
 from typing import Any
@@ -9,9 +8,9 @@ from xml.etree.ElementTree import QName
 from xml.sax import ContentHandler
 from xml.sax.saxutils import XMLGenerator
 
-from tests.fixtures.books import BookForm
-from tests.fixtures.datatypes import Telephone
-from tests.fixtures.models import AttrsType, Paragraph, SequentialType, Span, TypeA
+from tests import make
+from tests.fixtures.python.datatypes import Telephone
+from tests.fixtures.xsd.books import BookForm
 from xsdata.exceptions import SerializerError, XmlContextError, XmlWriterError
 from xsdata.formats.dataclass.models.elements import XmlType
 from xsdata.formats.dataclass.models.generics import AnyElement, DerivedElement
@@ -263,16 +262,12 @@ class EventGeneratorTests(TestCase):
         return writer.events
 
     def test_with_primitive_wrapper(self) -> None:
-        @dataclass
-        class PrimitiveWrapper:
-            primitive_list: list[str] = field(
-                metadata={
-                    "wrapper": "PrimitiveList",
-                    "type": "Element",
-                    "name": "Value",
-                }
-            )
-
+        PrimitiveWrapper = make.model(
+            "PrimitiveWrapper",
+            primitive_list=make.element(
+                list[str], wrapper="PrimitiveList", name="Value"
+            ),
+        )
         obj = PrimitiveWrapper(primitive_list=["Value 1", "Value 2"])
         events = self.generate(obj)
         expected = [
@@ -290,16 +285,13 @@ class EventGeneratorTests(TestCase):
         self.assertEqual(expected, events)
 
     def test_with_wrapper_element(self) -> None:
-        @dataclass
-        class ElementObject:
-            content: str = field(metadata={"type": "Element"})
-
-        @dataclass
-        class ElementWrapper:
-            elements: list[ElementObject] = field(
-                metadata={"wrapper": "Elements", "type": "Element", "name": "Object"}
-            )
-
+        ElementObject = make.model("ElementObject", content=make.element(str))
+        ElementWrapper = make.model(
+            "ElementWrapper",
+            elements=make.element(
+                list[ElementObject], wrapper="Elements", name="Object"
+            ),
+        )
         obj = ElementWrapper(
             elements=[ElementObject(content="Hello"), ElementObject(content="World")]
         )
@@ -323,17 +315,10 @@ class EventGeneratorTests(TestCase):
         self.assertEqual(expected, events)
 
     def test_with_wrapper_namespace(self) -> None:
-        @dataclass
-        class NamespaceWrapper:
-            items: list[str] = field(
-                metadata={
-                    "wrapper": "Items",
-                    "type": "Element",
-                    "name": "item",
-                    "namespace": "ns",
-                }
-            )
-
+        NamespaceWrapper = make.model(
+            "NamespaceWrapper",
+            items=make.element(list[str], wrapper="Items", name="item", namespace="ns"),
+        )
         obj = NamespaceWrapper(items=["a", "b"])
         events = self.generate(obj)
         expected = [
@@ -352,6 +337,7 @@ class EventGeneratorTests(TestCase):
         self.assertEqual(expected, events)
 
     def test_with_derived_element(self) -> None:
+        TypeA = make.model("TypeA", meta={"target_namespace": "xsdata"}, x=int)
         obj = DerivedElement(qname="item", value=TypeA(1))
         expected = [
             ("start", "item"),
@@ -407,6 +393,11 @@ class EventGeneratorTests(TestCase):
         self.assertEqual(expected, result)
 
     def test_with_more_nested_objects_than_the_call_stack_allows(self) -> None:
+        Paragraph = make.model(
+            "Paragraph",
+            meta={"name": "p"},
+            content=make.wildcard(list[object], default_factory=list, mixed=True),
+        )
         obj = AnyElement(qname="a")
         for _ in range(200):
             obj = AnyElement(qname="a", children=[obj])
@@ -423,6 +414,7 @@ class EventGeneratorTests(TestCase):
         self.assertEqual(201, events.count(("end", "a")))
 
     def test_convert_dataclass_can_overwrite_params(self) -> None:
+        TypeA = make.model("TypeA", x=int)
         result = self.convert(
             "convert_dataclass", TypeA(1), "xsdata", "book", True, "foo:book"
         )
@@ -436,6 +428,12 @@ class EventGeneratorTests(TestCase):
         self.assertEqual(expected, result)
 
     def test_convert_dataclass_with_empty_content_in_nillable_field(self) -> None:
+        AttrsType = make.model(
+            "AttrsType",
+            index=make.attribute(int),
+            attrs=make.attributes(dict[str, str]),
+            fixed=make.attribute(str, init=False, default="ignored"),
+        )
         obj = AttrsType(index=1, attrs={})
         result = self.convert("convert_dataclass", obj, qname="a", nillable=True)
         expected = [
@@ -452,6 +450,7 @@ class EventGeneratorTests(TestCase):
         self.assertEqual("Type '<class 'int'>' is not a dataclass.", str(cm.exception))
 
     def test_convert_mixed_content(self) -> None:
+        TypeA = make.model("TypeA", meta={"target_namespace": "xsdata"}, x=int)
         var = XmlVarFactory.create(xml_type=XmlType.WILDCARD, name="a", mixed=True)
         derived = DerivedElement("derived", TypeA(1))
         value = ["te", "xt", AnyElement(qname="br"), TypeA(1), derived, "ta", "il"]
@@ -644,6 +643,7 @@ class EventGeneratorTests(TestCase):
         self.assertEqual(expected, result)
 
     def test_convert_any_type_with_derived_element_dataclass(self) -> None:
+        TypeA = make.model("TypeA", meta={"target_namespace": "xsdata"}, x=int)
         var = XmlVarFactory.create(xml_type=XmlType.WILDCARD, name="a")
         value = DerivedElement(qname="a", value=TypeA(1), type="{xsdata}TypeA")
         expected = [
@@ -657,6 +657,7 @@ class EventGeneratorTests(TestCase):
         self.assertEqual(expected, result)
 
     def test_convert_xsi_type(self) -> None:
+        TypeA = make.model("TypeA", x=int)
         var = XmlVarFactory.create(
             xml_type=XmlType.ELEMENT,
             name="a",
@@ -672,12 +673,13 @@ class EventGeneratorTests(TestCase):
         self.assertEqual(expected, result)
 
     def test_convert_xsi_type_with_derived_class(self) -> None:
+        TypeA = make.model("TypeA", x=int)
         var = XmlVarFactory.create(
             xml_type=XmlType.ELEMENT,
             name="a",
             types=(TypeA,),
         )
-        derived = make_dataclass("Derived", [], bases=(TypeA,))
+        derived = make.model("Derived", TypeA)
         expected = [
             ("start", "a"),
             ("attr", QNames.XSI_TYPE, QName("Derived")),
@@ -689,6 +691,7 @@ class EventGeneratorTests(TestCase):
         self.assertEqual(expected, result)
 
     def test_convert_xsi_type_with_illegal_derived_class(self) -> None:
+        TypeA = make.model("TypeA", x=int)
         var = XmlVarFactory.create(
             xml_type=XmlType.ELEMENT,
             name="a",
@@ -785,6 +788,11 @@ class EventGeneratorTests(TestCase):
         self.assertEqual(expected, result)
 
     def test_convert_choice_with_derived_dataclass(self) -> None:
+        SequentialType = make.model(
+            "SequentialType",
+            a0=make.attribute(str | None, default=None),
+            x6=make.element(str | None, default=None, nillable=True, required=True),
+        )
         var = XmlVarFactory.create(
             xml_type=XmlType.ELEMENTS,
             name="compound",
@@ -873,29 +881,64 @@ class EventGeneratorTests(TestCase):
         result = self.convert("convert_value", [1, 2], var, "xsdata")
         self.assertEqual(expected, result)
 
-    def test_convert_choice_when_no_matching_choice_exists_but_value_is_model(
-        self,
-    ) -> None:
+    def test_convert_choice_with_wildcard(self) -> None:
+        TypeA = make.model("TypeA", x=int)
+        TypeB = make.model("TypeB", meta={"target_namespace": "xsdata"}, x=int, y=str)
+        Span = make.model(
+            "Span", meta={"name": "span", "target_namespace": "xsdata"}, content=str
+        )
+        Inner = make.model("Parent.Inner")
+
+        outer = make.model("Outer")
+        name = "{xsdata}TypeB"
+        wildcard = XmlVarFactory.create(
+            xml_type=XmlType.WILDCARD, name="any", namespaces=("", "xsdata")
+        )
         var = XmlVarFactory.create(
             xml_type=XmlType.ELEMENTS,
             name="compound",
-            elements={
-                "a": XmlVarFactory.create(
-                    xml_type=XmlType.WILDCARD, name="a", types=(object,)
-                )
-            },
+            elements={name: XmlVarFactory.create(name=name, types=(TypeA,))},
+            wildcards=[wildcard],
         )
-        derived = make_dataclass("Derived", [], bases=(TypeA,))
-        expected = [
-            ("start", "Derived"),
-            ("data", "1"),
-            ("end", "Derived"),
+        span = "{xsdata}span"
+        cases = [
+            (Span("a"), [("start", span), ("data", "a"), ("end", span)]),
+            (outer(), [("start", "Outer"), ("end", "Outer")]),
+            (Inner(), [("start", "{xsdata}Inner"), ("end", "{xsdata}Inner")]),
+            (
+                DerivedElement(qname="a", value=Span("a")),
+                [
+                    ("start", "a"),
+                    ("attr", QNames.XSI_TYPE, QName(span)),
+                    ("data", "a"),
+                    ("end", "a"),
+                ],
+            ),
+            (
+                DerivedElement(qname="a", value=True),
+                [
+                    ("start", "a"),
+                    ("attr", QNames.XSI_TYPE, QName(str(DataType.BOOLEAN))),
+                    ("data", True),
+                    ("end", "a"),
+                ],
+            ),
         ]
+        for value, expected in cases:
+            with self.subTest(value=value):
+                result = self.convert("convert_value", value, var, "xsdata")
+                self.assertEqual(expected, result)
 
-        result = self.convert("convert_value", derived(1), var, None)
-        self.assertEqual(expected, result)
+        with self.assertRaises(SerializerError):
+            self.convert("convert_value", TypeB(1, "a"), var, "xsdata")
+
+        wildcard.namespaces = ("urn:other",)
+        wildcard.namespace_matches = None
+        with self.assertRaises(SerializerError):
+            self.convert("convert_value", Span("a"), var, "xsdata")
 
     def test_convert_choice_when_no_matching_choice_exists(self) -> None:
+        TypeA = make.model("TypeA", x=int)
         var = XmlVarFactory.create(
             xml_type=XmlType.ELEMENTS,
             name="compound",
@@ -906,13 +949,16 @@ class EventGeneratorTests(TestCase):
             },
         )
 
-        with self.assertRaises(SerializerError) as cm:
-            self.convert("convert_value", 1, var, "xsdata")
+        for value in (1, TypeA(1)):
+            with self.subTest(value=value):
+                with self.assertRaises(SerializerError) as cm:
+                    self.convert("convert_value", value, var, "xsdata")
 
-        msg = "XmlElements undefined choice: `compound` for `<class 'int'>`"
-        self.assertEqual(msg, str(cm.exception))
+                msg = f"XmlElements undefined choice: `compound` for `{type(value)}`"
+                self.assertEqual(msg, str(cm.exception))
 
     def test_convert_value_with_list_value(self) -> None:
+        TypeA = make.model("TypeA", x=int)
         var = XmlVarFactory.create(xml_type=XmlType.ELEMENT, name="a", factory=list)
         value = [True, False]
         expected = [
@@ -942,6 +988,16 @@ class EventGeneratorTests(TestCase):
         self.assertEqual(expected, result)
 
     def test_next_value(self) -> None:
+        SequentialType = make.model(
+            "SequentialType",
+            x0=make.text(int | None, default=None),
+            x1=make.element(list[int], default_factory=list, sequence=1),
+            x2=make.element(list[int], default_factory=list, sequence=1),
+            x3=make.element(list[int], default_factory=list, sequence=2),
+            x4=make.element(int | None, default=None, sequence=2),
+            x5=make.element(str | None, default=None, nillable=True),
+            x6=make.element(str | None, default=None, nillable=True, required=True),
+        )
         obj = SequentialType(x0=1, x1=[2, 3, 4, None], x2=[6, 7], x3=[9], x4=10)
         meta = self.generator.context.build(SequentialType)
         x0 = meta.text
@@ -966,19 +1022,15 @@ class EventGeneratorTests(TestCase):
 
         self.assertEqual(expected, list(actual))
 
+        actual = self.generator.next_value(SequentialType(), meta)
+        self.assertEqual([(x6, None)], list(actual))
+
     def test_next_value_with_nillable_tokens_lists(self) -> None:
-        cls = make_dataclass(
+        cls = make.model(
             "NillableTokens",
-            [
-                (
-                    "x",
-                    list[list[int] | None],
-                    field(
-                        default_factory=list,
-                        metadata={"type": "Element", "tokens": True, "nillable": True},
-                    ),
-                )
-            ],
+            x=make.element(
+                list[list[int] | None], default_factory=list, tokens=True, nillable=True
+            ),
         )
         meta = self.generator.context.build(cls)
         var = next(meta.find_children("x"))
@@ -989,29 +1041,17 @@ class EventGeneratorTests(TestCase):
         )
 
     def test_next_value_with_sequential_compound_field(self) -> None:
-        cls = make_dataclass(
+        cls = make.model(
             "SequentialCompound",
-            [
-                (
-                    "a",
-                    list[str],
-                    field(metadata={"type": "Element", "sequence": 1}),
+            a=make.element(list[str], sequence=1),
+            choice=make.elements(
+                list[list[str] | int | None],
+                sequence=1,
+                choices=(
+                    {"name": "b", "type": int, "nillable": True},
+                    {"name": "c", "type": list[str], "tokens": True},
                 ),
-                (
-                    "choice",
-                    list[list[str] | int | None],
-                    field(
-                        metadata={
-                            "type": "Elements",
-                            "sequence": 1,
-                            "choices": (
-                                {"name": "b", "type": int, "nillable": True},
-                                {"name": "c", "type": list[str], "tokens": True},
-                            ),
-                        },
-                    ),
-                ),
-            ],
+            ),
         )
         meta = self.generator.context.build(cls)
         a = next(meta.find_children("a"))
@@ -1039,6 +1079,12 @@ class EventGeneratorTests(TestCase):
             self.assertIs(value, self.generator.encode_any_attribute(value))
 
     def test_next_attribute(self) -> None:
+        SequentialType = make.model(
+            "SequentialType",
+            a0=make.attribute(str | None, default=None),
+            a1=make.attributes(dict[str, str], default_factory=dict),
+            a2=make.attribute(list[str], default_factory=list, tokens=True),
+        )
         obj = SequentialType(a0="foo", a1={"b": "c", "d": "e"})
         meta = self.generator.context.build(SequentialType)
 
@@ -1080,6 +1126,17 @@ class EventGeneratorTests(TestCase):
         self.assertEqual(expected, list(actual))
 
     def test_with_mixed_content(self) -> None:
+        Span = make.model("Span", meta={"name": "span"}, content=str)
+        Paragraph = make.model(
+            "Paragraph",
+            meta={"name": "p"},
+            content=make.wildcard(
+                list[object],
+                default_factory=list,
+                mixed=True,
+                choices=({"name": "span", "type": Span},),
+            ),
+        )
         obj = Paragraph()
         obj.content.append(AnyElement(qname="b", text="Mr."))
         obj.content.append(Span("chris"))

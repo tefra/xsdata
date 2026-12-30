@@ -1,21 +1,10 @@
-from dataclasses import make_dataclass
 from decimal import Decimal
 from enum import StrEnum
 from unittest import mock
 from unittest.case import TestCase
 from xml.etree.ElementTree import QName
 
-from tests.fixtures.models import (
-    ChoiceType,
-    ExtendedType,
-    Paragraph,
-    TypeA,
-    TypeB,
-    TypeC,
-    TypeD,
-    TypeDuplicate,
-    UnionType,
-)
+from tests import make
 from xsdata.formats.dataclass.context import XmlContext
 from xsdata.formats.dataclass.models.elements import XmlType, XmlVar
 from xsdata.models.datatype import XmlDateTime
@@ -37,6 +26,7 @@ class XmlVarTests(TestCase):
         self.assertEqual("{B}AA", var.wrapper_qname)
 
     def test_property_clazz(self) -> None:
+        TypeA = make.model("TypeA", x=int)
         var = XmlVarFactory.create(name="foo")
         self.assertIsNone(var.clazz)
 
@@ -44,6 +34,7 @@ class XmlVarTests(TestCase):
         self.assertEqual(TypeA, var.clazz)
 
     def test_property_is_clazz_union(self) -> None:
+        TypeA = make.model("TypeA", x=int)
         var = XmlVarFactory.create(name="foo", types=(TypeA,))
         self.assertFalse(var.is_clazz_union)
 
@@ -51,11 +42,31 @@ class XmlVarTests(TestCase):
         self.assertTrue(var.is_clazz_union)
 
     def test_property_element_types(self) -> None:
+        TypeA = make.model("TypeA", x=int)
+        ChoiceType = make.model(
+            "ChoiceType",
+            choice=make.elements(
+                list[object],
+                choices=(
+                    {"name": "a", "type": TypeA},
+                    {"name": "int", "type": int},
+                    {
+                        "name": "tokens",
+                        "type": list[Decimal],
+                        "tokens": True,
+                        "default_factory": list,
+                    },
+                    {
+                        "wildcard": True,
+                        "type": object,
+                        "namespace": "http://www.w3.org/1999/xhtml",
+                    },
+                ),
+            ),
+        )
         meta = self.context.build(ChoiceType)
         var = meta.choices[0]
-        self.assertEqual(
-            (TypeA, TypeB, int, float, QName, UnionType, Decimal), var.element_types
-        )
+        self.assertEqual((TypeA, int, Decimal), var.element_types)
 
     def test_find_choice(self) -> None:
         var = XmlVarFactory.create(
@@ -91,19 +102,41 @@ class XmlVarTests(TestCase):
         self.assertEqual(var.wildcards[0], var.find_choice("{foo}a"))
 
     def test_find_value_choice(self) -> None:
+        TypeA = make.model("TypeA", x=int)
+        ChoiceType = make.model(
+            "ChoiceType",
+            choice=make.elements(
+                list[object],
+                choices=(
+                    {"name": "a", "type": TypeA},
+                    {"name": "int", "type": int},
+                    {"name": "float", "type": float},
+                    {"name": "qname", "type": QName},
+                    {
+                        "name": "tokens",
+                        "type": list[Decimal],
+                        "tokens": True,
+                        "default_factory": list,
+                    },
+                ),
+            ),
+        )
         meta = self.context.build(ChoiceType)
         var = meta.choices[0]
 
         self.assertEqual(var.elements["tokens"], var.find_value_choice(["1.2"], False))
+        tokens = [Decimal("1.2")]
+        self.assertEqual(var.elements["tokens"], var.find_value_choice(tokens, False))
         self.assertEqual(var.elements["tokens"], var.find_value_choice([], False))
         self.assertIsNone(var.find_value_choice(None, False))
         self.assertEqual(var.elements["qname"], var.find_value_choice("foo", False))
         self.assertEqual(var.elements["int"], var.find_value_choice(1, False))
         self.assertEqual(var.elements["a"], var.find_value_choice(TypeA(1), True))
-        der = make_dataclass("Der", fields=[], bases=(TypeA,))
+        der = make.model("Der", TypeA)
         self.assertEqual(var.elements["a"], var.find_value_choice(der(1), True))
 
     def test_find_type_choice(self) -> None:
+        TypeA = make.model("TypeA", x=int)
         count = XmlVarFactory.create(name="count", types=(int,))
         name = XmlVarFactory.create(name="name", types=(str,))
         names = XmlVarFactory.create(name="names", types=(str,), tokens_factory=list)
@@ -127,6 +160,11 @@ class XmlVarTests(TestCase):
         self.assertEqual(count, var.find_type_choice(1))
         self.assertIsNone(var.find_type_choice(None))
         self.assertIsNone(var.find_type_choice([1]))
+
+        der = make.model("Der", TypeA)
+        self.assertEqual(var.elements["any"], var.find_type_choice(der(1)))
+        var.elements["a"] = XmlVarFactory.create(name="a", types=(TypeA,))
+        self.assertEqual(var.elements["a"], var.find_type_choice(der(1)))
 
     def test_find_value_choice_with_empty_tokens(self) -> None:
         name = XmlVarFactory.create(name="name", types=(str,), nillable=True)
@@ -238,6 +276,13 @@ class XmlVarTests(TestCase):
         )
         self.assertTrue(var.match_namespace("{foo}a"))
         self.assertFalse(var.match_namespace("{tns}a"))
+        self.assertFalse(var.match_namespace("a"))
+
+        var = XmlVarFactory.create(
+            xml_type=XmlType.WILDCARD, name="foo", namespaces=("!",)
+        )
+        self.assertTrue(var.match_namespace("{foo}a"))
+        self.assertFalse(var.match_namespace("a"))
 
         var.namespace_matches["{tns}cached"] = True
         self.assertTrue(var.match_namespace("{tns}cached"))
@@ -247,7 +292,7 @@ class XmlMetaTests(TestCase):
     def setUp(self) -> None:
         self.context = XmlContext()
         self.meta = XmlMetaFactory.create(
-            clazz=TypeA,
+            clazz=make.model("TypeA", x=int),
             qname="a",
             choices=[],
             wildcards=[],
@@ -260,8 +305,11 @@ class XmlMetaTests(TestCase):
         self.assertIn("XmlMeta(", repr(self.meta))
 
     def test_property_element_types(self) -> None:
+        TypeA = make.model("TypeA", x=int)
+        TypeB = make.model("TypeB", x=int, y=str)
+        UnionType = make.model("UnionType", element=TypeA | TypeB)
         meta = self.context.build(UnionType)
-        self.assertEqual((TypeA, TypeB, TypeC, TypeD), meta.element_types)
+        self.assertEqual((TypeA, TypeB), meta.element_types)
 
     def test_find_attribute(self) -> None:
         a = XmlVarFactory.create(xml_type=XmlType.ATTRIBUTE, name="a")
@@ -316,6 +364,10 @@ class XmlMetaTests(TestCase):
         self.assertIs(wildcards[2], self.meta.find_wildcard("{c}random"))
 
     def test_find_any_wildcard(self) -> None:
+        TypeDuplicate = make.model("TypeDuplicate", x=int, x1=make.var(str, name="x"))
+        ExtendedType = make.model(
+            "ExtendedType", wildcard=make.wildcard(object | None, default=None)
+        )
         meta = self.context.build(TypeDuplicate)
         self.assertIsNone(meta.find_any_wildcard())
 
@@ -323,6 +375,25 @@ class XmlMetaTests(TestCase):
         self.assertEqual("wildcard", meta.find_any_wildcard().qname)
 
     def test_find_children(self) -> None:
+        TypeDuplicate = make.model("TypeDuplicate", x=int, x1=make.var(str, name="x"))
+        TypeA = make.model("TypeA", x=int)
+        TypeB = make.model("TypeB", x=int, y=str)
+        ChoiceType = make.model(
+            "ChoiceType",
+            choice=make.elements(
+                list[object],
+                choices=(
+                    {"name": "a", "type": TypeA},
+                    {"name": "b", "type": TypeB},
+                    {"name": "int", "type": int},
+                ),
+            ),
+        )
+        Paragraph = make.model(
+            "Paragraph",
+            meta={"name": "p"},
+            content=make.wildcard(list[object], default_factory=list, mixed=True),
+        )
         meta = self.context.build(TypeDuplicate)
         self.assertIsNone(next(meta.find_children("a"), None))
         self.assertEqual(["x", "x1"], [el.name for el in meta.find_children("x")])

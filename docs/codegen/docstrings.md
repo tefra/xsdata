@@ -7,29 +7,29 @@ them completely.
 === "reStructuredText"
 
     ```python
-    --8<-- "tests/fixtures/features/docstrings/rst.py"
+    --8<-- "tests/fixtures/python/docstrings/rst.py"
     ```
 
 === "NumPy"
 
     ```python
-    --8<-- "tests/fixtures/features/docstrings/numpy.py"
+    --8<-- "tests/fixtures/python/docstrings/numpy.py"
     ```
 
 === "Google"
 
     ```python
-    --8<-- "tests/fixtures/features/docstrings/google.py"
+    --8<-- "tests/fixtures/python/docstrings/google.py"
     ```
 
 === "Accessible"
 
     ```python
-    --8<-- "tests/fixtures/features/docstrings/accessible.py"
+    --8<-- "tests/fixtures/python/docstrings/accessible.py"
     ```
 
 === "Blank"
 
     ```python
-    --8<-- "tests/fixtures/features/docstrings/blank.py"
+    --8<-- "tests/fixtures/python/docstrings/blank.py"
     ```

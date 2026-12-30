@@ -4,6 +4,7 @@ from typing import Any
 from urllib.parse import urljoin
 
 from xsdata.formats.dataclass.parsers.bases import Parsed
+from xsdata.formats.dataclass.parsers.config import ParserConfig
 from xsdata.formats.dataclass.parsers.mixins import XmlNode
 from xsdata.formats.dataclass.parsers.xml import UserXmlParser
 from xsdata.formats.types import T
@@ -32,6 +33,8 @@ class SchemaParser(UserXmlParser):
         default_open_content: The schema default open content
     """
 
+    # Published schemas can have small mistakes that users can't fix
+    config: ParserConfig = field(default_factory=lambda: ParserConfig(recover=True))
     location: str | None = field(default=None)
     target_namespace: str | None = field(default=None)
     index: int = field(default_factory=int, init=False)

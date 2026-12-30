@@ -1,7 +1,7 @@
 from collections import namedtuple
 from unittest import mock
 
-from tests.fixtures.datatypes import Telephone
+from tests.fixtures.python.datatypes import Telephone
 from xsdata.codegen.models import Restrictions
 from xsdata.formats.dataclass.filters import Code, Filters
 from xsdata.models.config import (
@@ -1169,6 +1169,7 @@ class FiltersTests(FactoryTestCase):
 
     def test__init(self) -> None:
         config = GeneratorConfig()
+        config.output.generic_collections = True
         config.conventions.package_name.safe_prefix = "safe_package"
         config.conventions.package_name.case = NameCase.MIXED
         config.conventions.class_name.safe_prefix = "safe_class"
@@ -1196,6 +1197,7 @@ class FiltersTests(FactoryTestCase):
         filters = Filters(config)
 
         self.assertFalse(filters.relative_imports)
+        self.assertTrue(filters.generic_collections)
 
         self.assertEqual("safe_class", filters.class_safe_prefix)
         self.assertEqual("safe_field", filters.field_safe_prefix)

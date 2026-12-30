@@ -1,0 +1,16 @@
+<clashes xmlns="urn:features">
+  <anonymous>
+    <value>1</value>
+  </anonymous>
+  <typed>
+    <value>a</value>
+  </typed>
+  <item>
+    <x>2</x>
+    <y>3</y>
+  </item>
+  <member>
+    <x>4</x>
+  </member>
+  <color>red</color>
+</clashes>

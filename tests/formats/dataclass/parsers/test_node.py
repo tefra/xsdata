@@ -1,10 +1,9 @@
-from dataclasses import make_dataclass
 from typing import Any
 from unittest import mock
 from unittest.case import TestCase
 
-from tests.fixtures.books import BookForm, Books
-from tests.fixtures.models import TypeA
+from tests import make
+from tests.fixtures.xsd.books import BookForm, Books
 from xsdata.exceptions import ParserError
 from xsdata.formats.dataclass.models.elements import XmlType
 from xsdata.formats.dataclass.models.generics import DerivedElement
@@ -39,6 +38,7 @@ class NodeParserTests(TestCase):
         self.assertEqual("Failed to create target class `Books`", str(cm.exception))
 
     def test_parse_with_fail_on_converter_warnings(self) -> None:
+        TypeA = make.model("TypeA", x=int)
         parser = NodeParser(handler=XmlEventHandler)
         parser.config.fail_on_converter_warnings = True
 
@@ -135,8 +135,8 @@ class NodeParserTests(TestCase):
         self.assertEqual("{urn:books}books", actual.xsi_type)
 
     def test_start_with_derived_class(self) -> None:
-        a = make_dataclass("a", fields=[])
-        b = make_dataclass("b", fields=[], bases=(a,))
+        a = make.model("a")
+        b = make.model("b", a)
 
         parser = NodeParser()
         queue = []
@@ -160,7 +160,7 @@ class NodeParserTests(TestCase):
         self.assertEqual("b", actual.xsi_type)
 
     def test_start_with_nillable_element(self) -> None:
-        a = make_dataclass("a", fields=[])
+        a = make.model("a")
 
         parser = NodeParser()
         queue = []
@@ -192,6 +192,7 @@ class NodeParserTests(TestCase):
 
     @mock.patch.object(PrimitiveNode, "bind", return_value=True)
     def test_end(self, mock_assemble) -> None:
+        TypeA = make.model("TypeA", x=int)
         parser = NodeParser()
         objects = [("q", "result")]
         queue = []

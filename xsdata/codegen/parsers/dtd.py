@@ -55,6 +55,7 @@ class DtdParser:
             logger.warning(entry.message)
 
         elements = list(map(cls.build_element, dtd.iterelements()))
+        cls.inherit_namespaces(elements)
         return Dtd(elements=elements, location=location)
 
     @classmethod
@@ -69,7 +70,7 @@ class DtdParser:
         """
         content = cls.build_content(element.content)
         attributes = list(map(cls.build_attribute, element.iterattributes()))
-        ns_map = cls.build_ns_map(element.prefix, attributes)
+        ns_map = cls.build_ns_map(attributes)
         return DtdElement(
             name=element.name,
             prefix=element.prefix,
@@ -120,19 +121,18 @@ class DtdParser:
         )
 
     @classmethod
-    def build_ns_map(cls, prefix: str, attributes: list[DtdAttribute]) -> dict:
+    def build_ns_map(cls, attributes: list[DtdAttribute]) -> dict:
         """Build the dtd element namespace prefix-URI map.
 
         It also adds common namespaces like xs, xsi, xlink and xml.
 
         Args:
-            prefix: The element namespace prefix
             attributes: Element attributes, to extract any xmlns keys
 
         Returns:
             The element namespace prefix-URI map.
         """
-        ns_map = {ns.prefix: ns.uri for ns in Namespace.common()}
+        ns_map: dict[str | None, str] = {ns.prefix: ns.uri for ns in Namespace.common()}
 
         for attribute in attributes.copy():
             if not attribute.default_value:
@@ -142,7 +142,25 @@ class DtdParser:
                 ns_map[attribute.name] = attribute.default_value
                 attributes.remove(attribute)
             elif attribute.name == "xmlns":
-                ns_map[prefix] = attribute.default_value
+                ns_map[None] = attribute.default_value
                 attributes.remove(attribute)
 
         return ns_map
+
+    @classmethod
+    def inherit_namespaces(cls, elements: list[DtdElement]) -> None:
+        """Pass the namespaces of the elements on to the ones they contain.
+
+        Most definitions declare them only on the root element.
+
+        Args:
+            elements: The dtd elements, their own declarations win
+        """
+        by_name = {element.name: element for element in elements}
+        queue = list(elements)
+        for element in queue:
+            for name in element.content.names() if element.content else ():
+                child = by_name.get(name)
+                if child and element.ns_map.keys() - child.ns_map.keys():
+                    child.ns_map = element.ns_map | child.ns_map
+                    queue.append(child)

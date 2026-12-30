@@ -35,6 +35,7 @@ class UnionNode(XmlNode):
     __slots__ = (
         "attrs",
         "candidates",
+        "children",
         "config",
         "context",
         "events",
@@ -64,6 +65,7 @@ class UnionNode(XmlNode):
         self.config = config
         self.context = context
         self.level = 0
+        self.children: set[str] = set()
         self.candidates = self.filter_candidates()
         self.events: list[tuple[str, str, Any, Any]] = []
 
@@ -84,7 +86,7 @@ class UnionNode(XmlNode):
             parent_ns: The parent namespace
         """
         if not self.context.class_type.is_model(candidate):
-            return all(target_uri(qname) == Namespace.XSI.uri for qname in self.attrs)
+            return True
 
         meta = self.context.build(
             candidate, parent_ns=parent_ns, globalns=self.config.globalns
@@ -97,6 +99,26 @@ class UnionNode(XmlNode):
             try:
                 ParserUtils.validate_fixed_value(meta, var, value)
             except ParserError:
+                return False
+
+        return True
+
+    def allows_simple(self) -> bool:
+        """Return whether a simple type only loses content no class knows either."""
+        attrs = [x for x in self.attrs if target_uri(x) != Namespace.XSI.uri]
+        if (attrs and self.config.fail_on_unknown_attributes) or (
+            self.children and self.config.fail_on_unknown_properties
+        ):
+            return False
+
+        parent_ns = target_uri(self.var.qname)
+        for clazz in filter(self.context.class_type.is_model, self.var.types):
+            meta = self.context.build(clazz, parent_ns, self.config.globalns)
+            if (
+                any(map(meta.find_attribute, attrs))
+                or any(map(meta.find_any_attributes, attrs))
+                or any(any(meta.find_children(x)) for x in self.children)
+            ):
                 return False
 
         return True
@@ -115,6 +137,9 @@ class UnionNode(XmlNode):
             ns_map: The element namespace prefix-URI map
             position: The current length of the intermediate objects
         """
+        if not self.level:
+            self.children.add(qname)
+
         self.level += 1
         self.events.append(("start", qname, copy.deepcopy(attrs), ns_map))
         return self
@@ -163,8 +188,9 @@ class UnionNode(XmlNode):
             fail_on_unexpected_root=False,
         )
 
+        allows_simple = self.allows_simple()
         no_children = len(self.events) == 2
-        only_text = no_children and bool(text and text.strip())
+        only_text = (no_children or allows_simple) and bool(text and text.strip())
         for candidate in self.candidates:
             result: Any = None
             drops_text = False
@@ -178,7 +204,7 @@ class UnionNode(XmlNode):
                         handler=EventsHandler,
                     )
                     result = parser.parse(self.events, candidate)
-                elif no_children:
+                elif allows_simple:
                     result = ParserUtils.parse_var(
                         meta=self.meta,
                         var=self.var,
@@ -197,7 +223,7 @@ class UnionNode(XmlNode):
                 obj = result
 
         if obj is None:
-            is_empty = not text and no_children
+            is_empty = not text and allows_simple
             is_model = self.context.class_type.is_model
             if not is_empty or all(map(is_model, self.candidates)):
                 raise ParserError(f"Failed to parse union node: {self.var.qname}")

@@ -1,4 +1,5 @@
 from collections import Counter
+from itertools import product
 from typing import TYPE_CHECKING
 
 from xsdata.codegen.mixins import RelativeHandlerInterface
@@ -12,6 +13,7 @@ from xsdata.codegen.models import (
 from xsdata.codegen.paths import (
     Tree,
     build_tree,
+    is_mixed,
     occurrences,
     repetitions,
     steps_below,
@@ -19,6 +21,7 @@ from xsdata.codegen.paths import (
 )
 from xsdata.codegen.utils import ClassUtils
 from xsdata.formats.dataclass.models.elements import XmlType
+from xsdata.logger import logger
 from xsdata.models.enums import Tag
 from xsdata.utils import collections
 from xsdata.utils.collections import group_by
@@ -36,28 +39,39 @@ class CreateCompoundFields(RelativeHandlerInterface):
 
     Attributes:
         config: The compound fields configuration
+        has_warned: Whether the warning about the element order is logged
     """
 
-    __slots__ = "config"
+    __slots__ = ("config", "has_warned")
 
     def __init__(self, container: "ClassContainer"):
         """Initialize the class."""
         super().__init__(container)
         self.config = container.config.output.compound_fields
+        self.has_warned = False
 
     def process(self, target: Class) -> None:
         """Process the attrs of class that belong in the same choice.
 
         If the compound fields configuration is enabled replace the
-        attrs with a compound attr.
+        attrs with a compound attr, otherwise warn once if the order
+        of the elements can get lost.
 
         Args:
             target: The target class instance
         """
         if not self.config.enabled:
+            if not self.has_warned and self.is_unordered(target):
+                self.has_warned = True
+                logger.warning(
+                    "Some classes can lose the order of their elements, e.g. %s\n"
+                    "Use --compound-fields to keep it.",
+                    target.name,
+                )
             return
 
         narrowed = self.pop_narrowed_options(target)
+        self.connect_choices(target)
         self.group_sequences(target)
         groups = group_by(target.attrs, get_restriction_choice)
         for choice, attrs in groups.items():
@@ -125,7 +139,7 @@ class CreateCompoundFields(RelativeHandlerInterface):
 
         assert parent_attr.parent is not None
         parent = self.container.first(parent_attr.parent)
-        inner = self.container.find_inner(parent, option.types[0].qname)
+        inner = self.container.find_inner(parent, option.types[0])
         return any(
             self.narrows(attr, option.clone(types=[extension.type]))
             for extension in inner.extensions
@@ -198,6 +212,34 @@ class CreateCompoundFields(RelativeHandlerInterface):
             for attr in target.attrs
             if not attr.is_prohibited or attr.slug in names
         ]
+
+    @classmethod
+    def is_unordered(cls, target: Class) -> bool:
+        """Return whether the fields lose the order without a compound field."""
+        repeated = [
+            x for x in target.attrs if x.is_list or len(x.restrictions.places) > 1
+        ]
+        return any(
+            attr is not other
+            and is_mixed(attr.restrictions.places, other.restrictions.places)
+            for attr, other in product(repeated, target.attrs)
+        )
+
+    @classmethod
+    def connect_choices(cls, target: Class) -> None:
+        """Move the attrs that can come before and after each other to one choice.
+
+        e.g. (a,(a|b)*), where a is also outside the choice.
+
+        Args:
+            target: The target class instance
+        """
+        repeated = [x for x in target.attrs if len(x.restrictions.places) > 1]
+        for attr, other in product(repeated, target.attrs):
+            first, second = attr.restrictions, other.restrictions
+            is_connected = first.choice and first.choice == second.choice
+            if not is_connected and is_mixed(first.places, second.places):
+                first.choice = second.choice = first.choice or unique_id()
 
     def group_sequences(self, target: Class) -> None:
         """Group the attrs of the repeating sequences with complex repetitions.

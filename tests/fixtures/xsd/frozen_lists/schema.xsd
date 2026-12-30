@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:a="urn:a" targetNamespace="urn:a" elementFormDefault="qualified">
+  <!-- Lists and mixed content are tuples in frozen models: https://github.com/tefra/xsdata/pull/1316 -->
+  <xs:element name="root">
+    <xs:complexType mixed="true">
+      <xs:sequence>
+        <xs:element name="a" type="a:Ints" maxOccurs="unbounded"/>
+        <xs:element name="b" type="xs:string" maxOccurs="unbounded"/>
+      </xs:sequence>
+      <xs:attribute name="c" type="a:Ints"/>
+    </xs:complexType>
+  </xs:element>
+  <xs:simpleType name="Ints">
+    <xs:list itemType="xs:int"/>
+  </xs:simpleType>
+</xs:schema>

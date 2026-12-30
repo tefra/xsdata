@@ -1,10 +1,12 @@
 import os
 import re
+from html import unescape
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import urljoin, urlparse
 
 from xsdata.codegen import opener
 from xsdata.codegen.parsers import DefinitionsParser, SchemaParser
+from xsdata.codegen.transformer import TYPE_DEFINITION, ResourceTransformer
 from xsdata.logger import logger
 from xsdata.models.wsdl import Definitions
 from xsdata.models.xsd import Schema
@@ -38,15 +40,18 @@ class Downloader:
             logger.info("Fetching %s", uri)
 
             input_stream = opener.open(uri).read()  # nosec
-            if uri.endswith("wsdl"):
-                self.parse_definitions(uri, input_stream)
-            elif uri.endswith("dtd"):
+            if uri.endswith("dtd"):
                 self.wget_dtd(uri, input_stream)
                 return
+
+            content = input_stream.decode()
+            resource_type = ResourceTransformer.classify_content(content)
+            if uri.endswith("wsdl") or resource_type == TYPE_DEFINITION:
+                self.parse_definitions(uri, input_stream)
             else:
                 self.parse_schema(uri, input_stream)
 
-            self.write_file(uri, location, input_stream.decode())
+            self.write_file(uri, location, content)
 
     def parse_schema(self, uri: str, content: bytes) -> None:
         """Convert content to a schema instance and process all sub imports."""
@@ -103,7 +108,7 @@ class Downloader:
             content: The raw content string
         """
         file_path = self.build_path(uri, location)
-        content = self.adjust_imports(file_path.parent, content)
+        content = self.adjust_imports(uri, file_path.parent, content)
         file_path.parent.mkdir(parents=True, exist_ok=True)
         file_path.write_text(content, encoding="utf-8")
 
@@ -126,17 +131,23 @@ class Downloader:
 
         rel_path = parsed.netloc + "/" + parsed.path.lstrip("/")
         file_path = self.output.joinpath(rel_path)
+        if parsed.query:
+            query = re.sub(r"\W+", "_", parsed.query)
+            file_path = file_path.with_stem(f"{file_path.stem}_{query}")
+
         if not file_path.resolve().is_relative_to(self.output.resolve()):
             raise ValueError(f"Refusing to write outside the output directory: {uri}")
 
         return file_path
 
-    def adjust_imports(self, path: Path, content: str) -> str:
+    def adjust_imports(self, uri: str, path: Path, content: str) -> str:
         """Update the location of the imports to point to the downloaded files."""
-        matches = re.findall(r"ocation=\"(.*)\"", content)
+        imports = r"\b(?:import|include|redefine|override)\s[^>]*ocation=\"([^\"]+)\""
+        matches = re.findall(imports, content)
         for match in matches:
-            if isinstance(self.downloaded.get(match), Path):
-                location = os.path.relpath(self.downloaded[match], path)
+            target = self.downloaded.get(urljoin(uri, unescape(match)))
+            if target:
+                location = os.path.relpath(target, path)
                 replace = location.replace("\\", "/")
                 content = content.replace(f'ocation="{match}"', f'ocation="{replace}"')
 

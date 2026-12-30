@@ -1,13 +1,12 @@
 import datetime
-from dataclasses import make_dataclass
 from decimal import Decimal
 from enum import StrEnum
 from unittest import TestCase
 from zoneinfo import ZoneInfo
 
-from tests.fixtures.books import BookForm, Books
-from tests.fixtures.books.fixtures import books
-from tests.fixtures.models import Parent
+from tests import make
+from tests.fixtures.python.books import books
+from tests.fixtures.xsd.books import BookForm, Books
 from xsdata.formats.dataclass.serializers import PycodeSerializer
 from xsdata.models.datatype import XmlDate
 from xsdata.models.enums import Namespace
@@ -21,8 +20,8 @@ class PycodeSerializerTests(TestCase):
         result = self.serializer.render(books, var_name="books")
 
         expected = (
-            "from tests.fixtures.books.books import BookForm\n"
-            "from tests.fixtures.books.books import Books\n"
+            "from tests.fixtures.xsd.books.books import BookForm\n"
+            "from tests.fixtures.xsd.books.books import Books\n"
             "from xsdata.models.datatype import XmlDate\n"
             "\n"
             "\n"
@@ -67,8 +66,8 @@ class PycodeSerializerTests(TestCase):
         )
         result = self.serializer.render(books, var_name="books")
         expected = (
-            "from tests.fixtures.books.books import BookForm\n"
-            "from tests.fixtures.books.books import Books\n"
+            "from tests.fixtures.xsd.books.books import BookForm\n"
+            "from tests.fixtures.xsd.books.books import Books\n"
             "from xsdata.models.datatype import XmlDate\n"
             "\n"
             "\n"
@@ -102,8 +101,8 @@ class PycodeSerializerTests(TestCase):
         )
         result = self.serializer.render(books, var_name="books")
         expected = (
-            "from tests.fixtures.books.books import BookForm\n"
-            "from tests.fixtures.books.books import Books\n"
+            "from tests.fixtures.xsd.books.books import BookForm\n"
+            "from tests.fixtures.xsd.books.books import Books\n"
             "from xsdata.models.datatype import XmlDate\n"
             "\n"
             "\n"
@@ -216,9 +215,9 @@ class PycodeSerializerTests(TestCase):
         self.assertEqual(obj, namespace["obj"])
 
     def test_render_with_same_class_names(self) -> None:
-        inner = make_dataclass("Item", [("x", int)])
+        inner = make.model("Item", x=int)
         inner.__module__ = "b.c"
-        outer = make_dataclass("Item", [("item", inner), ("other", inner)])
+        outer = make.model("Item", item=inner, other=inner)
         outer.__module__ = "a"
         color = StrEnum("Item", {"RED": "red"}, module="d")
 
@@ -256,7 +255,6 @@ class PycodeSerializerTests(TestCase):
 
     def test_code_name_with_nested_types(self) -> None:
         names = {("a", "Parent"): "Parent"}
-        self.assertEqual(
-            "Parent_2.Inner", self.serializer.code_name(Parent.Inner, names)
-        )
-        self.assertEqual("Parent_2", names["tests.fixtures.models", "Parent"])
+        inner = make.model("Parent.Inner")
+        self.assertEqual("Parent_2.Inner", self.serializer.code_name(inner, names))
+        self.assertEqual("Parent_2", names[__name__, "Parent"])

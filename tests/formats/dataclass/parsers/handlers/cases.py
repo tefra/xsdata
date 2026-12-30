@@ -1,13 +1,11 @@
 import io
 import tempfile
 from collections.abc import Iterator
-from dataclasses import dataclass, field
 from xml.etree.ElementTree import QName
 
-from tests import fixtures_dir
-from tests.fixtures.books import BookForm, Books
-from tests.fixtures.books.fixtures import books, events, events_default_ns
-from tests.fixtures.models import Paragraph
+from tests import fixtures_dir, make
+from tests.fixtures.python.books import books, events, events_default_ns
+from tests.fixtures.xsd.books import BookForm, Books
 from tests.formats.dataclass.parsers.record import RecordParser
 from xsdata.exceptions import ParserError, XmlHandlerError
 from xsdata.formats.dataclass.parsers import XmlParser
@@ -20,28 +18,30 @@ class EventHandlerCases:
 
     def setUp(self) -> None:
         self.parser = RecordParser(handler=self.handler)
+        self.Paragraph = make.model(
+            "Paragraph",
+            meta={"name": "p"},
+            content=make.wildcard(list[object], default_factory=list, mixed=True),
+        )
 
     def test_parse(self) -> None:
-        path = fixtures_dir.joinpath("books/books.xml")
+        path = fixtures_dir.joinpath("xsd/books/books.xml")
         self.assertEqual(books, self.parser.from_path(path, Books))
         self.assertEqual({"brk": "urn:books"}, self.parser.ns_map)
         self.assertEqual(events, self.parser.events)
 
     def test_parse_with_default_ns(self) -> None:
-        path = fixtures_dir.joinpath("books/books_default_ns.xml")
+        path = fixtures_dir.joinpath("xsd/books/books_default_ns.xml")
         self.assertEqual(books, self.parser.from_path(path, Books))
         self.assertEqual({None: "urn:books"}, self.parser.ns_map)
         self.assertEqual(events_default_ns, self.parser.events)
 
     def test_parse_adds_line_to_errors(self) -> None:
-        @dataclass
-        class Item:
-            id: int = field(metadata={"type": "Attribute"})
-            name: str | None = field(default=None, metadata={"type": "Element"})
+        Item = make.model(
+            "Item", id=make.attribute(int), name=make.element(str | None, default=None)
+        )
 
-        @dataclass
-        class Root:
-            item: list[Item] = field(default_factory=list, metadata={"type": "Element"})
+        Root = make.model("Root", item=make.element(list[Item], default_factory=list))
 
         item = '<item id="1">\n<name>a</name>\n</item>\n'
         cases = {
@@ -57,7 +57,7 @@ class EventHandlerCases:
             ),
             "missing attribute, last element": ("<Root>\n\n<item>\n</item></Root>", 3),
             "wrong value": (f'<Root>\n{item}<item id="a">\n</item></Root>', 5),
-            "broken document after the error": ("<Root>\n<foo/>\n</Bar>", 2),
+            "broken document after the error": ("<Root>\n<foo/>\n", 2),
             "big document": (f"<Root>\n{item * 30000}<foo>a</foo>\n</Root>", 90002),
         }
         config = ParserConfig(
@@ -72,11 +72,10 @@ class EventHandlerCases:
                 self.assertEqual([f"line {line}"], cm.exception.__notes__)
 
     def test_parse_with_ns_on_wrapper(self) -> None:
-        @dataclass
-        class Root:
-            item: list[QName] = field(
-                default_factory=list, metadata={"type": "Element", "wrapper": "items"}
-            )
+        Root = make.model(
+            "Root",
+            item=make.element(list[QName], default_factory=list, wrapper="items"),
+        )
 
         xml = (
             '<Root xmlns:p="old">'
@@ -88,17 +87,11 @@ class EventHandlerCases:
         self.assertEqual([QName("new", "a"), QName("old", "a")], actual.item)
 
     def test_parse_with_ns_inside_union(self) -> None:
-        @dataclass
-        class Inner:
-            name: QName | None = field(default=None, metadata={"type": "Element"})
+        Inner = make.model("Inner", name=make.element(QName | None, default=None))
 
-        @dataclass
-        class First:
-            inner: Inner | None = field(default=None, metadata={"type": "Element"})
+        First = make.model("First", inner=make.element(Inner | None, default=None))
 
-        @dataclass
-        class Root:
-            item: First | int | None = field(default=None, metadata={"type": "Element"})
+        Root = make.model("Root", item=make.element(First | int | None, default=None))
 
         xml = (
             '<Root xmlns:p="old">'
@@ -124,13 +117,27 @@ class EventHandlerCases:
 
     def test_parse_with_xml_syntax_error(self) -> None:
         with self.assertRaises(ParserError):
-            self.parser.from_string("<", Books)
+            self.parser.from_string("<p>a & b</p>", self.Paragraph)
+
+    def test_parse_with_missing_xinclude(self) -> None:
+        xml = (
+            '<p xmlns:xi="http://www.w3.org/2001/XInclude">'
+            '<xi:include href="missing.xml"/></p>'
+        )
+        self.parser.config.process_xinclude = True
+        with self.assertRaisesRegex(ParserError, "missing.xml"):
+            self.parser.from_string(xml, self.Paragraph)
+
+    def test_parse_with_internal_entities(self) -> None:
+        xml = "<!DOCTYPE p [<!ENTITY b 'b'>]><p>a&b;c</p>"
+
+        self.assertEqual(["abc"], self.parser.from_string(xml, self.Paragraph).content)
 
     def test_parse_with_tail_split_between_chunks(self) -> None:
         # The parser reads up to 32 KB at a time, the chunk ends at "the wh"
         text = "a" * (32768 - len("<p><split/>the wh"))
         xml = f"<p>{text}<split/>the whole tail</p>"
-        obj = XmlParser(handler=self.handler).from_string(xml, Paragraph)
+        obj = XmlParser(handler=self.handler).from_string(xml, self.Paragraph)
 
         self.assertEqual("the whole tail", obj.content[1].tail)
 
@@ -149,22 +156,22 @@ class EventHandlerCases:
             for declaration in declarations:
                 with self.subTest(declaration=declaration, xinclude=process_xinclude):
                     xml = f"{declaration}<p>{text}</p>"
-                    obj = parser.from_string(xml, Paragraph)
+                    obj = parser.from_string(xml, self.Paragraph)
                     self.assertEqual([text], obj.content)
 
-                    obj = parser.parse(io.StringIO(xml), Paragraph)
+                    obj = parser.parse(io.StringIO(xml), self.Paragraph)
                     self.assertEqual([text], obj.content)
 
     def test_parse_with_text_file_wrapper(self) -> None:
         with tempfile.NamedTemporaryFile("w+", encoding="utf-16") as fp:
             fp.write("<p>é€</p>")
             fp.seek(0)
-            obj = XmlParser(handler=self.handler).parse(fp, Paragraph)
+            obj = XmlParser(handler=self.handler).parse(fp, self.Paragraph)
 
         self.assertEqual(["é€"], obj.content)
 
     def test_iterparse(self) -> None:
-        path = fixtures_dir.joinpath("books/books.xml")
+        path = fixtures_dir.joinpath("xsd/books/books.xml")
         parser = XmlParser(handler=self.handler)
 
         with path.open("rb") as binary, path.open(encoding="utf-8") as text:
@@ -180,15 +187,12 @@ class EventHandlerCases:
         self.assertTrue(parser.config.fail_on_unexpected_root)
 
     def test_iterparse_with_nested_records(self) -> None:
-        @dataclass
-        class Item:
-            class Meta:
-                name = "item"
-
-            ref: QName | None = field(default=None, metadata={"type": "Element"})
-            item: list["Item"] = field(
-                default_factory=list, metadata={"type": "Element"}
-            )
+        Item = make.model(
+            "Item",
+            meta={"name": "item"},
+            ref=make.element(QName | None, default=None),
+            item=make.element(list["Item"], default_factory=list),
+        )
 
         xml = (
             '<root xmlns:a="urn:a"><head><size>4</size></head>'

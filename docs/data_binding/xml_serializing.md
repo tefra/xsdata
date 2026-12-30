@@ -14,7 +14,7 @@
 ## Return as string
 
 ```python
->>> from tests.fixtures.books import Books, BookForm
+>>> from tests.fixtures.xsd.books import Books, BookForm
 ...
 >>> books = Books(
 ...     book=[
@@ -101,7 +101,7 @@ To write a document with its original prefixes, capture them while parsing.
 >>> from xsdata.formats.dataclass.parsers import XmlParser
 ...
 >>> ns_map = {}
->>> parsed = XmlParser().parse("tests/fixtures/books/books.xml", Books, ns_map=ns_map)
+>>> parsed = XmlParser().parse("tests/fixtures/xsd/books/books.xml", Books, ns_map=ns_map)
 >>> ns_map
 {'brk': 'urn:books'}
 >>> print(serializer.render(parsed, ns_map=ns_map).splitlines()[1])
@@ -129,9 +129,29 @@ To write a document with its original prefixes, capture them while parsing.
 
 ## Skip attributes with default values
 
-Attributes are allowed to have default or fixed values and be marked as optional. The
-default behaviour is to write them explicitly during serialization, but you can disable
-them through config.
+If an attribute has a default or fixed value in the schema, a document without it means
+the same as one with that value. The parser gives you the default in both cases, and the
+serializer always writes it. A document you parse and write again can get attributes it
+didn't have, but its meaning stays the same.
+
+```python
+>>> from dataclasses import dataclass, field
+...
+>>> @dataclass
+... class Note:
+...     locked: bool = field(default=False, metadata={"type": "Attribute"})
+...
+>>> note = XmlParser().from_string("<Note/>", Note)
+>>> note.locked
+False
+>>> print(serializer.render(note))
+<?xml version="1.0" encoding="UTF-8"?>
+<Note locked="false"/>
+
+```
+
+Use `ignore_default_attributes` to leave out all the optional attributes that have their
+default value, also the ones that were in the document.
 
 ```python
 >>> from xsdata.formats.dataclass.serializers.config import SerializerConfig

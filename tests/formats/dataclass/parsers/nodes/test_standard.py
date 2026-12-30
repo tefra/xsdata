@@ -1,11 +1,11 @@
 from unittest import TestCase
 
-from tests.fixtures.artists import Artist
-from xsdata.exceptions import XmlContextError
+from tests.fixtures.xml.artists import Artist
+from xsdata.exceptions import ParserError
 from xsdata.formats.dataclass.models.elements import XmlType
 from xsdata.formats.dataclass.models.generics import DerivedElement
 from xsdata.formats.dataclass.parsers.config import ParserConfig
-from xsdata.formats.dataclass.parsers.nodes import StandardNode
+from xsdata.formats.dataclass.parsers.nodes import SkipNode, StandardNode
 from xsdata.models.enums import DataType
 from xsdata.utils.testing import XmlMetaFactory, XmlVarFactory
 
@@ -20,7 +20,7 @@ class StandardNodeTests(TestCase):
     def test_bind_simple(self) -> None:
         datatype = DataType.INT
         node = StandardNode(
-            self.meta, self.var, datatype, {}, self.config, False, False
+            self.meta, self.var, datatype, {}, self.config, False, False, "a"
         )
         objects = []
 
@@ -30,7 +30,7 @@ class StandardNodeTests(TestCase):
     def test_bind_derived(self) -> None:
         datatype = DataType.INT
         node = StandardNode(
-            self.meta, self.var, datatype, {}, self.config, False, DerivedElement
+            self.meta, self.var, datatype, {}, self.config, False, DerivedElement, "a"
         )
         objects = []
 
@@ -40,7 +40,7 @@ class StandardNodeTests(TestCase):
     def test_bind_wrapper_type(self) -> None:
         datatype = DataType.HEX_BINARY
         node = StandardNode(
-            self.meta, self.var, datatype, {}, self.config, False, DerivedElement
+            self.meta, self.var, datatype, {}, self.config, False, DerivedElement, "a"
         )
         objects = []
 
@@ -49,7 +49,9 @@ class StandardNodeTests(TestCase):
 
     def test_bind_nillable(self) -> None:
         datatype = DataType.STRING
-        node = StandardNode(self.meta, self.var, datatype, {}, self.config, True, None)
+        node = StandardNode(
+            self.meta, self.var, datatype, {}, self.config, True, None, "a"
+        )
         objects = []
 
         self.assertTrue(node.bind("a", None, None, objects))
@@ -63,7 +65,7 @@ class StandardNodeTests(TestCase):
         var = XmlVarFactory.create(xml_type=XmlType.WILDCARD, mixed=True)
         meta = XmlMetaFactory.create(clazz=Artist, wildcards=[var])
         datatype = DataType.INT
-        node = StandardNode(meta, var, datatype, {}, self.config, False, None)
+        node = StandardNode(meta, var, datatype, {}, self.config, False, None, "a")
         objects = []
 
         self.assertTrue(node.bind("a", "13", " tail ", objects))
@@ -73,8 +75,13 @@ class StandardNodeTests(TestCase):
     def test_child(self) -> None:
         datatype = DataType.STRING
         node = StandardNode(
-            self.meta, self.var, datatype, {}, self.config, False, False
+            self.meta, self.var, datatype, {}, self.config, False, False, "a"
         )
 
-        with self.assertRaises(XmlContextError):
-            node.child("foo", {}, {}, 0)
+        with self.assertRaises(ParserError) as cm:
+            node.child("b", {}, {}, 0)
+
+        self.assertEqual("Unknown property a:b", str(cm.exception))
+
+        self.config.fail_on_unknown_properties = False
+        self.assertIsInstance(node.child("b", {}, {}, 0), SkipNode)

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" targetNamespace="urn:a" xmlns:a="urn:a" xmlns:b="urn:b" elementFormDefault="qualified">
+  <!-- ##other of a group follows the namespace that declares it: https://github.com/tefra/xsdata/pull/1440 -->
+  <xs:import namespace="urn:b" schemaLocation="other.xsd"/>
+  <xs:element name="root">
+    <xs:complexType>
+      <xs:group ref="b:extra"/>
+    </xs:complexType>
+  </xs:element>
+  <xs:element name="note" type="xs:string"/>
+</xs:schema>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:a="urn:a" targetNamespace="urn:a" elementFormDefault="qualified">
+  <!-- Bytes, nil values and the spaces between elements in mixed content: https://github.com/tefra/xsdata/pull/1350 -->
+  <xs:element name="root">
+    <xs:complexType mixed="true">
+      <xs:choice maxOccurs="unbounded" minOccurs="0">
+        <xs:element name="a" type="xs:int" nillable="true"/>
+        <xs:element name="h" type="xs:hexBinary"/>
+      </xs:choice>
+    </xs:complexType>
+  </xs:element>
+</xs:schema>

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:a="urn:a" targetNamespace="urn:a" elementFormDefault="qualified">
+  <!-- Empty lists in required elements and attributes: https://github.com/tefra/xsdata/pull/1352 -->
+  <xs:element name="root">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="a" type="a:Ints"/>
+        <xs:element name="b" type="a:Ints" maxOccurs="unbounded"/>
+        <xs:element name="c" type="a:Ints" minOccurs="0"/>
+      </xs:sequence>
+      <xs:attribute name="n" type="a:Ints" use="required"/>
+      <xs:attribute name="m" type="a:Ints"/>
+    </xs:complexType>
+  </xs:element>
+  <xs:simpleType name="Ints">
+    <xs:list itemType="xs:int"/>
+  </xs:simpleType>
+</xs:schema>

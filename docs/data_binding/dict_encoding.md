@@ -21,7 +21,7 @@ serialization.
 ```python
 >>> import pprint
 >>> from xsdata.models.datatype import XmlDate
->>> from tests.fixtures.books import BookForm
+>>> from tests.fixtures.xsd.books import BookForm
 >>>
 >>> book = BookForm(
 ...     id="bk001",

@@ -21,9 +21,9 @@ You can also pass a [config](basics.md#parser-config), and a
 ## Filenames
 
 ```python
->>> from tests.fixtures.books import Books
+>>> from tests.fixtures.xsd.books import Books
 ...
->>> books = parser.parse("tests/fixtures/books/books.xml", Books)
+>>> books = parser.parse("tests/fixtures/xsd/books/books.xml", Books)
 >>> books.book[0]
 BookForm(author='Hightower, Kim', title='The First Book', genre='Fiction', price=44.95, pub_date=XmlDate(2000, 10, 1), review='An amazing story of nothing.', id='bk001', lang='en')
 
@@ -32,7 +32,7 @@ BookForm(author='Hightower, Kim', title='The First Book', genre='Fiction', price
 ## File-like objects
 
 ```python
->>> with open("tests/fixtures/books/books.xml", "rb") as fp:
+>>> with open("tests/fixtures/xsd/books/books.xml", "rb") as fp:
 ...     books = parser.parse(fp, Books)
 
 ```
@@ -44,7 +44,7 @@ Text streams work too, the encoding in their XML declaration is ignored.
 ```python
 >>> from pathlib import Path
 ...
->>> xml_string = Path("tests/fixtures/books/books.xml").read_text(encoding="utf-8")
+>>> xml_string = Path("tests/fixtures/xsd/books/books.xml").read_text(encoding="utf-8")
 >>> books = parser.from_string(xml_string, Books)
 
 ```
@@ -56,7 +56,7 @@ The string is already decoded, so the encoding in its XML declaration is ignored
 ```python
 >>> from pathlib import Path
 ...
->>> xml_bytes = Path("tests/fixtures/books/books.xml").read_bytes()
+>>> xml_bytes = Path("tests/fixtures/xsd/books/books.xml").read_bytes()
 >>> books = parser.from_bytes(xml_bytes, Books)
 
 ```
@@ -66,7 +66,7 @@ The string is already decoded, so the encoding in its XML declaration is ignored
 ```python
 >>> from pathlib import Path
 ...
->>> file_path = Path("tests/fixtures/books/books.xml")
+>>> file_path = Path("tests/fixtures/xsd/books/books.xml")
 >>> books = parser.from_path(file_path, Books)
 
 ```
@@ -82,11 +82,11 @@ With [`lxml`][] and
 
 ```python
 >>> from lxml import etree
->>> from tests.fixtures.books import BookForm
+>>> from tests.fixtures.xsd.books import BookForm
 >>> from xsdata.formats.dataclass.parsers.handlers import LxmlEventHandler
 ...
 >>> parser = XmlParser(handler=LxmlEventHandler)
->>> tree = etree.parse("tests/fixtures/books/books.xml")
+>>> tree = etree.parse("tests/fixtures/xsd/books/books.xml")
 >>> parser.parse(tree.find(".//book"), BookForm).title
 'The First Book'
 
@@ -100,7 +100,7 @@ With [`xml.etree`][xml.etree.ElementTree] and
 >>> from xsdata.formats.dataclass.parsers.handlers import XmlEventHandler
 ...
 >>> parser = XmlParser(handler=XmlEventHandler)
->>> tree = ElementTree.parse("tests/fixtures/books/books.xml")
+>>> tree = ElementTree.parse("tests/fixtures/xsd/books/books.xml")
 >>> parser.parse(tree.find(".//book[2]"), BookForm).title
 'Becoming Somebody'
 
@@ -117,7 +117,7 @@ The parser returns the whole document as one object. To use less memory, read th
 records one by one with `iterparse`. Only one record at a time is in memory.
 
 ```python
->>> for book in parser.iterparse("tests/fixtures/books/books.xml", BookForm, "book"):
+>>> for book in parser.iterparse("tests/fixtures/xsd/books/books.xml", BookForm, "book"):
 ...     print(book.title)
 The First Book
 Becoming Somebody
@@ -130,7 +130,8 @@ Becoming Somebody
 - A record with an `xsi:type` can be a
   [`DerivedElement`][xsdata.formats.dataclass.models.generics.DerivedElement], the
   object is its `value`.
-- Broken XML always raises a `ParserError`, but you get the records before it first.
+- If the XML is broken, `iterparse` raises a `ParserError` when it reaches that part. By
+  then your loop may already have handled some records.
 - It doesn't work with [XML inclusions](#xml-inclusions).
 
 To validate the records as well, see
@@ -143,9 +144,9 @@ It's optimal to provide the target class but completely optional. The parser can
 all the imported modules to find a matching dataclass.
 
 ```python
->>> books = parser.parse("tests/fixtures/books/books.xml")
+>>> books = parser.parse("tests/fixtures/xsd/books/books.xml")
 >>> type(books)
-<class 'tests.fixtures.books.books.Books'>
+<class 'tests.fixtures.xsd.books.books.Books'>
 
 ```
 
@@ -155,7 +156,7 @@ attribute value. The parser calls it once, with the target class or `None`, the 
 element qualified name, its attributes, the namespace prefixes and the `xsi:type`.
 
 ```python
->>> from tests.fixtures.books.books import Books
+>>> from tests.fixtures.xsd.books.books import Books
 >>>
 >>> class BooksParser(XmlParser):
 ...     def find_root_clazz(self, clazz, qname, attrs, ns_map, xsi_type):
@@ -163,18 +164,18 @@ element qualified name, its attributes, the namespace prefixes and the `xsi:type
 ...             return Books
 ...         return super().find_root_clazz(clazz, qname, attrs, ns_map, xsi_type)
 ...
->>> books = BooksParser().parse("tests/fixtures/books/books.xml")
+>>> books = BooksParser().parse("tests/fixtures/xsd/books/books.xml")
 >>> type(books)
-<class 'tests.fixtures.books.books.Books'>
+<class 'tests.fixtures.xsd.books.books.Books'>
 
 ```
 
 ## Capture namespace prefixes
 
 ```python
->>> from tests.fixtures.books.books import Books
+>>> from tests.fixtures.xsd.books.books import Books
 >>> ns_map = {}
->>> order = parser.parse("tests/fixtures/books/books.xml", Books, ns_map=ns_map)
+>>> order = parser.parse("tests/fixtures/xsd/books/books.xml", Books, ns_map=ns_map)
 >>> ns_map
 {'brk': 'urn:books'}
 
@@ -190,17 +191,16 @@ needs the standard library.
 
 ```python
 >>> parser = XmlParser(handler=XmlEventHandler)
->>> books = parser.parse("tests/fixtures/books/books.xml", Books)
+>>> books = parser.parse("tests/fixtures/xsd/books/books.xml", Books)
 >>> books.book[0].title
 'The First Book'
 
 ```
 
-|                                                                                    | `LxmlEventHandler`                        | `XmlEventHandler`                  |
-| ---------------------------------------------------------------------------------- | ----------------------------------------- | ---------------------------------- |
-| Broken XML, e.g. a missing end tag                                                 | Reads what it can, often without an error | Raises a `ParserError`             |
-| [`load_dtd`](basics.md#load_dtd), [`resolve_entities`](basics.md#resolve_entities) | Supported                                 | Ignored                            |
-| Namespace prefixes of trees and [XML inclusions](#xml-inclusions)                  | Kept                                      | Replaced with new ones, like `ns0` |
+|                                                                                                                                                        | `LxmlEventHandler` | `XmlEventHandler`                  |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------ | ---------------------------------- |
+| [`load_dtd`](basics.md#load_dtd), [`resolve_entities`](basics.md#resolve_entities), [`recover`](basics.md#recover), [`huge_tree`](basics.md#huge_tree) | Supported          | Ignored                            |
+| Namespace prefixes of trees and [XML inclusions](#xml-inclusions)                                                                                      | Kept               | Replaced with new ones, like `ns0` |
 
 You can also extend a handler to customize it.
 
@@ -243,13 +243,18 @@ names, see [Security](../security.md#parsing-untrusted-documents). Turn it on wi
 Relative inclusions are looked up next to the document. Set
 [`base_url`](basics.md#base_url) when you parse from memory, it has no location.
 
+- A broken or missing file raises a `ParserError`.
+- With `LxmlEventHandler` you can add an `xi:fallback` for a missing file, and
+  [`resolve_entities`](basics.md#resolve_entities), [`recover`](basics.md#recover) and
+  [`huge_tree`](basics.md#huge_tree) count for the included files too.
+
 ```python
 >>> xml = """<?xml version="1.0" encoding="UTF-8"?>
 ... <brk:books xmlns:brk="urn:books" xmlns:xi="http://www.w3.org/2001/XInclude">
 ...   <xi:include href="bk001.xml"/>
 ...   <xi:include href="bk002.xml"/>
 ... </brk:books>"""
->>> config = ParserConfig(process_xinclude=True, base_url="tests/fixtures/books/books-xinclude.xml")
+>>> config = ParserConfig(process_xinclude=True, base_url="tests/fixtures/xsd/books/xinclude/books-xinclude.xml")
 >>> parser = XmlParser(config=config)
 >>> books = parser.from_string(xml, Books)
 >>> print(books.book[1])

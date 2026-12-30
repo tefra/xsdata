@@ -1,4 +1,5 @@
 import random
+import sysconfig
 import tempfile
 from contextlib import chdir
 from pathlib import Path
@@ -309,3 +310,23 @@ class DataclassGeneratorTests(FactoryTestCase):
 
             with self.assertRaises(CodegenError):
                 self.generator.ruff_code([temp_file.name])
+
+    @mock.patch("subprocess.run")
+    @mock.patch("shutil.which")
+    def test_ruff_code_finds_ruff(
+        self, mock_which: mock.Mock, mock_run: mock.Mock
+    ) -> None:
+        for found in (["env/ruff"], [None, "path/ruff"]):
+            with self.subTest(found=found):
+                mock_run.reset_mock()
+                mock_which.side_effect = found
+                self.generator.ruff_code(["a.py"])
+
+                used = [call.args[0][:2] for call in mock_run.call_args_list]
+                self.assertEqual([[found[-1], "check"], [found[-1], "format"]], used)
+                mock_which.assert_any_call("ruff", path=sysconfig.get_path("scripts"))
+
+    @mock.patch("shutil.which", return_value=None)
+    def test_ruff_code_without_ruff(self, _: mock.Mock) -> None:
+        with self.assertRaisesRegex(CodegenError, "Ruff is not installed"):
+            self.generator.ruff_code(["a.py"])

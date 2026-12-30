@@ -11,31 +11,31 @@ leading zeros are lost. In JSON, the `10001` is then also written as a string.
 ## XML Documents
 
 ```console
-$ xsdata generate --package tests.fixtures.artists tests/fixtures/artists
+$ xsdata generate --package tests.fixtures.xml.artists tests/fixtures/xml/artists
 ```
 
 === "Sample #1"
 
     ```xml
-    --8<-- "tests/fixtures/artists/art001.xml"
+    --8<-- "tests/fixtures/xml/artists/art001.xml"
     ```
 
 === "Sample #2"
 
     ```xml
-    --8<-- "tests/fixtures/artists/art002.xml"
+    --8<-- "tests/fixtures/xml/artists/art002.xml"
     ```
 
 === "Sample #3"
 
     ```xml
-    --8<-- "tests/fixtures/artists/art003.xml"
+    --8<-- "tests/fixtures/xml/artists/art003.xml"
     ```
 
 === "Output"
 
     ```python
-    --8<-- "tests/fixtures/artists/metadata.py"
+    --8<-- "tests/fixtures/xml/artists/metadata.py"
     ```
 
 An element that has attributes or children in one place, and is empty or only text in
@@ -47,23 +47,23 @@ An element with `xsi:nil="true"` that never has any content also gets a `value` 
 ## JSON Documents
 
 ```console
-$ xsdata generate --package tests.fixtures.series tests/fixtures/series/samples
+$ xsdata generate --package tests.fixtures.json.series tests/fixtures/json/series
 ```
 
 === "Sample #1"
 
     ```json
-    --8<-- "tests/fixtures/series/samples/show1.json"
+    --8<-- "tests/fixtures/json/series/show1.json"
     ```
 
 === "Sample #2"
 
     ```json
-    --8<-- "tests/fixtures/series/samples/show2.json"
+    --8<-- "tests/fixtures/json/series/show2.json"
     ```
 
 === "Output"
 
     ```python
-    --8<-- "tests/fixtures/series/series.py"
+    --8<-- "tests/fixtures/json/series/series.py"
     ```

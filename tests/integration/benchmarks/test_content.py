@@ -1,37 +1,23 @@
-from dataclasses import dataclass, field
+from decimal import Decimal
 from typing import Any
+from xml.etree.ElementTree import QName
 
 import pytest
 
-from tests.fixtures.models import (
-    BaseA,
-    BaseB,
-    BaseC,
-    ChoiceType,
-    Paragraph,
-    Span,
-    TypeA,
-    TypeB,
-)
+from tests import make
 from xsdata.formats.dataclass.context import XmlContext
 from xsdata.formats.dataclass.models.generics import AnyElement
 from xsdata.formats.dataclass.parsers import XmlParser
 from xsdata.formats.dataclass.serializers import XmlSerializer
 
-
-@dataclass
-class Bases:
-    base: list[BaseA] = field(default_factory=list, metadata={"type": "Element"})
+__NAMESPACE__ = "xsdata"
 
 
-@dataclass
-class Extensions:
-    item: list[object] = field(
-        default_factory=list, metadata={"type": "Wildcard", "namespace": "##any"}
+def make_wildcard() -> Any:
+    Extensions = make.model(
+        "Extensions",
+        item=make.wildcard(list[object], default_factory=list, namespace="##any"),
     )
-
-
-def make_wildcard() -> Extensions:
     return Extensions(
         item=[
             AnyElement(
@@ -48,7 +34,35 @@ def make_wildcard() -> Extensions:
     )
 
 
-def make_compound() -> ChoiceType:
+def make_compound() -> Any:
+    TypeA = make.model("TypeA", x=int)
+    TypeB = make.model("TypeB", x=int, y=str)
+    UnionType = make.model("UnionType", element=TypeA | TypeB)
+    ChoiceType = make.model(
+        "ChoiceType",
+        choice=make.elements(
+            list[object],
+            choices=(
+                {"name": "a", "type": TypeA},
+                {"name": "b", "type": TypeB},
+                {"name": "int", "type": int},
+                {"name": "float", "type": float},
+                {"name": "qname", "type": QName},
+                {"name": "union", "type": UnionType, "namespace": "foo"},
+                {
+                    "name": "tokens",
+                    "type": list[Decimal],
+                    "tokens": True,
+                    "default_factory": list,
+                },
+                {
+                    "wildcard": True,
+                    "type": object,
+                    "namespace": "http://www.w3.org/1999/xhtml",
+                },
+            ),
+        ),
+    )
     choices = [
         item
         for index in range(100)
@@ -57,14 +71,29 @@ def make_compound() -> ChoiceType:
     return ChoiceType(choice=choices)
 
 
-def make_mixed() -> Paragraph:
+def make_mixed() -> Any:
+    Span = make.model("Span", meta={"name": "span"}, content=str)
+    Paragraph = make.model(
+        "Paragraph",
+        meta={"name": "p"},
+        content=make.wildcard(
+            list[object],
+            default_factory=list,
+            mixed=True,
+            choices=({"name": "span", "type": Span},),
+        ),
+    )
     content = [
         item for index in range(200) for item in (f"text {index}", Span(content="abc"))
     ]
     return Paragraph(content=content)
 
 
-def make_xsi_type() -> Bases:
+def make_xsi_type() -> Any:
+    BaseA = make.model("BaseA", x=str)
+    BaseB = make.model("BaseB", BaseA, y=str)
+    BaseC = make.model("BaseC", BaseB, z=str)
+    Bases = make.model("Bases", base=make.element(list[BaseA], default_factory=list))
     bases = [
         item
         for _ in range(100)

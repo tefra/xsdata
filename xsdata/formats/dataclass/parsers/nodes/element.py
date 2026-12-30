@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Iterable
 from typing import Any
 
 from xsdata.exceptions import ParserError
@@ -216,13 +217,22 @@ class ElementNode(XmlNode):
                 if var:
                     self.bind_any_attr(params, var, qname, value)
                 else:
-                    if (
-                        self.config.fail_on_unknown_attributes
-                        and target_uri(qname) != Namespace.XSI.uri
-                    ):
-                        raise ParserError(
-                            f"Unknown attribute {self.meta.qname}:{qname}"
-                        )
+                    self.reject_attrs(self.meta.qname, [qname])
+
+    def reject_attrs(self, parent: str, qnames: Iterable[str]) -> None:
+        """Fail on unknown attributes if the config is strict.
+
+        Args:
+            parent: The name to report as the owner of the attributes
+            qnames: The qualified names of the unknown attributes
+
+        Raises:
+            ParserError: If any of them isn't an xsi attribute
+        """
+        if self.config.fail_on_unknown_attributes:
+            for qname in qnames:
+                if target_uri(qname) != Namespace.XSI.uri:
+                    raise ParserError(f"Unknown attribute {parent}:{qname}")
 
     def bind_attr(self, params: dict, var: XmlVar, value: Any) -> None:
         """Parse an element attribute.
@@ -659,11 +669,13 @@ class ElementNode(XmlNode):
             )
 
         if not var.any_type and not var.is_wildcard:
+            self.reject_attrs(qname, attrs)
             return nodes.PrimitiveNode(self.meta, var, ns_map, self.config, xsi_nil)
 
         datatype = DataType.from_qname(xsi_type) if xsi_type else None
         derived = var.is_wildcard
         if datatype:
+            self.reject_attrs(qname, attrs)
             return nodes.StandardNode(
                 self.meta,
                 var,
@@ -672,6 +684,7 @@ class ElementNode(XmlNode):
                 self.config,
                 bool(var.nillable and xsi_nil),
                 derived_factory if derived else None,
+                qname,
             )
 
         node = None

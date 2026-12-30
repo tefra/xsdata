@@ -1,23 +1,15 @@
 import sys
-from dataclasses import MISSING, dataclass, field, fields, make_dataclass
+from dataclasses import MISSING, fields
 from decimal import Decimal
+from types import ModuleType
 from typing import Any, get_type_hints
 from unittest import TestCase, mock
 from xml.etree.ElementTree import QName
 
-from tests.fixtures.artists import Artist
-from tests.fixtures.books import BookForm
-from tests.fixtures.models import (
-    AmbiguousChoiceType,
-    ChoiceType,
-    Parent,
-    TypeA,
-    TypeB,
-    TypeNS1,
-    UnionType,
-)
-from tests.fixtures.series import Country
-from tests.fixtures.submodels import ChoiceTypeChild
+from tests import make
+from tests.fixtures.json.series import Country
+from tests.fixtures.xml.artists import Artist
+from tests.fixtures.xsd.books import BookForm
 from xsdata.exceptions import XmlContextError
 from xsdata.formats.dataclass.compat import class_types
 from xsdata.formats.dataclass.models.builders import XmlMetaBuilder, XmlVarBuilder
@@ -74,19 +66,11 @@ class XmlMetaBuilderTests(FactoryTestCase):
         self.assertEqual("book_form", result.qname)
 
     def test_build_block_meta_inheritance(self) -> None:
-        @dataclass
-        class Bar:
-            class Meta:
-                name = "bar"
+        Bar = make.model("Bar", meta={"name": "bar"})
 
-        @dataclass
-        class Foo(Bar):
-            pass
+        Foo = make.model("Foo", Bar)
 
-        @dataclass
-        class Thug(Bar):
-            class Meta:
-                name = "thug"
+        Thug = make.model("Thug", Bar, meta={"name": "thug"})
 
         result = self.builder.build(Foo, None)
         self.assertEqual("Foo", result.qname)
@@ -101,23 +85,53 @@ class XmlMetaBuilderTests(FactoryTestCase):
         self.assertEqual(f"Type '{int}' is not a dataclass.", str(cm.exception))
 
     def test_build_locates_globalns_per_field(self) -> None:
-        actual = self.builder.build(ChoiceTypeChild, None)
-        self.assertEqual(1, len(actual.choices))
-        self.assertEqual(7, len(actual.choices[0].elements))
+        Local = make.model("Local")
+        choices = [{"name": "a", "type": type["Local"]}]
+        parent = make.model("Parent", choice=make.elements(object, choices=choices))
+        child = make.model("Child", parent)
+        module = ModuleType("other")
+        module.Local = Local
+        parent.__module__ = module.__name__
+        with mock.patch.dict(sys.modules, {module.__name__: module}):
+            actual = self.builder.build(child, None)
+
+        self.assertIs(Local, actual.choices[0].elements["a"].clazz)
 
         with self.assertRaises(XmlContextError):
             self.builder.find_declared_class(object, "foo")
 
     def test_build_locates_parent_namespace_per_field(self) -> None:
+        TypeNS2 = make.model("TypeNS2", meta={"namespace": "ns2"}, x1=make.element(int))
+
+        TypeNS1 = make.model(
+            "TypeNS1", TypeNS2, meta={"namespace": "ns1"}, x2=make.element(int)
+        )
+
         actual = self.builder.build(TypeNS1, None)
         self.assertEqual(["{ns2}x1", "{ns1}x2"], list(actual.elements.keys()))
 
+    def test_build_locates_target_namespace_per_field(self) -> None:
+        Base = make.model(
+            "Base",
+            meta={"target_namespace": "y"},
+            choice=make.elements(
+                list[object],
+                choices=({"wildcard": True, "type": object, "namespace": "##other"},),
+            ),
+        )
+
+        Child = make.model("Child", Base, meta={"namespace": "x"})
+
+        actual = self.builder.build(Child, None)
+        self.assertEqual(("!y",), actual.choices[0].wildcards[0].namespaces)
+
     def test_build_inner_type_has_no_target_qname(self) -> None:
-        actual = self.builder.build(Parent.Inner, None)
+        actual = self.builder.build(make.model("Parent.Inner"), None)
         self.assertIsNone(actual.target_qname)
 
     def test_build_local_type_has_no_target_qname(self) -> None:
-        actual = self.builder.build(Parent, None)
+        local = make.model("Local", meta={"global_type": False})
+        actual = self.builder.build(local, None)
         self.assertIsNone(actual.target_qname)
 
     def test_target_namespace(self) -> None:
@@ -211,36 +225,29 @@ class XmlMetaBuilderTests(FactoryTestCase):
             self.assertIsNone(var.clazz)
 
     def test_build_vars_with_ignore_types(self) -> None:
+        TypeB = make.model(
+            "TypeB", x=int, y=str, skip=make.ignored(str | None, default=None)
+        )
         result = self.builder.build_vars(TypeB, None, return_input, return_input)
 
         actual = list(result)
         self.assertEqual(2, len(actual))
 
     def test_default_xml_type(self) -> None:
-        cls = make_dataclass("a", [("x", int)])
+        cls = make.model("a", x=int)
         self.assertEqual(XmlType.TEXT, self.builder.default_xml_type(cls))
 
-        cls = make_dataclass("b", [("x", int), ("y", int)])
+        cls = make.model("b", x=int, y=int)
         self.assertEqual(XmlType.ELEMENT, self.builder.default_xml_type(cls))
 
-        cls = make_dataclass(
-            "c", [("x", int), ("y", int, field(metadata={"type": "Text"}))]
-        )
+        cls = make.model("c", x=int, y=make.text(int))
         self.assertEqual(XmlType.ELEMENT, self.builder.default_xml_type(cls))
 
-        cls = make_dataclass(
-            "d", [("x", int), ("y", int, field(metadata={"type": "Element"}))]
-        )
+        cls = make.model("d", x=int, y=make.element(int))
         self.assertEqual(XmlType.TEXT, self.builder.default_xml_type(cls))
 
         with self.assertRaises(XmlContextError) as cm:
-            cls = make_dataclass(
-                "e",
-                [
-                    ("x", int, field(metadata={"type": "Text"})),
-                    ("y", int, field(metadata={"type": "Text"})),
-                ],
-            )
+            cls = make.model("e", x=make.text(int), y=make.text(int))
             self.builder.default_xml_type(cls)
 
         self.assertEqual(
@@ -262,6 +269,7 @@ class XmlVarBuilderTests(TestCase):
         super().setUp()
 
     def test_build_with_empty(self) -> None:
+        TypeA = make.model("TypeA", x=int)
         actual = self.builder.build(
             TypeA, "x", int, {"empty_value": "1"}, True, None, None, {}
         )
@@ -269,6 +277,8 @@ class XmlVarBuilderTests(TestCase):
         self.assertEqual("1", actual.empty_value)
 
     def test_build_with_id_and_idref(self) -> None:
+        TypeA = make.model("TypeA", x=int)
+
         def build(type_hint: Any, **metadata: Any) -> XmlVar:
             return self.builder.build(
                 TypeA, "x", type_hint, metadata, True, None, None, {}
@@ -293,6 +303,8 @@ class XmlVarBuilderTests(TestCase):
         self.assertEqual((False, False), flags(actual))
 
     def test_build_with_nillable_element(self) -> None:
+        TypeA = make.model("TypeA", x=int)
+
         def build(default: Any, **metadata: Any) -> XmlVar:
             metadata["nillable"] = True
             return self.builder.build(
@@ -307,7 +319,34 @@ class XmlVarBuilderTests(TestCase):
         self.assertFalse(build(MISSING, type="Text").required)
 
     def test_build_with_choice_field(self) -> None:
-        globalns = sys.modules[ChoiceType.__module__].__dict__
+        TypeA = make.model("TypeA", x=int)
+        TypeB = make.model("TypeB", x=int, y=str)
+        UnionType = make.model("UnionType", element=TypeA | TypeB)
+        ChoiceType = make.model(
+            "ChoiceType",
+            choice=make.elements(
+                list[object],
+                choices=(
+                    {"name": "a", "type": TypeA},
+                    {"name": "b", "type": TypeB},
+                    {"name": "int", "type": int},
+                    {"name": "float", "type": float},
+                    {"name": "qname", "type": QName},
+                    {"name": "union", "type": type["UnionType"], "namespace": "foo"},
+                    {
+                        "name": "tokens",
+                        "type": list[Decimal],
+                        "tokens": True,
+                        "default_factory": list,
+                    },
+                    {
+                        "wildcard": True,
+                        "type": object,
+                        "namespace": "http://www.w3.org/1999/xhtml",
+                    },
+                ),
+            ),
+        )
         type_hints = get_type_hints(ChoiceType)
         class_field = fields(ChoiceType)[0]
 
@@ -319,7 +358,7 @@ class XmlVarBuilderTests(TestCase):
             True,
             "bar",
             list,
-            globalns,
+            {"UnionType": UnionType},
         )
         expected = XmlVarFactory.create(
             index=1,
@@ -410,6 +449,12 @@ class XmlVarBuilderTests(TestCase):
         self.assertEqual(expected, actual)
 
     def test_build_with_ambiguous_choices(self) -> None:
+        AmbiguousChoiceType = make.model(
+            "AmbiguousChoiceType",
+            choice=make.elements(
+                int, choices=({"name": "a", "type": int}, {"name": "b", "type": int})
+            ),
+        )
         type_hints = get_type_hints(AmbiguousChoiceType)
         class_field = fields(AmbiguousChoiceType)[0]
 
@@ -477,6 +522,9 @@ class XmlVarBuilderTests(TestCase):
 
         actual = func(XmlType.WILDCARD, "##targetNamespace", "p")
         self.assertEqual(("p",), actual)
+
+        actual = func(XmlType.WILDCARD, "##other ##targetNamespace", "p", "t")
+        self.assertEqual(("!t", "t"), tuple(sorted(actual)))
 
         actual = func(XmlType.WILDCARD, "##local", "p")
         self.assertEqual(("",), actual)

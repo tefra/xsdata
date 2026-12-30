@@ -50,10 +50,10 @@ for book in books:
 With xsdata:
 
 ```python
->>> from tests.fixtures.books import Books
+>>> from tests.fixtures.xsd.books import Books
 >>> from xsdata.formats.dataclass.parsers import XmlParser
 ...
->>> doc = XmlParser().parse("tests/fixtures/books/books.xml", Books)
+>>> doc = XmlParser().parse("tests/fixtures/xsd/books/books.xml", Books)
 >>> for book in doc.book:
 ...     print(book.id, book.price)
 bk001 44.95

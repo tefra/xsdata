@@ -1,25 +1,13 @@
-from dataclasses import dataclass, field
 from unittest import TestCase
 from xml.etree.ElementTree import QName
 
-from tests.fixtures.books.fixtures import books
+from tests import make
+from tests.fixtures.python.books import books
 from xsdata.formats.dataclass.models.generics import AnyElement
 from xsdata.formats.dataclass.parsers import XmlParser
 from xsdata.formats.dataclass.serializers import XmlSerializer
 from xsdata.formats.dataclass.serializers.config import SerializerConfig
 from xsdata.models.enums import QNames
-
-
-@dataclass
-class Country:
-    code: str = field(metadata={"type": "Attribute"})
-
-
-@dataclass
-class Address:
-    country: Country | None = field(
-        default=None, metadata={"type": "Element", "nillable": True}
-    )
 
 
 class XmlSerializerTests(TestCase):
@@ -55,6 +43,10 @@ class XmlSerializerTests(TestCase):
         self.assertEqual(expected, result)
 
     def test_render_nillable_field_with_attributes_only_type(self) -> None:
+        Country = make.model("Country", code=make.attribute(str))
+        Address = make.model(
+            "Address", country=make.element(Country | None, default=None, nillable=True)
+        )
         serializer = XmlSerializer(config=SerializerConfig(xml_declaration=False))
         present = serializer.render(Address(country=Country(code="DE")))
         absent = serializer.render(Address())
@@ -68,25 +60,17 @@ class XmlSerializerTests(TestCase):
         self.assertIsNone(parser.from_string(absent, Address).country)
 
     def test_render_nillable_attributes_only_type(self) -> None:
-        @dataclass
-        class Uid:
-            class Meta:
-                nillable = True
-
-            val: str = field(metadata={"type": "Attribute"})
+        Uid = make.model("Uid", meta={"nillable": True}, val=make.attribute(str))
 
         serializer = XmlSerializer(config=SerializerConfig(xml_declaration=False))
         self.assertEqual('<Uid val="1"/>', serializer.render(Uid(val="1")))
 
     def test_roundtrip_empty_and_nil_strings(self) -> None:
-        @dataclass
-        class Root:
-            one: str | None = field(
-                default=None, metadata={"type": "Element", "nillable": True}
-            )
-            many: list[str | None] = field(
-                default_factory=list, metadata={"type": "Element", "nillable": True}
-            )
+        Root = make.model(
+            "Root",
+            one=make.element(str | None, default=None, nillable=True),
+            many=make.element(list[str | None], default_factory=list, nillable=True),
+        )
 
         serializer = XmlSerializer(config=SerializerConfig(xml_declaration=False))
         root = Root(one="", many=["", None, "a"])
@@ -101,11 +85,9 @@ class XmlSerializerTests(TestCase):
         self.assertEqual(root, XmlParser().from_string(xml, Root))
 
     def test_roundtrip_empty_and_nil_untyped_elements(self) -> None:
-        @dataclass
-        class Root:
-            many: list[object] = field(
-                default_factory=list, metadata={"type": "Element", "nillable": True}
-            )
+        Root = make.model(
+            "Root", many=make.element(list[object], default_factory=list, nillable=True)
+        )
 
         xml = (
             '<Root xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" '
@@ -127,31 +109,26 @@ class XmlSerializerTests(TestCase):
         )
 
     def test_qname_values_on_unqualified_child(self) -> None:
-        @dataclass
-        class Child:
-            code: QName = field(metadata={"type": "Attribute"})
-            value: QName = field(metadata={"type": "Text"})
+        Child = make.model("Child", code=make.attribute(QName), value=make.text(QName))
 
-        @dataclass
-        class Book:
-            class Meta:
-                namespace = "urn:books"
-
-            child: Child = field(metadata={"type": "Element", "namespace": ""})
+        Book = make.model(
+            "Book",
+            meta={"namespace": "urn:books"},
+            child=make.element(Child, namespace=""),
+        )
 
         book = Book(Child(QName("urn:books", "Code"), QName("urn:books", "Value")))
         xml = self.serializer.render(book, ns_map={None: "urn:books"})
         self.assertEqual(book, XmlParser().from_string(xml, Book))
 
     def test_prefixed_names_in_wildcard_attributes(self) -> None:
-        @dataclass
-        class Book:
-            class Meta:
-                namespace = "urn:books"
-
-            code: str = field(metadata={"type": "Attribute"})
-            attrs: dict[str, str] = field(metadata={"type": "Attributes"})
-            child: object = field(metadata={"type": "Wildcard"})
+        Book = make.model(
+            "Book",
+            meta={"namespace": "urn:books"},
+            code=make.attribute(str),
+            attrs=make.attributes(dict[str, str]),
+            child=make.wildcard(object),
+        )
 
         name = "{urn:books}Code"
         child = AnyElement(
@@ -173,9 +150,7 @@ class XmlSerializerTests(TestCase):
         self.assertEqual(book, XmlParser().from_string(xml, Book))
 
     def test_mixed_content_with_text_after_element_tail(self) -> None:
-        @dataclass
-        class Para:
-            content: list[object] = field(metadata={"type": "Wildcard", "mixed": True})
+        Para = make.model("Para", content=make.wildcard(list[object], mixed=True))
 
         first = AnyElement(qname="br", tail="a")
         second = AnyElement(qname="i", tail="c")

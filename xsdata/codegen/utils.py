@@ -113,6 +113,7 @@ class ClassUtils:
         for attr in source.attrs:
             if attr.name not in target_attr_names:
                 clone = cls.clone_attribute(attr, extension.restrictions)
+                cls.pin_namespace(source, target, clone)
                 cls.copy_inner_classes(source, target, clone)
 
                 if attr.index == sys.maxsize:
@@ -124,9 +125,7 @@ class ClassUtils:
             index += 1
 
     @classmethod
-    def copy_group_attributes(
-        cls, source: Class, target: Class, attr: Attr, skip_inner_classes: bool = False
-    ):
+    def copy_group_attributes(cls, source: Class, target: Class, attr: Attr):
         """Copy the attrs of the source class to the target class.
 
         The attr represents a reference to the source class which is
@@ -136,19 +135,67 @@ class ClassUtils:
             source: The source class instance
             target: The target class instance
             attr: The group attr instance
-            skip_inner_classes: Whether the attr is circular reference, which
-                means we can skip copying the inner classes.
         """
         index = target.attrs.index(attr)
         target.attrs.pop(index)
+        available = cls.find_outer_origins(source, target)
 
         for source_attr in source.attrs:
+            # Only a restriction can prohibit attributes, not the group it uses
+            if source_attr.is_attribute and source_attr.is_prohibited:
+                continue
+
             clone = cls.clone_attribute(source_attr, attr.restrictions)
+            cls.pin_namespace(source, target, clone)
             target.attrs.insert(index, clone)
             index += 1
 
-            if not skip_inner_classes:
-                cls.copy_inner_classes(source, target, clone)
+            for tp in clone.types:
+                if not tp.forward:
+                    continue
+
+                origin = cls.find_nested(source, tp).origin
+                if origin in available:
+                    tp.origin = origin
+                else:
+                    cls.copy_inner_class(source, target, tp)
+
+    @classmethod
+    def pin_namespace(cls, source: Class, target: Class, attr: Attr):
+        """Keep the meaning of a wildcard copied to a class of another namespace.
+
+        Args:
+            source: The class instance the wildcard is declared in
+            target: The class instance the wildcard is copied to
+            attr: The copied attr instance
+        """
+        if attr.namespace and source.target_namespace != target.target_namespace:
+            uri = source.target_namespace or "##local"
+            namespace = attr.namespace.replace("##other", f"!{uri}")
+            attr.namespace = namespace.replace("##targetNamespace", uri)
+
+    @classmethod
+    def find_outer_origins(cls, source: Class, target: Class) -> set[int]:
+        """Find the inner classes of a group the target can already reference.
+
+        When the target is nested in a copy of an inner class of the same group,
+        the group leads back to itself, and the outer class has the other copies.
+
+        Args:
+            source: The group class instance
+            target: The class instance that uses the group
+
+        Returns:
+            The origins of the inner classes that don't have to be copied.
+        """
+        origins = {inner.origin for inner in source.inner}
+        result: set[int] = set()
+        while target.parent:
+            if target.origin in origins:
+                result.update(inner.origin for inner in target.parent.inner)
+            target = target.parent
+
+        return result
 
     @classmethod
     def copy_extensions(cls, source: Class, target: Class, extension: Extension):
@@ -210,7 +257,7 @@ class ClassUtils:
         if not attr_type.forward:
             return
 
-        inner = ClassUtils.find_nested(source, attr_type.qname)
+        inner = ClassUtils.find_nested(source, attr_type)
         if inner is target:
             attr_type.circular = True
             attr_type.reference = target.ref
@@ -503,8 +550,8 @@ class ClassUtils:
         return types
 
     @classmethod
-    def find_nested(cls, target: Class, qname: str) -> Class:
-        """Find a nested class by qname.
+    def find_nested(cls, target: Class, attr_type: AttrType) -> Class:
+        """Find the nested class of a forward type.
 
         Breath-first search implementation, that goes
         from the current level to bottom before looking
@@ -512,7 +559,7 @@ class ClassUtils:
 
         Args:
             target: The class instance to begin the search
-            qname: The qualified name of the nested class to find
+            attr_type: The attr type that refers to the nested class
 
         Raises:
             CodegenException: If the nested class cannot be found.
@@ -522,6 +569,7 @@ class ClassUtils:
         """
         queue: deque[Class] = deque()
         visited: set[int] = set()
+        qname = attr_type.qname
 
         if target.inner:
             queue.extend(target.inner)
@@ -531,7 +579,7 @@ class ClassUtils:
         while len(queue) > 0:
             item = queue.popleft()
             visited.add(item.ref)
-            if item.qname == qname:
+            if item.qname == qname and attr_type.origin in (0, item.origin):
                 return item
 
             for inner in item.inner:

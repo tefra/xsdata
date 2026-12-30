@@ -16,20 +16,30 @@ Files that a DTD includes are loaded relative to the DTD, and a missing one logs
 warning. A remote DTD can only include `http(s)` files, use
 [`xsdata download`](download_schemas.md) to save them all locally.
 
+## Namespaces
+
+Elements without an `xmlns` of their own use the one of the element that contains them,
+as in a document.
+
+Some documents leave out the `xmlns` and count on the DTD to add it, like the tag
+libraries of JSP. Reading them fails with `Unknown property`. Enable
+[`load_dtd`](../data_binding/basics.md#load_dtd) if the `DOCTYPE` points to a DTD you
+trust, or add the `xmlns` to the document.
+
 ## Example
 
 ```console
-$ xsdata generate --package tests.fixtures.dtd.models tests/fixtures/dtd/complete_example.dtd
+$ xsdata generate --package tests.fixtures.dtd.blog tests/fixtures/dtd/blog/schema.dtd
 ```
 
 === "DTD Definition"
 
     ```dtd
-    --8<-- "tests/fixtures/dtd/complete_example.dtd"
+    --8<-- "tests/fixtures/dtd/blog/schema.dtd"
     ```
 
 === "Output"
 
     ```python
-    --8<-- "tests/fixtures/dtd/models/complete_example.py"
+    --8<-- "tests/fixtures/dtd/blog/schema.py"
     ```

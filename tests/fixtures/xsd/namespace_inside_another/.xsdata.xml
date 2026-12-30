@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Config xmlns="http://pypi.org/project/xsdata">
+  <Output>
+    <Structure>namespaces</Structure>
+  </Output>
+</Config>

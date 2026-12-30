@@ -314,11 +314,16 @@ class DictDecoder:
         score = 0.0
         for key, value in data.items():
             for var in meta.find_vars(key):
-                if var.is_elements or var.tokens:
-                    score += 1.5
-                elif value is None:
+                if value is None:
                     if var.default is not None:
                         score += 1.0 if isinstance(var.default, str) else 1.5
+                    elif var.elements and any(
+                        choice.default is not None for choice in var.elements.values()
+                    ):
+                        score += 1.5
+                elif var.tokens or var.list_element:
+                    if value != []:
+                        score += 1.5
                 elif isinstance(value, str) and all(
                     issubclass(tp, str) for tp in var.types
                 ):

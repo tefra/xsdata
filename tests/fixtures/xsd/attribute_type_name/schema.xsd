@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:f="urn:features" xmlns:u="urn:units" targetNamespace="urn:features" elementFormDefault="qualified">
+  <!-- An attribute and its imported type share a name -->
+  <xs:import namespace="urn:units" schemaLocation="units.xsd"/>
+  <xs:element name="weight" type="f:Measurement"/>
+  <xs:complexType name="Measurement">
+    <xs:simpleContent>
+      <xs:extension base="xs:double">
+        <xs:attribute name="unit" type="u:unit"/>
+      </xs:extension>
+    </xs:simpleContent>
+  </xs:complexType>
+</xs:schema>

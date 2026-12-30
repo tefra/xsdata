@@ -84,4 +84,7 @@ class StandardNodeTests(TestCase):
         self.assertEqual("Unknown property a:b", str(cm.exception))
 
         self.config.fail_on_unknown_properties = False
+        skipped = []
+        self.config.on_skip = lambda *args: skipped.append(args)
         self.assertIsInstance(node.child("b", {}, {}, 0), SkipNode)
+        self.assertEqual([(self.meta.clazz, "a/b")], skipped)

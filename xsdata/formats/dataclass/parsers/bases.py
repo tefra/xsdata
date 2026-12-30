@@ -129,7 +129,7 @@ class NodeParser(PushParser):
         try:
             item = queue[-1]
             if isinstance(item, nodes.ElementNode) and qname in item.meta.wrappers:
-                item.reject_attrs(qname, attrs)
+                item.reject_attrs(attrs, qname)
                 child = cast(XmlNode, nodes.WrapperNode(parent=item, qname=qname))
             else:
                 child = item.child(qname, attrs, ns_map, len(objects))

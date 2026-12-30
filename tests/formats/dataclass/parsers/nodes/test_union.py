@@ -5,9 +5,10 @@ from tests import make
 from xsdata.exceptions import ParserError
 from xsdata.formats.dataclass.context import XmlContext
 from xsdata.formats.dataclass.models.generics import AnyElement
+from xsdata.formats.dataclass.parsers import XmlParser
 from xsdata.formats.dataclass.parsers.config import ParserConfig
 from xsdata.formats.dataclass.parsers.nodes import UnionNode
-from xsdata.models.enums import QNames
+from xsdata.models.enums import Namespace, QNames
 
 
 class UnionNodeTests(TestCase):
@@ -254,6 +255,34 @@ class UnionNodeTests(TestCase):
         node = self.create_node(required | str, attrs={QNames.XSI_TYPE: "xs:string"})
         self.assertTrue(node.bind("item", "x", None, objects))
         self.assertEqual([("item", "x")], objects)
+
+    def test_bind_reports_what_the_winner_skips(self) -> None:
+        a = make.model("A", a=make.element(int, default=None))
+        b = make.model("B", b=make.element(int, default=None))
+        nested = make.model("Nested", n=make.element(a | b, default=None))
+        required = make.model("Required", c=make.element(int))
+        attrs = f'xmlns:xsi="{Namespace.XSI.uri}" xsi:foo="1" y="1"'
+
+        for tp, xml, expected in (
+            (b | a, f"<item {attrs}><b>1</b><x/></item>", ["B:x", "B:@y"]),
+            (a | nested, "<item><n><b>1</b><x/></n></item>", ["B:x"]),
+            (
+                a | bool,
+                f"<item {attrs}>true<x/><w/><x/></item>",
+                ["Root:item/x", "Root:item/w", "Root:item/x", "Root:item/@y"],
+            ),
+            (required | str, "<item><x/></item>", ["Root:item/x"]),
+        ):
+            with self.subTest(xml=xml):
+                skipped = []
+                self.config.fail_on_unknown_properties = False
+                self.config.on_skip = lambda clazz, path, to=skipped: to.append(
+                    f"{clazz.__name__}:{path}"
+                )
+                root = make.model("Root", item=make.element(tp))
+                parser = XmlParser(config=self.config)
+                parser.from_string(f"<Root>{xml}</Root>", root)
+                self.assertEqual(expected, skipped)
 
     def test_bind_with_mixed_content(self) -> None:
         item = make.model("Item", a=make.attribute(int, default=None))

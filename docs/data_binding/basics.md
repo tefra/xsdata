@@ -205,6 +205,52 @@ ones.
 
 **Default:** `False`
 
+### `on_skip`
+
+A function the parser calls for each unknown element and attribute it skips. It gets the
+class that misses a field, and the path from the element of that class. Only applies to
+XML parsing.
+
+```python
+>>> from dataclasses import dataclass
+>>> from xsdata.formats.dataclass.parsers import XmlParser
+>>> from xsdata.formats.dataclass.parsers.config import ParserConfig
+...
+>>> @dataclass
+... class Person:
+...     first_name: str
+...     last_name: str
+...
+>>> def report(clazz, path):
+...     print(f"{clazz.__name__}: skipped {path}")
+...
+>>> config = ParserConfig(fail_on_unknown_properties=False, on_skip=report)
+>>> parser = XmlParser(config=config)
+>>> xml = """
+... <Person id="1">
+...   <first_name>Bob<nickname/></first_name>
+...   <last_name>Smith</last_name>
+...   <age>40</age>
+... </Person>"""
+>>> parser.from_string(xml, Person)
+Person: skipped first_name/nickname
+Person: skipped age
+Person: skipped @id
+Person(first_name='Bob', last_name='Smith')
+
+```
+
+- Unknown elements are only skipped if you turn off
+  [`fail_on_unknown_properties`](#fail_on_unknown_properties).
+- The path has a second name for content inside an element without its own class, like
+  `first_name`.
+- Names with a namespace look like `{http://example.com}age`.
+- The content of a skipped element and `xsi` attributes aren't reported.
+
+**Type:** `Callable[[type, str], None] | None`
+
+**Default:** `None`
+
 ### `fail_on_converter_warnings`
 
 Fail if a document value can't be correctly converted to python.

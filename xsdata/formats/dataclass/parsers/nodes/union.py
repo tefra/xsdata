@@ -64,7 +64,7 @@ class UnionNode(XmlNode):
         self.config = config
         self.context = context
         self.level = 0
-        self.children: set[str] = set()
+        self.children: list[str] = []
         self.candidates = self.filter_candidates()
         self.events: list[tuple[str, str, Any, Any]] = []
 
@@ -103,12 +103,13 @@ class UnionNode(XmlNode):
             return False
 
         parent_ns = self.meta.namespace
+        children = set(self.children)
         for clazz in filter(self.context.class_type.is_model, self.var.types):
             meta = self.context.build(clazz, parent_ns, self.config.globalns)
             if (
                 any(map(meta.find_attribute, attrs))
                 or any(map(meta.find_any_attributes, attrs))
-                or any(any(meta.find_children(x)) for x in self.children)
+                or any(any(meta.find_children(x)) for x in children)
             ):
                 return False
 
@@ -129,7 +130,7 @@ class UnionNode(XmlNode):
             position: The current length of the intermediate objects
         """
         if not self.level:
-            self.children.add(qname)
+            self.children.append(qname)
 
         self.level += 1
         self.events.append(("start", qname, copy.deepcopy(attrs), ns_map))
@@ -172,11 +173,20 @@ class UnionNode(XmlNode):
 
         obj = None
         max_score = -1.0
+        on_skip = self.config.on_skip
+        content: list[tuple[type, str]] = []
+        if on_skip:
+            # What a simple type skips
+            attrs = [f"@{x}" for x in self.attrs if target_uri(x) != Namespace.XSI.uri]
+            names = self.children + attrs
+            content = [(self.meta.clazz, f"{self.var.qname}/{x}") for x in names]
+        lost = content
         parent_namespace = self.meta.namespace
         config = replace(
             self.config,
             fail_on_converter_warnings=True,
             fail_on_unexpected_root=False,
+            on_skip=(lambda *args: skipped.append(args)) if on_skip else None,
         )
 
         allows_simple = self.allows_simple()
@@ -185,8 +195,10 @@ class UnionNode(XmlNode):
         for candidate in self.candidates:
             result: Any = None
             drops_text = False
+            skipped = content
             with suppress(Exception):
                 if self.context.class_type.is_model(candidate):
+                    skipped = []
                     meta = self.context.build(candidate, parent_ns=parent_namespace)
                     drops_text = only_text and not meta.text and not meta.wildcards
                     parser = bases.NodeParser(
@@ -213,6 +225,7 @@ class UnionNode(XmlNode):
             if score > max_score:
                 max_score = score
                 obj = result
+                lost = skipped
 
         if obj is None:
             is_empty = not text and allows_simple
@@ -222,6 +235,10 @@ class UnionNode(XmlNode):
 
             if not self.var.nillable:
                 obj = ParserUtils.empty_value(self.var)
+
+        if on_skip:
+            for args in lost:
+                on_skip(*args)
 
         objects.append((self.var.qname, obj))
 

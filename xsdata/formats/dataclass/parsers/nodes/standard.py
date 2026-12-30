@@ -1,4 +1,3 @@
-from xsdata.exceptions import ParserError
 from xsdata.formats.dataclass.models.elements import XmlMeta, XmlVar
 from xsdata.formats.dataclass.parsers.config import ParserConfig
 from xsdata.formats.dataclass.parsers.mixins import XmlNode
@@ -105,7 +104,5 @@ class StandardNode(XmlNode):
 
     def child(self, qname: str, attrs: dict, ns_map: dict, position: int) -> XmlNode:
         """Skip the unknown child element, or fail if the config is strict."""
-        if self.config.fail_on_unknown_properties:
-            raise ParserError(f"Unknown property {self.qname}:{qname}")
-
+        ParserUtils.reject_child(self.config, self.meta.clazz, self.qname, qname)
         return SkipNode()

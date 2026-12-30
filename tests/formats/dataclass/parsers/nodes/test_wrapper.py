@@ -44,6 +44,20 @@ class WrapperTests(TestCase):
 
         self.assertEqual("Unknown attribute PrimitiveList:a", str(cm.exception))
 
+        skipped = []
+        self.parser.config.fail_on_unknown_attributes = False
+        self.parser.config.fail_on_unknown_properties = False
+        self.parser.config.on_skip = lambda *args: skipped.append(args)
+        xml = xml.replace("</PrimitiveList>", "<x/></PrimitiveList>")
+        self.assertEqual(obj, self.parser.from_string(xml, clazz=PrimitiveWrapper))
+        self.assertEqual(
+            [
+                (PrimitiveWrapper, "PrimitiveList/@a"),
+                (PrimitiveWrapper, "PrimitiveList/x"),
+            ],
+            skipped,
+        )
+
     def test_element(self) -> None:
         ElementObject = make.model("ElementObject", content=make.element(str))
         ElementWrapper = make.model(

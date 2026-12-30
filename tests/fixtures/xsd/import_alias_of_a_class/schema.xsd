@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:a="urn:a" xmlns:b="urn:b" xmlns:c="urn:c" targetNamespace="urn:a" elementFormDefault="qualified">
+  <!-- The alias of an import has the name of another class: https://github.com/tefra/xsdata/pull/1311 -->
+  <xs:import namespace="urn:b" schemaLocation="b.xsd"/>
+  <xs:import namespace="urn:c" schemaLocation="c.xsd"/>
+  <xs:element name="root">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="x" type="b:Item"/>
+        <xs:element name="y" type="c:Item"/>
+        <xs:element name="z" type="a:B_Item"/>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+  <xs:complexType name="B_Item">
+    <xs:attribute name="l" type="xs:int"/>
+  </xs:complexType>
+</xs:schema>

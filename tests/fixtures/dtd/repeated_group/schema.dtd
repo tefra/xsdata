@@ -1,0 +1,5 @@
+<!-- The elements of a repeated group keep their order: https://github.com/tefra/xsdata/pull/1369 -->
+<!ELEMENT root (a, (b, c?)+)>
+<!ELEMENT a (#PCDATA)>
+<!ELEMENT b (#PCDATA)>
+<!ELEMENT c (#PCDATA)>

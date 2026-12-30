@@ -287,6 +287,20 @@ Company(name='Black  White', city='Athens')
 
 **Default:** `False`
 
+### `huge_tree`
+
+Read texts and attributes over 10 MB with
+[LxmlEventHandler][xsdata.formats.dataclass.parsers.handlers.LxmlEventHandler], e.g.
+embedded files. Without it they raise a `ParserError`. It also raises the limit for the
+element depth, from 256 to at least 2,048.
+
+Leave it off for documents you don't trust. With an old libxml2, a small document can
+use up all the memory.
+
+**Type:** `bool`
+
+**Default:** `False`
+
 ## Serializer Config
 
 API: [SerializerConfig][xsdata.formats.dataclass.serializers.config.SerializerConfig]

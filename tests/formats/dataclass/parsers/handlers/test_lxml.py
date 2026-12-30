@@ -104,6 +104,30 @@ class LxmlEventHandlerTests(EventHandlerCases, TestCase):
                 self.assertEqual("acf", text)
                 self.assertEqual("gik", br.tail)
 
+    def test_parse_with_huge_tree(self) -> None:
+        size = 10_000_001
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp).joinpath("main.xml")
+            path.with_name("br.xml").write_text(f"<br>{'b' * size}</br>")
+            path.write_text(
+                '<p xmlns:xi="http://www.w3.org/2001/XInclude">'
+                f"{'a' * size}<xi:include href='br.xml'/></p>"
+            )
+            with self.assertRaises(ParserError):
+                self.parser.from_path(path, Paragraph)
+
+            self.parser.config.huge_tree = True
+            self.parser.config.process_xinclude = True
+            for recover in (False, True):
+                with self.subTest(recover=recover):
+                    self.parser.config.recover = recover
+                    text, br = self.parser.from_path(path, Paragraph).content
+                    self.assertEqual((size, size), (len(text), len(br.text)))
+
+            self.parser.config.process_xinclude = False
+            result = self.parser.from_string(f"<p>{'a' * size}</p>", Paragraph)
+            self.assertEqual(size, len(result.content[0]))
+
     def test_parse_with_recover(self) -> None:
         self.parser.config.recover = True
         xml = "<p>a & b"

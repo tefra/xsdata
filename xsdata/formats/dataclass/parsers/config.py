@@ -27,6 +27,7 @@ class ParserConfig:
         globalns: Dictionary containing global variables to extend or
             overwrite for typing
         recover: Read what it can from broken XML, instead of failing (lxml only)
+        huge_tree: Read texts and attributes over 10 MB (lxml only)
     """
 
     base_url: str | None = None
@@ -40,3 +41,4 @@ class ParserConfig:
     fail_on_unexpected_root: bool = False
     globalns: dict[str, Callable] | None = None
     recover: bool = False
+    huge_tree: bool = False

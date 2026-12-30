@@ -41,9 +41,14 @@ class Utf8Stream:
 class RecoverResolver(etree.Resolver):
     """Repair the files of XML inclusions, libxml2 only recovers the main one."""
 
+    def __init__(self, huge_tree: bool) -> None:
+        """Initialize the resolver."""
+        self.huge_tree = huge_tree
+
     def resolve(self, system_url: str, public_id: str, context: Any) -> Any:
         """Return the repaired file, libxml2 handles a missing one."""
-        tree = etree.parse(system_url, etree.XMLParser(recover=True))  # nosec
+        parser = etree.XMLParser(recover=True, huge_tree=self.huge_tree)
+        tree = etree.parse(system_url, parser)  # nosec
         return self.resolve_string(etree.tostring(tree), context, base_url=system_url)
 
 
@@ -66,11 +71,14 @@ class LxmlEventHandler(XmlHandler):
         elif self.parser.config.process_xinclude:
             source, encoding = decode(source)
             recover = self.parser.config.recover
-            parser = etree.XMLParser(encoding=encoding, recover=recover)  # NOSONAR
+            huge_tree = self.parser.config.huge_tree
+            parser = etree.XMLParser(  # NOSONAR
+                encoding=encoding, recover=recover, huge_tree=huge_tree
+            )
             base_url = self.parser.config.base_url
             tree = etree.parse(source, parser, base_url=base_url)  # nosec
             if recover:
-                parser.resolvers.add(RecoverResolver())
+                parser.resolvers.add(RecoverResolver(huge_tree))
             try:
                 tree.xinclude()
             except etree.XIncludeError as e:
@@ -101,6 +109,7 @@ class LxmlEventHandler(XmlHandler):
             # False also drops the entities with their text in the document
             resolve_entities=self.parser.config.resolve_entities or "internal",
             encoding=encoding,
+            huge_tree=self.parser.config.huge_tree,
         )
 
     def process_context(

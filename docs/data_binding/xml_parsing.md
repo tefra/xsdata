@@ -197,10 +197,10 @@ needs the standard library.
 
 ```
 
-|                                                                                                                    | `LxmlEventHandler` | `XmlEventHandler`                  |
-| ------------------------------------------------------------------------------------------------------------------ | ------------------ | ---------------------------------- |
-| [`load_dtd`](basics.md#load_dtd), [`resolve_entities`](basics.md#resolve_entities), [`recover`](basics.md#recover) | Supported          | Ignored                            |
-| Namespace prefixes of trees and [XML inclusions](#xml-inclusions)                                                  | Kept               | Replaced with new ones, like `ns0` |
+|                                                                                                                                                        | `LxmlEventHandler` | `XmlEventHandler`                  |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------ | ---------------------------------- |
+| [`load_dtd`](basics.md#load_dtd), [`resolve_entities`](basics.md#resolve_entities), [`recover`](basics.md#recover), [`huge_tree`](basics.md#huge_tree) | Supported          | Ignored                            |
+| Namespace prefixes of trees and [XML inclusions](#xml-inclusions)                                                                                      | Kept               | Replaced with new ones, like `ns0` |
 
 You can also extend a handler to customize it.
 

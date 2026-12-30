@@ -75,9 +75,9 @@ class NamespaceType:
 
     Attributes:
         ANY_NS: elements from any namespace is allowed
-        OTHER_NS: elements from any namespace except the parent element's namespace
+        OTHER_NS: elements from any namespace except the target namespace
         LOCAL_NS: elements must come from no namespace
-        TARGET_NS: elements from the namespace of the parent element can be present
+        TARGET_NS: elements from the target namespace can be present
     """
 
     ANY_NS = "##any"

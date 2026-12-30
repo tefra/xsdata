@@ -102,7 +102,8 @@ fields, because they never have any content.
 ### `target_namespace`
 
 The namespace name, the XML element was defined under. Used during auto-type discovery
-when the element form is `unqualified`.
+when the element form is `unqualified`, and to resolve the `##other` and
+`##targetNamespace` wildcards.
 
 **Type:** `str | None`
 

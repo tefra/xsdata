@@ -195,11 +195,12 @@ class XmlMetaBuilder:
 
         for field in self.class_type.get_fields(clazz):
             real_clazz = self.find_declared_class(clazz, field.name)
-            globalns = sys.modules[real_clazz.__module__].__dict__
+            module = sys.modules[real_clazz.__module__]
             parent_namespace = namespace
             if real_clazz is not clazz and "Meta" in real_clazz.__dict__:
                 parent_namespace = getattr(real_clazz.Meta, "namespace", namespace)
 
+            meta = real_clazz.Meta if "Meta" in real_clazz.__dict__ else None
             var = builder.build(
                 clazz,
                 field.name,
@@ -208,7 +209,8 @@ class XmlMetaBuilder:
                 field.init,
                 parent_namespace,
                 self.class_type.default_value(field, default=MISSING),
-                globalns,
+                module.__dict__,
+                target_namespace=self.target_namespace(module, meta),
             )
             if var is not None:
                 yield var
@@ -363,6 +365,7 @@ class XmlVarBuilder:
         default_value: Any,
         globalns: Any,
         parent_factory: Callable | None = None,
+        target_namespace: str | None = None,
     ) -> XmlVar | None:
         """Build the binding metadata for a class field.
 
@@ -377,6 +380,7 @@ class XmlVarBuilder:
                 or MISSING if it has none
             globalns: Python's global namespace
             parent_factory: The value factory
+            target_namespace: The namespace of the schema that declares the field
 
         Returns:
             The field binding metadata instance.
@@ -429,14 +433,16 @@ class XmlVarBuilder:
         local_name = local_name or self.build_local_name(xml_type, name)
         any_type = self.is_any_type(types, xml_type)
         clazz = first(tp for tp in types if self.class_type.is_model(tp))
-        namespaces = self.resolve_namespaces(xml_type, namespace, parent_namespace)
+        namespaces = self.resolve_namespaces(
+            xml_type, namespace, parent_namespace, target_namespace
+        )
 
         elements = {}
         wildcards = []
         self.index += 1
         cur_index = self.index
         for choice in self.build_choices(
-            model, name, choices, factory, globalns, parent_namespace
+            model, name, choices, factory, globalns, parent_namespace, target_namespace
         ):
             choice.required = False
             if choice.is_element:
@@ -479,6 +485,7 @@ class XmlVarBuilder:
         factory: Callable | None,
         globalns: Any,
         parent_namespace: str | None,
+        target_namespace: str | None,
     ) -> Iterator[XmlVar]:
         """Build the binding metadata for a compound dataclass field.
 
@@ -489,6 +496,7 @@ class XmlVarBuilder:
             factory: The compound field values factory
             globalns: Python's global namespace
             parent_namespace: The class namespace
+            target_namespace: The namespace of the schema that declares the field
 
         Yields:
             An iterator of field choice binding metadata instance.
@@ -517,6 +525,7 @@ class XmlVarBuilder:
                 default_value,
                 globalns,
                 factory,
+                target_namespace,
             )
 
             # It's impossible for choice elements to be ignorable, read above!
@@ -553,6 +562,7 @@ class XmlVarBuilder:
         xml_type: str | None,
         namespace: str | None,
         parent_namespace: str | None,
+        target_namespace: str | None = None,
     ) -> tuple[str, ...]:
         """Resolve a fields supported namespaces.
 
@@ -566,6 +576,8 @@ class XmlVarBuilder:
             xml_type: The xml type (Text|Element(s)|Attribute(s)|Wildcard)
             namespace: The field namespace
             parent_namespace: The parent namespace
+            target_namespace: The namespace ##other and ##targetNamespace refer
+                to, defaults to the parent namespace
 
         Returns:
             A tuple of supported namespaces.
@@ -576,14 +588,15 @@ class XmlVarBuilder:
         if not namespace:
             return ()
 
+        target_namespace = target_namespace or parent_namespace
         result = set()
         for ns in namespace.split():
             if ns == NamespaceType.TARGET_NS:
-                result.add(parent_namespace or NamespaceType.ANY_NS)
+                result.add(target_namespace or NamespaceType.ANY_NS)
             elif ns == NamespaceType.LOCAL_NS:
                 result.add("")
             elif ns == NamespaceType.OTHER_NS:
-                result.add(f"!{parent_namespace or ''}")
+                result.add(f"!{target_namespace or ''}")
             else:
                 result.add(ns)
 

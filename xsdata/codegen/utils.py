@@ -113,6 +113,7 @@ class ClassUtils:
         for attr in source.attrs:
             if attr.name not in target_attr_names:
                 clone = cls.clone_attribute(attr, extension.restrictions)
+                cls.pin_namespace(source, target, clone)
                 cls.copy_inner_classes(source, target, clone)
 
                 if attr.index == sys.maxsize:
@@ -140,7 +141,12 @@ class ClassUtils:
         available = cls.find_outer_origins(source, target)
 
         for source_attr in source.attrs:
+            # Only a restriction can prohibit attributes, not the group it uses
+            if source_attr.is_attribute and source_attr.is_prohibited:
+                continue
+
             clone = cls.clone_attribute(source_attr, attr.restrictions)
+            cls.pin_namespace(source, target, clone)
             target.attrs.insert(index, clone)
             index += 1
 
@@ -153,6 +159,20 @@ class ClassUtils:
                     tp.origin = origin
                 else:
                     cls.copy_inner_class(source, target, tp)
+
+    @classmethod
+    def pin_namespace(cls, source: Class, target: Class, attr: Attr):
+        """Keep the meaning of a wildcard copied to a class of another namespace.
+
+        Args:
+            source: The class instance the wildcard is declared in
+            target: The class instance the wildcard is copied to
+            attr: The copied attr instance
+        """
+        if attr.namespace and source.target_namespace != target.target_namespace:
+            uri = source.target_namespace or "##local"
+            namespace = attr.namespace.replace("##other", f"!{uri}")
+            attr.namespace = namespace.replace("##targetNamespace", uri)
 
     @classmethod
     def find_outer_origins(cls, source: Class, target: Class) -> set[int]:

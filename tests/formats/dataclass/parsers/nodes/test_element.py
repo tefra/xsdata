@@ -652,6 +652,23 @@ class ElementNodeTests(FactoryTestCase):
         actual = self.node.child("foobar", {}, {}, 0)
         self.assertIsInstance(actual, SkipNode)
 
+    def test_build_node_with_fail_on_unknown_attributes(self) -> None:
+        self.node.config.fail_on_unknown_attributes = True
+        element = XmlVarFactory.create(xml_type=XmlType.ELEMENT, types=(int,))
+        wildcard = XmlVarFactory.create(xml_type=XmlType.WILDCARD, types=(object,))
+        ns_map = {"xs": Namespace.XS.uri}
+        attrs = {QNames.XSI_TYPE: "xs:int"}
+
+        for var, expected in ((element, PrimitiveNode), (wildcard, StandardNode)):
+            with self.subTest(node=expected.__name__):
+                actual = self.node.build_node("a", var, attrs, ns_map, 0)
+                self.assertIsInstance(actual, expected)
+
+                with self.assertRaises(ParserError) as cm:
+                    self.node.build_node("a", var, {**attrs, "b": "1"}, ns_map, 0)
+
+                self.assertEqual("Unknown attribute a:b", str(cm.exception))
+
     def test_build_node_with_dataclass_union_var(self) -> None:
         var = XmlVarFactory.create(
             xml_type=XmlType.ELEMENT,

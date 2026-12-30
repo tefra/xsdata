@@ -192,7 +192,8 @@ Fail if the document includes properties not defined in the model.
 
 ### `fail_on_unknown_attributes`
 
-Fail if the document includes attributes not defined in the model.
+Fail if the document includes attributes not defined in the model, except the `xsi`
+ones.
 
 **Type:** `bool`
 

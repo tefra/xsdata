@@ -65,8 +65,9 @@ class MergeAttributes(HandlerInterface):
                 existing.fixed = False
                 existing.types.extend(attr.types)
 
-        if len(result) < len(target.attrs):
-            target.attrs = cls.sort_attrs(list(result))
+        target.attrs = list(result)
+        if any(len(attr.restrictions.places) > 1 for attr in target.attrs):
+            target.attrs = cls.sort_attrs(target.attrs)
 
         ClassUtils.cleanup_class(target)
 

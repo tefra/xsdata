@@ -51,6 +51,28 @@ class PathsTests(TestCase):
         self.assertFalse(paths.is_before((seq, choice, first), (seq, choice, second)))
         self.assertFalse(paths.is_before((first,), (second,)))
 
+    def test_is_mixed(self) -> None:
+        seq, many = ("s", 1, 1, 1), ("s", 2, 0, 3)
+        choice, many_choice = ("c", 3, 1, 1), ("c", 4, 0, 3)
+        a, b, last = ("e", 5, 1, 1), ("e", 6, 1, 1), ("e", 7, 1, 1)
+        optional, double = ("e", 6, 0, 1), ("e", 6, 1, 2)
+        cases = {
+            "(a,b)": ([(seq, a)], [(seq, b)], False),
+            "(a|b)": ([(choice, a)], [(choice, b)], False),
+            "(a|b)*": ([(many_choice, a)], [(many_choice, b)], True),
+            "(a,b)*": ([(many, a)], [(many, b)], False),
+            "(a,b?)*": ([(many, a)], [(many, optional)], True),
+            "(a,b{1,2})*": ([(many, a)], [(many, double)], True),
+            "(a,b,a)": ([(seq, a), (seq, last)], [(seq, b)], True),
+            "(a?,(a,b)*)": ([(seq, a), (seq, many, b)], [(seq, many, last)], True),
+            "((a|b),a)": ([(seq, choice, a), (seq, last)], [(seq, choice, b)], False),
+        }
+
+        for shape, (first, second, expected) in cases.items():
+            with self.subTest(shape=shape):
+                self.assertIs(expected, paths.is_mixed(first, second))
+                self.assertIs(expected, paths.is_mixed(second, first))
+
     def test_occurrences(self) -> None:
         """Test the content (a{2},(b|(c,b?)){1,3})."""
         sequence, choice, branch = ("s", 1, 1, 1), ("c", 2, 1, 3), ("s", 3, 1, 1)

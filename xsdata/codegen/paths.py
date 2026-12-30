@@ -6,7 +6,7 @@ An attr has many places when the same element appears more than once.
 """
 
 import math
-from itertools import takewhile
+from itertools import product, takewhile
 
 GROUP = "g"
 SEQUENCE = "s"
@@ -53,9 +53,31 @@ def is_before(first: Place, second: Place) -> bool:
     )
 
 
-def _shared_steps(first: Place, second: Place) -> list[Step]:
+def is_mixed(first: list[Place], second: list[Place]) -> bool:
+    """Return whether two elements can come both before and after each other.
+
+    The elements of an even sequence, like (a,b)*, always take turns.
+    """
+    is_single = len(first) == len(second) == 1
+    orders = set()
+    for a, b in product(first, second):
+        shared = _shared_steps(a, b)
+        own = (*a[len(shared) :], *b[len(shared) :])
+        if repetitions(shared) > 1 and not (
+            is_single
+            and shared[-1][0] != CHOICE
+            and all(step[2] == step[3] == 1 for step in own)
+        ):
+            return True
+
+        orders.add(is_before(a, b) - is_before(b, a))
+
+    return {1, -1} <= orders
+
+
+def _shared_steps(first: Place, second: Place) -> Place:
     pairs = zip(first, second, strict=False)
-    return [a for a, _b in takewhile(lambda pair: pair[0] == pair[1], pairs)]
+    return tuple(a for a, _b in takewhile(lambda pair: pair[0] == pair[1], pairs))
 
 
 def _position(place: Place) -> int:

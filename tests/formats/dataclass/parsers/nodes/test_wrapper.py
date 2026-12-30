@@ -1,6 +1,7 @@
 from dataclasses import dataclass, field
 from unittest import TestCase
 
+from xsdata.exceptions import ParserError
 from xsdata.formats.dataclass.parsers import XmlParser
 
 
@@ -46,6 +47,13 @@ class WrapperTests(TestCase):
         self.assertEqual(len(obj.primitive_list), 2)
         self.assertEqual(obj.primitive_list[0], "Value 1")
         self.assertEqual(obj.primitive_list[1], "Value 2")
+
+        self.parser.config.fail_on_unknown_attributes = True
+        xml = xml.replace("<PrimitiveList>", '<PrimitiveList a="1">')
+        with self.assertRaises(ParserError) as cm:
+            self.parser.from_string(xml, clazz=PrimitiveWrapper)
+
+        self.assertEqual("Unknown attribute PrimitiveList:a", str(cm.exception))
 
     def test_element(self) -> None:
         @dataclass

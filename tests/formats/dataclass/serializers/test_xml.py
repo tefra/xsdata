@@ -5,6 +5,7 @@ from tests import make
 from tests.fixtures.python.books import books
 from xsdata.formats.dataclass.models.generics import AnyElement
 from xsdata.formats.dataclass.parsers import XmlParser
+from xsdata.formats.dataclass.parsers.config import ParserConfig
 from xsdata.formats.dataclass.serializers import XmlSerializer
 from xsdata.formats.dataclass.serializers.config import SerializerConfig
 from xsdata.models.enums import QNames
@@ -120,6 +121,41 @@ class XmlSerializerTests(TestCase):
         book = Book(Child(QName("urn:books", "Code"), QName("urn:books", "Value")))
         xml = self.serializer.render(book, ns_map={None: "urn:books"})
         self.assertEqual(book, XmlParser().from_string(xml, Book))
+
+    def test_roundtrip_classes_without_namespace(self) -> None:
+        Leaf = make.model("Leaf", a=make.element(str))
+        Branch = make.model("Branch", leaf=make.element(Leaf))
+        Cat = make.model("Cat", meow=make.element(str))
+        Dog = make.model("Dog", bark=make.element(str))
+        Extra = make.model("Extra", b=make.element(str))
+        Root = make.model(
+            "Root",
+            meta={"namespace": "urn:a"},
+            branch=make.element(Branch, namespace=""),
+            pet=make.element(Cat | Dog | str, namespace=""),
+            extra=make.elements(
+                object,
+                choices=(
+                    {"name": "number", "type": int},
+                    {"wildcard": True, "type": object, "namespace": "##any"},
+                ),
+            ),
+        )
+
+        root = Root(Branch(Leaf("1")), Dog("2"), Extra("3"))
+        serializer = XmlSerializer(config=SerializerConfig(xml_declaration=False))
+        xml = serializer.render(root, ns_map={"a": "urn:a"})
+
+        self.assertEqual(
+            '<a:Root xmlns:a="urn:a"><branch><a:leaf><a:a>1</a:a></a:leaf></branch>'
+            "<pet><a:bark>2</a:bark></pet><Extra><a:b>3</a:b></Extra></a:Root>",
+            xml,
+        )
+        self.assertEqual(root, XmlParser().from_string(xml, Root))
+
+        parser = XmlParser(config=ParserConfig(fail_on_unknown_properties=False))
+        xml = xml.replace("<pet>", "<pet>text")
+        self.assertEqual(root, parser.from_string(xml, Root))
 
     def test_prefixed_names_in_wildcard_attributes(self) -> None:
         Book = make.model(

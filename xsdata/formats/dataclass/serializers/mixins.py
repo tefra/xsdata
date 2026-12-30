@@ -600,7 +600,6 @@ class EventGenerator:
         # A type without text or child elements has no content to be nil,
         # so a present instance of it is not nil
         nillable = (meta.nillable or nillable) and bool(meta.get_element_vars())
-        namespace, _tag = namespaces.split_qname(qname)
 
         writer.start_tag(qname)
 
@@ -620,9 +619,9 @@ class EventGenerator:
             ):
                 # Same as convert_list, without a generator for every list
                 for val in value:
-                    yield self.convert_value(writer, val, var, namespace)
+                    yield self.convert_value(writer, val, var, meta.namespace)
             else:
-                yield self.convert_value(writer, value, var, namespace)
+                yield self.convert_value(writer, value, var, meta.namespace)
 
             if var.wrapper_qname:
                 writer.end_tag(var.wrapper_qname)
@@ -975,7 +974,7 @@ class EventGenerator:
                 qname = meta.target_qname or meta.qname
                 wildcard = var.find_choice(qname)
                 if wildcard and wildcard.is_wildcard:
-                    return self.convert_dataclass(writer, value, qname=qname)
+                    return self.convert_dataclass(writer, value, namespace, qname=qname)
 
         if not choice:
             raise SerializerError(

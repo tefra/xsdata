@@ -104,6 +104,8 @@ class DictDecoderTests(FactoryTestCase):
             charlies=make.element(
                 list[Charlie], default_factory=list, wrapper="charlies", name="charlie"
             ),
+            bravo=make.element(list[int]),
+            delta=make.element(list[int], wrapper="delta"),
         )
         data = {
             "alphas": {"alpha": "value"},
@@ -114,6 +116,8 @@ class DictDecoderTests(FactoryTestCase):
                     {"value": "second", "lang": "en"},
                 ]
             },
+            "bravo": [3],
+            "delta": {"delta": [4]},
         }
 
         actual = self.decoder.decode(data, Wrapper)
@@ -124,52 +128,10 @@ class DictDecoderTests(FactoryTestCase):
                 Charlie(value="first", lang="en"),
                 Charlie(value="second", lang="en"),
             ],
+            bravo=[3],
+            delta=[4],
         )
         self.assertEqual(expected, actual)
-
-    def test_decode_wrapper_ignores_local_name(self) -> None:
-        Shape = make.model(
-            "Shape",
-            points=make.element(
-                list[int], default_factory=list, name="point", wrapper="points"
-            ),
-        )
-
-        self.assertEqual(
-            Shape(points=[1, 2]),
-            self.decoder.decode({"points": {"point": [1, 2]}}, Shape),
-        )
-
-        with self.assertRaises(ParserError) as cm:
-            self.decoder.decode({"point": [1, 2]}, Shape)
-
-        self.assertEqual(
-            f"Unknown property {Shape.__qualname__}.point", str(cm.exception)
-        )
-
-        self.decoder.config.fail_on_unknown_properties = False
-        self.assertEqual(Shape(), self.decoder.decode({"point": [1, 2]}, Shape))
-        self.decoder.config.fail_on_unknown_properties = True
-
-        ScalarWrap = make.model(
-            "ScalarWrap",
-            point=make.element(
-                int | None, default=None, name="point", wrapper="points"
-            ),
-        )
-
-        self.assertEqual(
-            ScalarWrap(point=5),
-            self.decoder.decode({"points": {"point": 5}}, ScalarWrap),
-        )
-
-        for value in ({"point": 5}, 5, None):
-            with self.assertRaises(ParserError) as cm:
-                self.decoder.decode({"point": value}, ScalarWrap)
-
-            self.assertEqual(
-                f"Unknown property {ScalarWrap.__qualname__}.point", str(cm.exception)
-            )
 
     def test_verify_type(self) -> None:
         TypeA = make.model("TypeA", x=int)

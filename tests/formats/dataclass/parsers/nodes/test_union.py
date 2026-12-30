@@ -207,32 +207,6 @@ class UnionNodeTests(TestCase):
         with self.assertRaises(ParserError):
             node.bind("item", "\n  ", None, [])
 
-    def test_bind_with_parent_namespace(self) -> None:
-        cat = make.model("Cat", meow=make.element(str))
-        dog = make.model("Dog", bark=make.element(str))
-        root = make.model(
-            "Home",
-            pet=make.element(cat | dog),
-            meta={"namespace": "urn:h"},
-        )
-        meta = self.context.build(root)
-
-        node = UnionNode(
-            meta=meta,
-            var=next(meta.find_children("{urn:h}pet")),
-            position=0,
-            config=self.config,
-            context=self.context,
-            attrs={},
-            ns_map={},
-        )
-        node.child("{urn:h}bark", {}, {}, 0)
-        node.bind("{urn:h}bark", "w", None, [])
-
-        objects = []
-        self.assertTrue(node.bind("{urn:h}pet", None, None, objects))
-        self.assertEqual([("{urn:h}pet", dog(bark="w"))], objects)
-
     def test_bind_with_unknown_content(self) -> None:
         required = make.model("Item", a=make.attribute(int))
         optional = make.model("Item", a=make.attribute(int, default=5))

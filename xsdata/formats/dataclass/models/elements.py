@@ -470,7 +470,7 @@ class XmlVar(MetaMixin):
             if (
                 (not check and uri is None)
                 or check in (uri, NamespaceType.ANY_NS)
-                or (check and check[0] == "!" and check[1:] != uri)
+                or (uri and check[:1] == "!" and check[1:] != uri)
             ):
                 return True
 

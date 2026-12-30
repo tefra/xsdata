@@ -104,19 +104,27 @@ class XmlContext:
 
     def build_xsi_cache(self) -> None:
         """Index all imported data classes by their xsi:type qualified name."""
-        if len(sys.modules) == self.sys_modules:
+        # Count before the walk, it can miss the classes of a module that another
+        # thread imports in the meantime, and the next call has to walk again.
+        total = len(sys.modules)
+        if total == self.sys_modules:
             return
 
-        self.xsi_cache.clear()
+        # Fill a new dict, other threads can be reading the current one. With a
+        # half-filled cache they fail to find the root class, or silently bind
+        # an xsi:type to its base class and a wildcard to a generic element.
+        xsi_cache: dict[str, list[type]] = defaultdict(list)
         builder = self.get_builder()
         for clazz in self.get_subclasses(object):
             if self.is_binding_model(clazz):
                 meta = builder.build_class_meta(clazz)
 
                 if meta.target_qname:
-                    self.xsi_cache[meta.target_qname].append(clazz)
+                    xsi_cache[meta.target_qname].append(clazz)
 
-        self.sys_modules = len(sys.modules)
+        # Set the count last, it tells other threads that the cache is ready
+        self.xsi_cache = xsi_cache
+        self.sys_modules = total
 
     def is_binding_model(self, clazz: type[T]) -> bool:
         """Return whether the clazz is a binding model.
@@ -304,11 +312,15 @@ class XmlContext:
             return names <= meta.get_field_names()
         except (XmlContextError, NameError, TypeError):
             # The dataclass includes unsupported typing annotations
-            # Let's remove it from xsi_cache
+            # Let's remove it from xsi_cache, with a new list, because this or
+            # another thread can be looping over the current one. Read the cache
+            # once, another thread can replace it in the meantime.
             builder = self.get_builder()
             target_qname = builder.build_class_meta(clazz).target_qname
-            if target_qname and target_qname in self.xsi_cache:
-                self.xsi_cache[target_qname].remove(clazz)
+            xsi_cache = self.xsi_cache
+            if target_qname and target_qname in xsi_cache:
+                types = xsi_cache[target_qname]
+                xsi_cache[target_qname] = [tp for tp in types if tp is not clazz]
 
             return False
 

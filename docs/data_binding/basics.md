@@ -21,6 +21,10 @@ either reuse the same parser/serializer instance or reuse the context instance.
 
 ```
 
+Threads can share a context too. Import all your models before the threads start
+parsing, otherwise the context can miss the classes of a module that is still being
+imported.
+
 ### Global Property Names
 
 Through the [XmlContext][xsdata.formats.dataclass.context.XmlContext] instance you can

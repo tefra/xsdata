@@ -1,5 +1,7 @@
 import copy
+import sys
 from pathlib import Path
+from types import ModuleType
 from unittest import mock
 
 from tests import make
@@ -59,6 +61,23 @@ class XmlContextTests(FactoryTestCase):
         self.assertEqual(xsi_meta, actual)
         mock_find_subclass.assert_called_once_with(Artist, "foo")
 
+    def test_build_xsi_cache_with_other_threads(self) -> None:
+        def walk(_: type) -> list[type]:
+            # Another thread reads the cache and imports a module
+            self.assertIn("old", self.ctx.xsi_cache)
+            sys.modules["late"] = ModuleType("late")
+            return [BooksForm]
+
+        self.ctx.xsi_cache["old"].append(BookForm)
+        with (
+            mock.patch.dict(sys.modules),
+            mock.patch.object(XmlContext, "get_subclasses", side_effect=walk),
+        ):
+            self.ctx.build_xsi_cache()
+            self.assertEqual(len(sys.modules) - 1, self.ctx.sys_modules)
+
+        self.assertEqual([[BooksForm]], list(self.ctx.xsi_cache.values()))
+
     def test_find(self) -> None:
         self.assertIsNone(self.ctx.find_type(str(DataType.FLOAT)))
         self.assertEqual(BookForm, self.ctx.find_type("{urn:books}BookForm"))
@@ -83,12 +102,15 @@ class XmlContextTests(FactoryTestCase):
             meta = builder.build_class_meta(clazz)
             self.ctx.xsi_cache[meta.target_qname].append(clazz)
 
+        types = self.ctx.xsi_cache["UndefinedType"]
+        self.assertFalse(self.ctx.local_names_match({"content"}, undefined))
         self.assertFalse(self.ctx.local_names_match({"content"}, undefined))
         self.assertFalse(self.ctx.local_names_match({"content"}, unsupported))
         self.assertFalse(self.ctx.local_names_match({"content"}, uncached))
 
-        total = [x for types in self.ctx.cache.values() for x in types]
-        self.assertEqual(0, len(total))
+        self.assertEqual([], self.ctx.xsi_cache["UndefinedType"])
+        # Another loop can be in the middle of the same list
+        self.assertEqual([undefined, unsupported], types)
 
     def test_find_subclass(self) -> None:
         a = make.model("A")

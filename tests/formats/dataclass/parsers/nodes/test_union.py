@@ -1,14 +1,13 @@
-from dataclasses import field, make_dataclass
 from typing import Any
 from unittest import TestCase
 
+from tests import make
 from xsdata.exceptions import ParserError
 from xsdata.formats.dataclass.context import XmlContext
 from xsdata.formats.dataclass.models.generics import AnyElement
 from xsdata.formats.dataclass.parsers.config import ParserConfig
 from xsdata.formats.dataclass.parsers.nodes import UnionNode
 from xsdata.models.enums import QNames
-from xsdata.models.mixins import attribute
 
 
 class UnionNodeTests(TestCase):
@@ -25,8 +24,7 @@ class UnionNodeTests(TestCase):
         nillable: bool = False,
         mixed_content: bool = False,
     ) -> UnionNode:
-        metadata = {"type": "Element", "nillable": nillable}
-        root = make_dataclass("Root", [("item", tp, field(metadata=metadata))])
+        root = make.model("Root", item=make.element(tp, nillable=nillable))
         meta = self.context.build(root)
         meta.mixed_content = mixed_content
 
@@ -61,14 +59,8 @@ class UnionNodeTests(TestCase):
         self.assertEqual([("end", "bar", "text", "tail")], node.events)
 
     def test_filter_fixed_attrs(self) -> None:
-        a = make_dataclass(
-            "A",
-            [("x", int, field(init=False, default=1, metadata={"type": "Attribute"}))],
-        )
-        b = make_dataclass(
-            "A",
-            [("x", int, field(init=False, default=2, metadata={"type": "Attribute"}))],
-        )
+        a = make.model("A", x=make.attribute(int, init=False, default=1))
+        b = make.model("A", x=make.attribute(int, init=False, default=2))
 
         node = self.create_node(a | b | int, attrs={"x": 2})
         self.assertEqual([b, int], node.candidates)
@@ -79,10 +71,13 @@ class UnionNodeTests(TestCase):
                 self.assertEqual([a, b, int], node.candidates)
 
     def test_bind_returns_best_matching_object(self) -> None:
-        item = make_dataclass(
-            "Item", [("value", str), ("a", int, attribute()), ("b", int, attribute())]
+        item = make.model(
+            "Item",
+            value=str,
+            a=make.attribute(int, default=None),
+            b=make.attribute(int, default=None),
         )
-        item2 = make_dataclass("Item2", [("a", int, attribute())])
+        item2 = make.model("Item2", a=make.attribute(int, default=None))
         attrs = {"a": "1", "b": 2}
         node = self.create_node(str | int | item2 | item, attrs=attrs)
         objects = []
@@ -109,11 +104,8 @@ class UnionNodeTests(TestCase):
         self.assertEqual(item(value="a"), objects[-1][1])
 
     def test_bind_with_fixed_elements(self) -> None:
-        metadata = {"type": "Element"}
         first, second = (
-            make_dataclass(
-                name, [("x", int, field(init=False, default=x, metadata=metadata))]
-            )
+            make.model(name, x=make.element(int, init=False, default=x))
             for name, x in (("First", 1), ("Second", 2))
         )
 
@@ -128,8 +120,8 @@ class UnionNodeTests(TestCase):
 
     def test_bind_ignores_fail_on_unexpected_root(self) -> None:
         self.config.fail_on_unexpected_root = True
-        first = make_dataclass("First", [("x", int, attribute())])
-        second = make_dataclass("Second", [("y", int, attribute())])
+        first = make.model("First", x=make.attribute(int, default=None))
+        second = make.model("Second", y=make.attribute(int, default=None))
         node = self.create_node(first | second, attrs={"y": "1"})
         objects = []
 
@@ -137,7 +129,7 @@ class UnionNodeTests(TestCase):
         self.assertEqual([("item", second(y=1))], objects)
 
     def test_bind_falsy_values(self) -> None:
-        item = make_dataclass("Item", [("value", str)])
+        item = make.model("Item", value=str)
 
         for tp, text, expected in (
             (int, "0", 0),
@@ -152,7 +144,7 @@ class UnionNodeTests(TestCase):
                 self.assertEqual([("item", expected)], objects)
 
     def test_bind_empty_content(self) -> None:
-        item = make_dataclass("Item", [("a", int, attribute(optional=False))])
+        item = make.model("Item", a=make.attribute(int))
 
         for nillable, expected in ((False, ""), (True, None)):
             with self.subTest(nillable=nillable):
@@ -169,8 +161,7 @@ class UnionNodeTests(TestCase):
             node.bind("item", None, None, [])
 
     def test_bind_text_with_empty_list(self) -> None:
-        items = field(default_factory=list, metadata={"type": "Element"})
-        item = make_dataclass("Item", [("a", list[int], items)])
+        item = make.model("Item", a=make.element(list[int], default_factory=list))
 
         objects = []
         node = self.create_node(str | item)
@@ -178,12 +169,10 @@ class UnionNodeTests(TestCase):
         self.assertEqual([("item", "a")], objects)
 
     def test_bind_text_with_default_values(self) -> None:
-        def make_item(*fields: tuple) -> type:
-            return make_dataclass("Item", [*fields, ("a", int, attribute(default=5))])
-
-        plain = make_item()
-        text = make_item(("value", str, field(metadata={"type": "Text"})))
-        wildcard = make_item(("value", object, field(metadata={"type": "Wildcard"})))
+        a = make.attribute(int, default=5)
+        plain = make.model("Item", a=a)
+        text = make.model("Item", value=make.text(str), a=a)
+        wildcard = make.model("Item", value=make.wildcard(object), a=a)
 
         for tp, content, expected in (
             (plain | str, "a", "a"),
@@ -193,7 +182,7 @@ class UnionNodeTests(TestCase):
             (plain | str, " ", plain()),
             (text | str, "a", text(value="a")),
             (wildcard | str, "a", wildcard(value=AnyElement(text="a"))),
-            (plain | make_item(), "a", plain()),
+            (plain | make.model("Item", a=a), "a", plain()),
         ):
             with self.subTest(tp=tp, content=content):
                 objects = []
@@ -203,8 +192,7 @@ class UnionNodeTests(TestCase):
                 self.assertEqual([("item", expected)], objects)
 
     def test_bind_text_with_children(self) -> None:
-        child = field(default=5, metadata={"type": "Element"})
-        item = make_dataclass("Item", [("a", int, child)])
+        item = make.model("Item", a=make.element(int, default=5))
         node = self.create_node(str | item)
         node.child("a", {}, {}, 0)
         node.bind("a", "1", None, [])
@@ -220,15 +208,14 @@ class UnionNodeTests(TestCase):
             node.bind("item", "\n  ", None, [])
 
     def test_bind_with_unknown_content(self) -> None:
-        required = make_dataclass("Item", [("a", int, attribute(optional=False))])
-        optional = make_dataclass("Item", [("a", int, attribute(default=5))])
-        bigger = make_dataclass(
-            "Item", [("a", int, attribute(default=5)), ("c", int, attribute(default=5))]
+        required = make.model("Item", a=make.attribute(int))
+        optional = make.model("Item", a=make.attribute(int, default=5))
+        bigger = make.model(
+            "Item", a=make.attribute(int, default=5), c=make.attribute(int, default=5)
         )
-        child = field(default=5, metadata={"type": "Element"})
-        element = make_dataclass("Item", [("i", int, child)])
-        anys = field(default_factory=dict, metadata={"type": "Attributes"})
-        wildcard = make_dataclass("Item", [("anys", dict, anys)])
+        element = make.model("Item", i=make.element(int, default=5))
+        anys = make.attributes(dict, default_factory=dict)
+        wildcard = make.model("Item", anys=anys)
         self.config.fail_on_unknown_properties = False
 
         for tp, attrs, children, text, expected in (
@@ -269,7 +256,7 @@ class UnionNodeTests(TestCase):
         self.assertEqual([("item", "x")], objects)
 
     def test_bind_with_mixed_content(self) -> None:
-        item = make_dataclass("Item", [("a", int, attribute())])
+        item = make.model("Item", a=make.attribute(int, default=None))
 
         objects = []
         node = self.create_node(str | item, mixed_content=True)
@@ -282,8 +269,8 @@ class UnionNodeTests(TestCase):
         self.assertEqual([("item", "a")], objects)
 
     def test_bind_raises_parser_error_on_failure(self) -> None:
-        item = make_dataclass("Item", [("a", int, attribute(optional=False))])
-        item2 = make_dataclass("Item2", [("b", int, attribute(optional=False))])
+        item = make.model("Item", a=make.attribute(int))
+        item2 = make.model("Item2", b=make.attribute(int))
         node = self.create_node(item | item2)
 
         with self.assertRaises(ParserError) as cm:

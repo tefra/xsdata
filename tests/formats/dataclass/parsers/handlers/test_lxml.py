@@ -7,7 +7,6 @@ from lxml import etree
 
 from tests import fixtures_dir
 from tests.fixtures.python.books import books
-from tests.fixtures.python.models import Paragraph
 from tests.fixtures.xsd.books import BookForm, Books
 from tests.formats.dataclass.parsers.handlers.cases import EventHandlerCases
 from xsdata.exceptions import ParserError
@@ -103,10 +102,10 @@ class LxmlEventHandlerTests(EventHandlerCases, TestCase):
             )
             self.parser.config.process_xinclude = True
             with self.assertRaises(ParserError):
-                self.parser.from_path(path, Paragraph)
+                self.parser.from_path(path, self.Paragraph)
 
             self.parser.config.resolve_entities = True
-            result = self.parser.from_path(path, Paragraph)
+            result = self.parser.from_path(path, self.Paragraph)
             self.assertEqual("leaked", result.content[0].text)
 
     def test_parse_with_external_parameter_entities(self) -> None:
@@ -115,7 +114,7 @@ class LxmlEventHandlerTests(EventHandlerCases, TestCase):
             dtd.write_text('<!ENTITY xxe "leaked">')
             xml = f'<!DOCTYPE p [<!ENTITY % a SYSTEM "{dtd.as_uri()}">%a;]><p>&xxe;</p>'
             with self.assertRaises(ParserError):
-                self.parser.from_string(xml, Paragraph)
+                self.parser.from_string(xml, self.Paragraph)
 
     def test_parse_with_comments_and_processing_instructions(self) -> None:
         xml = "<p>a<!-- b -->c<?d e?>f<br/>g<?h?>i<!-- j -->k</p>"
@@ -124,10 +123,12 @@ class LxmlEventHandlerTests(EventHandlerCases, TestCase):
             handler=LxmlEventHandler, config=ParserConfig(process_xinclude=True)
         )
         results = {
-            "string": parser.from_string(xml, Paragraph),
-            "tree": parser.parse(etree.ElementTree(etree.fromstring(xml)), Paragraph),
-            "element": parser.parse(etree.fromstring(xml), Paragraph),
-            "xinclude": xinclude.from_string(xml, Paragraph),
+            "string": parser.from_string(xml, self.Paragraph),
+            "tree": parser.parse(
+                etree.ElementTree(etree.fromstring(xml)), self.Paragraph
+            ),
+            "element": parser.parse(etree.fromstring(xml), self.Paragraph),
+            "xinclude": xinclude.from_string(xml, self.Paragraph),
         }
 
         for source, result in results.items():
@@ -141,40 +142,41 @@ class LxmlEventHandlerTests(EventHandlerCases, TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path = write_xinclude(tmp, f"<br>{'b' * size}</br>", "a" * size)
             with self.assertRaises(ParserError):
-                self.parser.from_path(path, Paragraph)
+                self.parser.from_path(path, self.Paragraph)
 
             self.parser.config.huge_tree = True
             self.parser.config.process_xinclude = True
             for recover in (False, True):
                 with self.subTest(recover=recover):
                     self.parser.config.recover = recover
-                    text, br = self.parser.from_path(path, Paragraph).content
+                    text, br = self.parser.from_path(path, self.Paragraph).content
                     self.assertEqual((size, size), (len(text), len(br.text)))
 
             self.parser.config.process_xinclude = False
-            result = self.parser.from_string(f"<p>{'a' * size}</p>", Paragraph)
+            result = self.parser.from_string(f"<p>{'a' * size}</p>", self.Paragraph)
             self.assertEqual(size, len(result.content[0]))
 
     def test_parse_with_recover(self) -> None:
         self.parser.config.recover = True
         xml = "<p>a & b"
-        expected = Paragraph(content=["a  b"])
+        expected = self.Paragraph(content=["a  b"])
 
-        self.assertEqual(expected, self.parser.from_string(xml, Paragraph))
+        self.assertEqual(expected, self.parser.from_string(xml, self.Paragraph))
         self.assertEqual(
-            [expected], list(self.parser.iterparse(io.StringIO(xml), Paragraph, "p"))
+            [expected],
+            list(self.parser.iterparse(io.StringIO(xml), self.Paragraph, "p")),
         )
 
         self.parser.config.process_xinclude = True
-        self.assertEqual(expected, self.parser.from_string(xml, Paragraph))
+        self.assertEqual(expected, self.parser.from_string(xml, self.Paragraph))
 
     def test_parse_with_recover_and_xinclude(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             path = write_xinclude(tmp, "<br>a & b</br>")
             self.parser.config.process_xinclude = True
             with self.assertRaisesRegex(ParserError, "br.xml, line 1"):
-                self.parser.from_path(path, Paragraph)
+                self.parser.from_path(path, self.Paragraph)
 
             self.parser.config.recover = True
-            result = self.parser.from_path(path, Paragraph)
+            result = self.parser.from_path(path, self.Paragraph)
             self.assertEqual("a  b", result.content[0].text)

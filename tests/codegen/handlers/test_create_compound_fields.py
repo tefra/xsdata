@@ -1,7 +1,10 @@
+from unittest import mock
+
 from xsdata.codegen.container import ClassContainer
 from xsdata.codegen.handlers import (
     CalculateAttributeOccurrences,
     CreateCompoundFields,
+    ResetAttributeSequences,
 )
 from xsdata.codegen.models import Attr, Class, Restrictions
 from xsdata.codegen.paths import Place
@@ -38,15 +41,23 @@ class CreateCompoundFieldsTests(FactoryTestCase):
         CalculateAttributeOccurrences().process(target)
         return target
 
-    def test_process_with_config_enabled_false(self) -> None:
+    @mock.patch("xsdata.codegen.handlers.create_compound_fields.logger.warning")
+    def test_process_with_config_enabled_false(self, mock_warning) -> None:
+        """Test a|b, and (a|b)* twice, which can lose the order."""
         self.processor.config.enabled = False
-        target = ClassFactory.elements(2)
-        for attr in target.attrs:
-            attr.restrictions.choice = 1
+        classes = [
+            self.create_class(*((1, [(step, ("e", i, 1, 1))]) for i in range(2)))
+            for step in (("c", 1, 1, 1), ("c", 1, 0, 3), ("c", 1, 0, 3))
+        ]
+        for target in classes:
+            self.processor.process(target)
+            self.assertEqual(2, len(target.attrs))
 
-        self.processor.process(target)
-
-        self.assertEqual(2, len(target.attrs))
+        mock_warning.assert_called_once_with(
+            "Some classes can lose the order of their elements, e.g. %s\n"
+            "Use --compound-fields to keep it.",
+            classes[1].name,
+        )
 
     def test_group_fields(self) -> None:
         choice = ("c", 1, 1, 1)
@@ -411,6 +422,41 @@ class CreateCompoundFieldsTests(FactoryTestCase):
         self.processor.process(target)
 
         self.assertEqual([1, 1, 1], [x.restrictions.sequence for x in target.attrs])
+
+    def test_is_unordered(self) -> None:
+        """Test (a,b)|(b,a), and a,a that can't be out of order."""
+        choice, first, second = ("c", 1, 1, 1), ("s", 2, 1, 1), ("s", 3, 1, 1)
+        a = [(choice, first, ("e", 0, 1, 1)), (choice, second, ("e", 3, 1, 1))]
+        b = [(choice, first, ("e", 1, 1, 1)), (choice, second, ("e", 2, 1, 1))]
+        twice = [(first, ("e", 0, 1, 1)), (first, ("e", 1, 1, 1))]
+
+        self.assertTrue(self.processor.is_unordered(self.create_class((1, a), (1, b))))
+        self.assertFalse(self.processor.is_unordered(self.create_class((None, twice))))
+
+    def test_connect_choices(self) -> None:
+        """Test an element that is also outside the choice, (d,a,(a|b|c)*)."""
+        sequence, choice = ("s", 1, 1, 1), ("c", 2, 0, 3)
+        places = [(sequence, ("e", 1, 1, 1)), (sequence, choice, ("e", 2, 1, 1))]
+        for effective_choice in (-1, None):
+            with self.subTest(choice=effective_choice):
+                target = self.create_class(
+                    (None, [(sequence, ("e", 0, 1, 1))]),
+                    (effective_choice, places),
+                    (2, [(sequence, choice, ("e", 3, 1, 1))]),
+                    (2, [(sequence, choice, ("e", 4, 1, 1))]),
+                )
+
+                first = target.attrs[0]
+                ResetAttributeSequences().process(target)
+                self.processor.process(target)
+
+                self.assertEqual(2, len(target.attrs))
+                self.assertIs(first, target.attrs[0])
+                self.assertEqual(3, len(target.attrs[1].choices))
+                self.assertEqual(
+                    Restrictions(min_occurs=1, max_occurs=4),
+                    target.attrs[1].restrictions,
+                )
 
     def test_group_sequences_with_repeated_elements(self) -> None:
         """Test a repetition with many values per field, (a{2},b){1,3}."""

@@ -99,3 +99,20 @@ class MergeAttributesTests(FactoryTestCase):
 
                 self.processor.process(target)
                 self.assertEqual(list(expected), [x.name for x in target.attrs])
+
+    def test_process_sorts_the_attrs_with_many_places(self) -> None:
+        """Test ((b|c),b), where b is already merged."""
+        seq, choice = ("s", 1, 1, 1), ("c", 2, 1, 1)
+        places = {
+            "b": [(seq, choice, ("e", 0, 1, 1)), (seq, ("e", 2, 1, 1))],
+            "c": [(seq, choice, ("e", 1, 1, 1))],
+        }
+        target = ClassFactory.create(
+            attrs=[
+                AttrFactory.element(name=name, restrictions=Restrictions(places=value))
+                for name, value in places.items()
+            ]
+        )
+
+        self.processor.process(target)
+        self.assertEqual(["c", "b"], [x.name for x in target.attrs])

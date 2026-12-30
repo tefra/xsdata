@@ -196,6 +196,8 @@ schemas:
 Even sequences, like `(a, b)*`, don't need compound fields, they use the
 [`sequence`](../models/fields.md#sequence) metadata.
 
+The generator warns you if a schema needs compound fields and they are off.
+
 When you enable compound fields, these elements are grouped into a single field that
 keeps the order of the document.
 

@@ -134,8 +134,9 @@ True
 ```
 
 `parent` isn't a field, so comparing, printing and writing the objects stay the same.
-Objects that you add later don't have it. It only works for dataclasses, without
-`slots=True` or `frozen=True`.
+Objects that you add later don't have it, unless the factory also replaces the lists
+with your own `list` subclass that sets the parent. It only works for dataclasses,
+without `slots=True` or `frozen=True`.
 
 ## Why does parsing fail with a missing required argument?
 

@@ -80,7 +80,8 @@ element is `magazine`, without a namespace.
   [`fail_on_unknown_properties`](data_binding/basics.md#fail_on_unknown_properties).
 
 Unknown attributes are skipped by default. To keep them, add an
-[`Attributes`](models/fields.md#attributes) field.
+[`Attributes`](models/fields.md#attributes) field. To see what was skipped, use
+[`on_skip`](data_binding/basics.md#on_skip).
 
 ## How do I find all the objects of a class?
 

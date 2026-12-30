@@ -28,6 +28,8 @@ class ParserConfig:
             overwrite for typing
         recover: Read what it can from broken XML, instead of failing (lxml only)
         huge_tree: Read texts and attributes over 10 MB (lxml only)
+        on_skip: Called with the class and the path of each unknown element
+            or attribute the parser skips, xml only
     """
 
     base_url: str | None = None
@@ -42,3 +44,4 @@ class ParserConfig:
     globalns: dict[str, Callable] | None = None
     recover: bool = False
     huge_tree: bool = False
+    on_skip: Callable[[type, str], None] | None = None

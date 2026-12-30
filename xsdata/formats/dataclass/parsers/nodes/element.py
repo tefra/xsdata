@@ -221,22 +221,31 @@ class ElementNode(XmlNode):
                 if var:
                     self.bind_any_attr(params, var, qname, value)
                 else:
-                    self.reject_attrs(self.meta.qname, [qname])
+                    self.reject_attrs([qname])
 
-    def reject_attrs(self, parent: str, qnames: Iterable[str]) -> None:
-        """Fail on unknown attributes if the config is strict.
+    def reject_attrs(self, qnames: Iterable[str], parent: str | None = None) -> None:
+        """Report unknown attributes, or fail if the config is strict.
 
         Args:
-            parent: The name to report as the owner of the attributes
             qnames: The qualified names of the unknown attributes
+            parent: The qualified name of the simple or wrapper element they
+                are on, if it isn't the element of this node
 
         Raises:
-            ParserError: If any of them isn't an xsi attribute
+            ParserError: If the config is strict and any of them isn't an
+                xsi attribute
         """
         if self.config.fail_on_unknown_attributes:
             for qname in qnames:
                 if target_uri(qname) != Namespace.XSI.uri:
-                    raise ParserError(f"Unknown attribute {parent}:{qname}")
+                    raise ParserError(
+                        f"Unknown attribute {parent or self.meta.qname}:{qname}"
+                    )
+        elif self.config.on_skip:
+            prefix = f"{parent}/@" if parent else "@"
+            for qname in qnames:
+                if target_uri(qname) != Namespace.XSI.uri:
+                    self.config.on_skip(self.meta.clazz, prefix + qname)
 
     def bind_attr(self, params: dict, var: XmlVar, value: Any) -> None:
         """Parse an element attribute.
@@ -620,6 +629,10 @@ class ElementNode(XmlNode):
         if self.config.fail_on_unknown_properties:
             raise ParserError(f"Unknown property {self.meta.qname}:{qname}")
 
+        if self.config.on_skip:
+            path = f"{wrapper}/{qname}" if wrapper else qname
+            self.config.on_skip(self.meta.clazz, path)
+
         return nodes.SkipNode()
 
     def build_node(
@@ -673,13 +686,13 @@ class ElementNode(XmlNode):
             )
 
         if not var.any_type and not var.is_wildcard:
-            self.reject_attrs(qname, attrs)
+            self.reject_attrs(attrs, qname)
             return nodes.PrimitiveNode(self.meta, var, ns_map, self.config, xsi_nil)
 
         datatype = DataType.from_qname(xsi_type) if xsi_type else None
         derived = var.is_wildcard
         if datatype:
-            self.reject_attrs(qname, attrs)
+            self.reject_attrs(attrs, qname)
             return nodes.StandardNode(
                 self.meta,
                 var,

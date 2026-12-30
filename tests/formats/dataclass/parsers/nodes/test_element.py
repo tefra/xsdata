@@ -713,6 +713,13 @@ class ElementNodeTests(FactoryTestCase):
         actual = self.node.child("foobar", {}, {}, 0)
         self.assertIsInstance(actual, SkipNode)
 
+        skipped = []
+        clazz = self.node.meta.clazz
+        self.node.config.on_skip = lambda *args: skipped.append(args)
+        self.node.child("foobar", {}, {}, 0).child("nested", {}, {}, 0)
+        self.node.reject_attrs([QNames.XSI_TYPE, "b"])
+        self.assertEqual([(clazz, "foobar"), (clazz, "@b")], skipped)
+
     def test_build_node_with_fail_on_unknown_attributes(self) -> None:
         self.node.config.fail_on_unknown_attributes = True
         element = XmlVarFactory.create(xml_type=XmlType.ELEMENT, types=(int,))

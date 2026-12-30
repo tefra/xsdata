@@ -141,3 +141,8 @@ class PrimitiveNodeTests(TestCase):
 
         self.config.fail_on_unknown_properties = False
         self.assertIsInstance(node.child("b", {}, {}, 0), SkipNode)
+
+        skipped = []
+        self.config.on_skip = lambda *args: skipped.append(args)
+        node.child("b", {}, {}, 0)
+        self.assertEqual([(self.meta.clazz, "foo/b")], skipped)

@@ -304,6 +304,27 @@ class ParserUtils:
             )
 
     @classmethod
+    def reject_child(
+        cls, config: ParserConfig, clazz: type, parent: str, qname: str
+    ) -> None:
+        """Report an unknown element in a simple one, or fail if the config is strict.
+
+        Args:
+            config: The parser config instance
+            clazz: The class with the field of the simple element
+            parent: The qualified name of the simple element
+            qname: The qualified name of the unknown element
+
+        Raises:
+            ParserError: If the config is strict
+        """
+        if config.fail_on_unknown_properties:
+            raise ParserError(f"Unknown property {parent}:{qname}")
+
+        if config.on_skip:
+            config.on_skip(clazz, f"{parent}/{qname}")
+
+    @classmethod
     def reject_missing(cls, meta: XmlMeta, params: dict, class_type: ClassType) -> None:
         """Explain a failure to create an object, if required fields are missing.
 

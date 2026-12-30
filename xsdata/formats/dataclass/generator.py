@@ -1,9 +1,9 @@
 import importlib
-import pkgutil
 import shutil
 import subprocess
 import sys
 import sysconfig
+import tempfile
 from collections import Counter
 from collections.abc import Iterable, Iterator
 from pathlib import Path
@@ -69,13 +69,13 @@ class DataclassGenerator(AbstractGenerator):
         self.validate_class_names(classes)
         packages = {obj.qname: obj.target_module for obj in classes}
         resolver = DependenciesResolver(registry=packages)
-        package_dirs = set()
+        file_paths = []
         # Generate packages
         for path, cluster in self.group_by_package(classes).items():
             module = ".".join(path.relative_to(Path.cwd()).parts)
             package_path = path.joinpath("__init__.py")
             src_code = self.render_package(cluster, module)
-            package_dirs.add(str(path))
+            file_paths.append(str(package_path))
 
             yield GeneratorResult(
                 path=package_path,
@@ -88,6 +88,7 @@ class DataclassGenerator(AbstractGenerator):
         for path, cluster in self.group_by_module(classes).items():
             module_path = path.with_suffix(".py")
             src_code = self.render_module(resolver, cluster)
+            file_paths.append(str(module_path))
 
             yield GeneratorResult(
                 path=module_path,
@@ -95,8 +96,8 @@ class DataclassGenerator(AbstractGenerator):
                 source=src_code,
             )
 
-        self.ruff_code(list(package_dirs))
-        self.validate_imports()
+        self.ruff_code(file_paths)
+        self.validate_imports(classes)
 
     def validate_class_names(self, classes: list[Class]) -> None:
         """Validate the final class names are unique per module and package.
@@ -131,26 +132,19 @@ class DataclassGenerator(AbstractGenerator):
                 docs="https://xsdata.readthedocs.io/en/latest/codegen/config/#found-classes-with-the-same-name",
             )
 
-    def validate_imports(self) -> None:
-        """Recursively import all generated packages.
+    def validate_imports(self, classes: list[Class]) -> None:
+        """Import the generated modules.
+
+        Args:
+            classes: A list of class instances
 
         Raises:
             ImportError: On circular imports
         """
-
-        def import_package(package_name: str) -> None:
-            logger.debug(f"Importing: {package_name}")
-            module = importlib.import_module(package_name)
-            if hasattr(module, "__path__"):
-                for _, name, _ in pkgutil.walk_packages(
-                    module.__path__, module.__name__ + "."
-                ):
-                    logger.debug(f"Importing: {name}")
-                    importlib.import_module(name)
-
         sys.path.insert(0, str(Path.cwd().absolute()))
-        package = self.config.output.package
-        import_package(self.package_name(package))
+        for module in sorted({obj.target_module for obj in classes}):
+            logger.debug(f"Importing: {module}")
+            importlib.import_module(module)
 
     def render_package(self, classes: list[Class], module: str) -> str:
         """Render the package for the given classes.
@@ -277,9 +271,10 @@ class DataclassGenerator(AbstractGenerator):
         """Run ruff lint and format on a list of file names.
 
         The ruff installed next to xsdata wins over the one on the PATH.
+        It reads the names from a file, a command line has a maximum length.
 
         Args:
-            file_paths: A list of files/directories to format and check
+            file_paths: A list of files to format and check
         """
         ruff_config = Path(__file__).parent.joinpath("ruff.toml")
         scripts = sysconfig.get_path("scripts")
@@ -298,7 +293,6 @@ class DataclassGenerator(AbstractGenerator):
                 "--fix",
                 "--unsafe-fixes",
                 "--exit-zero",
-                *file_paths,
             ],
             [
                 ruff,
@@ -307,16 +301,18 @@ class DataclassGenerator(AbstractGenerator):
                 str(ruff_config),
                 "--config",
                 f"line-length={self.config.output.max_line_length}",
-                *file_paths,
             ],
         ]
         try:
-            for command in commands:
-                subprocess.run(
-                    command,
-                    capture_output=True,
-                    check=True,
-                )
+            with tempfile.TemporaryDirectory() as folder:
+                args_file = Path(folder, "files.txt")
+                args_file.write_text("\n".join(file_paths), encoding="utf-8")
+                for command in commands:
+                    subprocess.run(
+                        [*command, f"@{args_file}"],
+                        capture_output=True,
+                        check=True,
+                    )
         except subprocess.CalledProcessError as e:
             details = e.stderr.decode().replace("error: ", "").strip()
             raise CodegenError(f"Ruff failed\n{details}")

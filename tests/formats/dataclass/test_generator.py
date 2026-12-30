@@ -1,4 +1,5 @@
 import random
+import sys
 import sysconfig
 import tempfile
 from contextlib import chdir
@@ -7,6 +8,7 @@ from unittest import mock
 
 from xsdata.codegen.exceptions import CodegenError
 from xsdata.codegen.resolver import DependenciesResolver
+from xsdata.codegen.writer import CodeWriter
 from xsdata.formats.dataclass.generator import DataclassGenerator, bytecode_cache
 from xsdata.models.config import GeneratorConfig
 from xsdata.utils.testing import ClassFactory, FactoryTestCase
@@ -69,7 +71,7 @@ class DataclassGeneratorTests(FactoryTestCase):
             ]
         )
         mock_render_module.assert_has_calls([mock.call(mock.ANY, [x]) for x in classes])
-        mock_validate_imports.assert_called_once()
+        mock_validate_imports.assert_called_once_with(classes)
 
     @mock.patch.object(DataclassGenerator, "ruff_code")
     @mock.patch.object(DataclassGenerator, "validate_imports")
@@ -83,6 +85,27 @@ class DataclassGeneratorTests(FactoryTestCase):
 
             expected = [cwd.joinpath("foo/__init__.py"), cwd.joinpath("foo/tests.py")]
             self.assertEqual(expected, actual)
+
+    def test_render_leaves_other_files_alone(self) -> None:
+        classes = [ClassFactory.create(package="with_other_files", module="tests")]
+        source = "from os import missing\nimport sys\nmissing( )\n"
+
+        with (
+            tempfile.TemporaryDirectory() as folder,
+            chdir(folder),
+            mock.patch.object(sys, "path", sys.path.copy()),
+            mock.patch.dict(sys.modules),
+        ):
+            other = Path("with_other_files/other.py")
+            other.parent.mkdir()
+            other.write_text(source)
+            CodeWriter(self.generator).write(classes)
+
+            self.assertEqual(source, other.read_text())
+            self.assertIn("with_other_files.tests", sys.modules)
+            for name in ("__init__.py", "tests.py"):
+                formatted = other.with_name(name).read_text()
+                self.assertTrue(formatted.endswith("\n"), name)
 
     def test_render_with_duplicate_class_names(self) -> None:
         classes = [

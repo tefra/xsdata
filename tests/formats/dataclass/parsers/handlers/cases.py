@@ -126,6 +126,11 @@ class EventHandlerCases:
         with self.assertRaises(ParserError):
             self.parser.from_string("<", Books)
 
+    def test_parse_with_internal_entities(self) -> None:
+        xml = "<!DOCTYPE p [<!ENTITY b 'b'>]><p>a&b;c</p>"
+
+        self.assertEqual(["abc"], self.parser.from_string(xml, Paragraph).content)
+
     def test_parse_with_tail_split_between_chunks(self) -> None:
         # The parser reads up to 32 KB at a time, the chunk ends at "the wh"
         text = "a" * (32768 - len("<p><split/>the wh"))

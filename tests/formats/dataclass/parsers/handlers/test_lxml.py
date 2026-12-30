@@ -16,6 +16,16 @@ from xsdata.formats.dataclass.parsers.config import ParserConfig
 from xsdata.formats.dataclass.parsers.handlers import LxmlEventHandler
 
 
+def write_xinclude(folder: str, content: str, text: str = "") -> Path:
+    path = Path(folder).joinpath("main.xml")
+    path.with_name("br.xml").write_text(content)
+    path.write_text(
+        '<p xmlns:xi="http://www.w3.org/2001/XInclude">'
+        f'{text}<xi:include href="br.xml"/></p>'
+    )
+    return path
+
+
 class LxmlEventHandlerTests(EventHandlerCases, TestCase):
     handler = LxmlEventHandler
 
@@ -85,6 +95,28 @@ class LxmlEventHandlerTests(EventHandlerCases, TestCase):
             result = self.parser.from_string(xml, Books)
             self.assertEqual("leaked", result.book[0].title)
 
+    def test_parse_with_external_entities_in_xinclude(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            Path(tmp).joinpath("secret.txt").write_text("leaked")
+            path = write_xinclude(
+                tmp, '<!DOCTYPE br [<!ENTITY xxe SYSTEM "secret.txt">]><br>&xxe;</br>'
+            )
+            self.parser.config.process_xinclude = True
+            with self.assertRaises(ParserError):
+                self.parser.from_path(path, Paragraph)
+
+            self.parser.config.resolve_entities = True
+            result = self.parser.from_path(path, Paragraph)
+            self.assertEqual("leaked", result.content[0].text)
+
+    def test_parse_with_external_parameter_entities(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            dtd = Path(tmp).joinpath("secret.dtd")
+            dtd.write_text('<!ENTITY xxe "leaked">')
+            xml = f'<!DOCTYPE p [<!ENTITY % a SYSTEM "{dtd.as_uri()}">%a;]><p>&xxe;</p>'
+            with self.assertRaises(ParserError):
+                self.parser.from_string(xml, Paragraph)
+
     def test_parse_with_comments_and_processing_instructions(self) -> None:
         xml = "<p>a<!-- b -->c<?d e?>f<br/>g<?h?>i<!-- j -->k</p>"
         parser = XmlParser(handler=LxmlEventHandler)
@@ -107,12 +139,7 @@ class LxmlEventHandlerTests(EventHandlerCases, TestCase):
     def test_parse_with_huge_tree(self) -> None:
         size = 10_000_001
         with tempfile.TemporaryDirectory() as tmp:
-            path = Path(tmp).joinpath("main.xml")
-            path.with_name("br.xml").write_text(f"<br>{'b' * size}</br>")
-            path.write_text(
-                '<p xmlns:xi="http://www.w3.org/2001/XInclude">'
-                f"{'a' * size}<xi:include href='br.xml'/></p>"
-            )
+            path = write_xinclude(tmp, f"<br>{'b' * size}</br>", "a" * size)
             with self.assertRaises(ParserError):
                 self.parser.from_path(path, Paragraph)
 
@@ -143,14 +170,9 @@ class LxmlEventHandlerTests(EventHandlerCases, TestCase):
 
     def test_parse_with_recover_and_xinclude(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
-            path = Path(tmp).joinpath("main.xml")
-            path.with_name("broken.xml").write_text("<br>a & b</br>")
-            path.write_text(
-                '<p xmlns:xi="http://www.w3.org/2001/XInclude">'
-                '<xi:include href="broken.xml"/></p>'
-            )
+            path = write_xinclude(tmp, "<br>a & b</br>")
             self.parser.config.process_xinclude = True
-            with self.assertRaises(ParserError):
+            with self.assertRaisesRegex(ParserError, "br.xml, line 1"):
                 self.parser.from_path(path, Paragraph)
 
             self.parser.config.recover = True

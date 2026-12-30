@@ -243,6 +243,11 @@ names, see [Security](../security.md#parsing-untrusted-documents). Turn it on wi
 Relative inclusions are looked up next to the document. Set
 [`base_url`](basics.md#base_url) when you parse from memory, it has no location.
 
+- A broken or missing file raises a `ParserError`.
+- With `LxmlEventHandler` you can add an `xi:fallback` for a missing file, and
+  [`resolve_entities`](basics.md#resolve_entities), [`recover`](basics.md#recover) and
+  [`huge_tree`](basics.md#huge_tree) count for the included files too.
+
 ```python
 >>> xml = """<?xml version="1.0" encoding="UTF-8"?>
 ... <brk:books xmlns:brk="urn:books" xmlns:xi="http://www.w3.org/2001/XInclude">

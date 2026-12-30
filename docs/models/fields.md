@@ -383,6 +383,9 @@ Wildcards can have a normal uri namespace or use one of xml schema generics.
 - `##targetNamespace`: element from the target namespace can be present
 - `!uri`: element from any namespace other than the given one
 
+An element without a namespace doesn't match `##other` or `!uri`, combine them with
+`##local` to allow it, e.g. `##other ##local`.
+
 The target namespace is the one of the schema that declares the field, see
 [`target_namespace`](classes.md#target_namespace), and defaults to the namespace of the
 parent.
@@ -414,6 +417,8 @@ generics.
 - `##local`: attributes must come from no namespace
 - `##targetNamespace`: attributes from the target namespace can be present
 - `!uri`: attributes from any namespace other than the given one
+
+An attribute without a namespace doesn't match `##other` or `!uri` either.
 
 ```python
 >>> @dataclass

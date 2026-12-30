@@ -243,6 +243,13 @@ class XmlVarTests(TestCase):
         )
         self.assertTrue(var.match_namespace("{foo}a"))
         self.assertFalse(var.match_namespace("{tns}a"))
+        self.assertFalse(var.match_namespace("a"))
+
+        var = XmlVarFactory.create(
+            xml_type=XmlType.WILDCARD, name="foo", namespaces=("!",)
+        )
+        self.assertTrue(var.match_namespace("{foo}a"))
+        self.assertFalse(var.match_namespace("a"))
 
         var.namespace_matches["{tns}cached"] = True
         self.assertTrue(var.match_namespace("{tns}cached"))

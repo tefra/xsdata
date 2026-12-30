@@ -202,6 +202,7 @@ class UnionNode(XmlNode):
                         config=config,
                         context=self.context,
                         handler=EventsHandler,
+                        parent_ns=parent_namespace,
                     )
                     result = parser.parse(self.events, candidate)
                 elif allows_simple:

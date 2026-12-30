@@ -84,7 +84,8 @@ class LxmlEventHandler(XmlHandler):
             remove_comments=True,
             remove_pis=True,
             load_dtd=self.parser.config.load_dtd,
-            resolve_entities=self.parser.config.resolve_entities,
+            # False also drops the entities with their text in the document
+            resolve_entities=self.parser.config.resolve_entities or "internal",
             encoding=encoding,
         )
 

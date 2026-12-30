@@ -135,6 +135,8 @@ Enable loading of external reference within XML documents with
 this option has security implications: the code becomes vulnerable for External Entity
 Injection (XXE).
 
+Entities with their text in the document, like `<!ENTITY name "text">`, always work.
+
 **Type:** `bool`
 
 **Default:** `False`

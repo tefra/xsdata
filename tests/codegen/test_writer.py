@@ -38,11 +38,11 @@ class CodeWriterTests(FactoryTestCase):
                 GeneratorResult(Path(f"{tmpdir}/bar/b.py"), "file", "bBb"),
                 GeneratorResult(Path(f"{tmpdir}/c.py"), "file", " "),
             ]
-            mock_render_header.return_value = "// Head\n"
+            mock_render_header.side_effect = "// Head {}\n".format
             self.writer.write(classes)
 
-            self.assertEqual("// Head\naAa", Path(f"{tmpdir}/foo/a.py").read_text())
-            self.assertEqual("// Head\nbBb", Path(f"{tmpdir}/bar/b.py").read_text())
+            self.assertEqual("// Head aAa\naAa", Path(f"{tmpdir}/foo/a.py").read_text())
+            self.assertEqual("// Head bBb\nbBb", Path(f"{tmpdir}/bar/b.py").read_text())
             self.assertFalse(Path(f"{tmpdir}/c.py").exists())
             mock_normalize_packages.assert_called_once_with(classes)
 

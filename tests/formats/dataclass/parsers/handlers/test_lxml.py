@@ -1,3 +1,4 @@
+import io
 import tempfile
 from pathlib import Path
 from unittest.case import TestCase
@@ -77,8 +78,8 @@ class LxmlEventHandlerTests(EventHandlerCases, TestCase):
                 "</book></brk:books>"
             )
 
-            result = self.parser.from_string(xml, Books)
-            self.assertEqual("", result.book[0].title)
+            with self.assertRaisesRegex(ParserError, "Entity 'xxe' not defined"):
+                self.parser.from_string(xml, Books)
 
             self.parser.config.resolve_entities = True
             result = self.parser.from_string(xml, Books)
@@ -103,5 +104,31 @@ class LxmlEventHandlerTests(EventHandlerCases, TestCase):
                 self.assertEqual("acf", text)
                 self.assertEqual("gik", br.tail)
 
-    def test_parse_recovers_from_broken_documents(self) -> None:
-        self.assertEqual(Books(), self.parser.from_string("<Books><!--", Books))
+    def test_parse_with_recover(self) -> None:
+        self.parser.config.recover = True
+        xml = "<p>a & b"
+        expected = Paragraph(content=["a  b"])
+
+        self.assertEqual(expected, self.parser.from_string(xml, Paragraph))
+        self.assertEqual(
+            [expected], list(self.parser.iterparse(io.StringIO(xml), Paragraph, "p"))
+        )
+
+        self.parser.config.process_xinclude = True
+        self.assertEqual(expected, self.parser.from_string(xml, Paragraph))
+
+    def test_parse_with_recover_and_xinclude(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp).joinpath("main.xml")
+            path.with_name("broken.xml").write_text("<br>a & b</br>")
+            path.write_text(
+                '<p xmlns:xi="http://www.w3.org/2001/XInclude">'
+                '<xi:include href="broken.xml"/></p>'
+            )
+            self.parser.config.process_xinclude = True
+            with self.assertRaises(ParserError):
+                self.parser.from_path(path, Paragraph)
+
+            self.parser.config.recover = True
+            result = self.parser.from_path(path, Paragraph)
+            self.assertEqual("a  b", result.content[0].text)

@@ -57,7 +57,7 @@ class EventHandlerCases:
             ),
             "missing attribute, last element": ("<Root>\n\n<item>\n</item></Root>", 3),
             "wrong value": (f'<Root>\n{item}<item id="a">\n</item></Root>', 5),
-            "broken document after the error": ("<Root>\n<foo/>\n</Bar>", 2),
+            "broken document after the error": ("<Root>\n<foo/>\n", 2),
             "big document": (f"<Root>\n{item * 30000}<foo>a</foo>\n</Root>", 90002),
         }
         config = ParserConfig(
@@ -124,7 +124,16 @@ class EventHandlerCases:
 
     def test_parse_with_xml_syntax_error(self) -> None:
         with self.assertRaises(ParserError):
-            self.parser.from_string("<", Books)
+            self.parser.from_string("<p>a & b</p>", Paragraph)
+
+    def test_parse_with_missing_xinclude(self) -> None:
+        xml = (
+            '<p xmlns:xi="http://www.w3.org/2001/XInclude">'
+            '<xi:include href="missing.xml"/></p>'
+        )
+        self.parser.config.process_xinclude = True
+        with self.assertRaisesRegex(ParserError, "missing.xml"):
+            self.parser.from_string(xml, Paragraph)
 
     def test_parse_with_internal_entities(self) -> None:
         xml = "<!DOCTYPE p [<!ENTITY b 'b'>]><p>a&b;c</p>"

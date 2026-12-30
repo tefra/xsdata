@@ -130,7 +130,8 @@ Becoming Somebody
 - A record with an `xsi:type` can be a
   [`DerivedElement`][xsdata.formats.dataclass.models.generics.DerivedElement], the
   object is its `value`.
-- Broken XML always raises a `ParserError`, but you get the records before it first.
+- If the XML is broken, `iterparse` raises a `ParserError` when it reaches that part. By
+  then your loop may already have handled some records.
 - It doesn't work with [XML inclusions](#xml-inclusions).
 
 To validate the records as well, see
@@ -196,11 +197,10 @@ needs the standard library.
 
 ```
 
-|                                                                                    | `LxmlEventHandler`                        | `XmlEventHandler`                  |
-| ---------------------------------------------------------------------------------- | ----------------------------------------- | ---------------------------------- |
-| Broken XML, e.g. a missing end tag                                                 | Reads what it can, often without an error | Raises a `ParserError`             |
-| [`load_dtd`](basics.md#load_dtd), [`resolve_entities`](basics.md#resolve_entities) | Supported                                 | Ignored                            |
-| Namespace prefixes of trees and [XML inclusions](#xml-inclusions)                  | Kept                                      | Replaced with new ones, like `ns0` |
+|                                                                                                                    | `LxmlEventHandler` | `XmlEventHandler`                  |
+| ------------------------------------------------------------------------------------------------------------------ | ------------------ | ---------------------------------- |
+| [`load_dtd`](basics.md#load_dtd), [`resolve_entities`](basics.md#resolve_entities), [`recover`](basics.md#recover) | Supported          | Ignored                            |
+| Namespace prefixes of trees and [XML inclusions](#xml-inclusions)                                                  | Kept               | Replaced with new ones, like `ns0` |
 
 You can also extend a handler to customize it.
 

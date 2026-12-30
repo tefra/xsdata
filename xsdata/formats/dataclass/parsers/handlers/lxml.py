@@ -3,7 +3,7 @@ from typing import Any
 
 from lxml import etree
 
-from xsdata.exceptions import XmlHandlerError
+from xsdata.exceptions import ParserError, XmlHandlerError
 from xsdata.formats.dataclass.parsers.mixins import XmlHandler
 from xsdata.models.enums import EventType
 
@@ -38,6 +38,15 @@ class Utf8Stream:
         return text.encode()
 
 
+class RecoverResolver(etree.Resolver):
+    """Repair the files of XML inclusions, libxml2 only recovers the main one."""
+
+    def resolve(self, system_url: str, public_id: str, context: Any) -> Any:
+        """Return the repaired file, libxml2 handles a missing one."""
+        tree = etree.parse(system_url, etree.XMLParser(recover=True))  # nosec
+        return self.resolve_string(etree.tostring(tree), context, base_url=system_url)
+
+
 class LxmlEventHandler(XmlHandler):
     """An lxml event handler."""
 
@@ -56,22 +65,27 @@ class LxmlEventHandler(XmlHandler):
             ctx = iterwalk(source)
         elif self.parser.config.process_xinclude:
             source, encoding = decode(source)
-            parser = etree.XMLParser(encoding=encoding) if encoding else None
+            recover = self.parser.config.recover
+            parser = etree.XMLParser(encoding=encoding, recover=recover)  # NOSONAR
             base_url = self.parser.config.base_url
             tree = etree.parse(source, parser, base_url=base_url)  # nosec
-            tree.xinclude()
+            if recover:
+                parser.resolvers.add(RecoverResolver())
+            try:
+                tree.xinclude()
+            except etree.XIncludeError as e:
+                raise ParserError(e)
             ctx = iterwalk(tree)
         else:
-            ctx = self.stream(source, recover=True)
+            ctx = self.stream(source)
 
         return self.process_context(ctx, ns_map)
 
-    def stream(self, source: Any, recover: bool = False) -> Iterable[tuple[str, Any]]:
+    def stream(self, source: Any) -> Iterable[tuple[str, Any]]:
         """Read the events of a file or stream, without loading all of it.
 
         Args:
             source: The xml source, can be a file resource or an input stream
-            recover: Whether to read what it can from broken documents
 
         Returns:
             The iterable lxml context
@@ -80,7 +94,7 @@ class LxmlEventHandler(XmlHandler):
         return etree.iterparse(
             source,
             EVENTS,
-            recover=recover,
+            recover=self.parser.config.recover,
             remove_comments=True,
             remove_pis=True,
             load_dtd=self.parser.config.load_dtd,

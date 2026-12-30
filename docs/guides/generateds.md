@@ -7,10 +7,10 @@ description:
 
 # Moving from generateDS
 
-[generateDS](http://www.davekuhlman.org/generateDS.html) writes the code to read and
-write XML into every class. xsdata generates plain [dataclasses][] with type hints, and
-one parser and serializer for all of them. For the small books schema of this page
-that's about 100 lines instead of 1,500.
+[generateDS](https://pypi.org/project/generateDS/) writes the code to read and write XML
+into every class. xsdata generates plain [dataclasses][] with type hints, and one parser
+and serializer for all of them. For the small books schema of this page that's about 100
+lines instead of 1,500.
 
 ## Generate the classes
 

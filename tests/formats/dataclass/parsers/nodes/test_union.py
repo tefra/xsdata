@@ -71,7 +71,7 @@ class UnionNodeTests(TestCase):
         )
 
         node = self.create_node(a | b | int, attrs={"x": 2})
-        self.assertEqual([b], node.candidates)
+        self.assertEqual([b, int], node.candidates)
 
         for attrs in ({}, {QNames.XSI_TYPE: "xs:int"}, {QNames.XSI_NIL: "true"}):
             with self.subTest(attrs=attrs):
@@ -218,6 +218,55 @@ class UnionNodeTests(TestCase):
         node.bind("a", "invalid", None, [])
         with self.assertRaises(ParserError):
             node.bind("item", "\n  ", None, [])
+
+    def test_bind_with_unknown_content(self) -> None:
+        required = make_dataclass("Item", [("a", int, attribute(optional=False))])
+        optional = make_dataclass("Item", [("a", int, attribute(default=5))])
+        bigger = make_dataclass(
+            "Item", [("a", int, attribute(default=5)), ("c", int, attribute(default=5))]
+        )
+        child = field(default=5, metadata={"type": "Element"})
+        element = make_dataclass("Item", [("i", int, child)])
+        anys = field(default_factory=dict, metadata={"type": "Attributes"})
+        wildcard = make_dataclass("Item", [("anys", dict, anys)])
+        self.config.fail_on_unknown_properties = False
+
+        for tp, attrs, children, text, expected in (
+            (required | str, {"b": "1"}, (), "x", "x"),
+            (required | str, {}, ("i",), None, ""),
+            (optional | int, {"b": "1"}, (), "7", 7),
+            (optional | int, {}, ("i",), "7", 7),
+            (optional | str, {"a": "1"}, (), "x", optional(a=1)),
+            (optional | bigger, {"a": "1"}, (), "x", optional(a=1)),
+            (element | str, {}, ("i",), "x", element(i=1)),
+            (element | str, {}, ("j", "i"), "x", "x"),
+            (wildcard | str, {"b": "1"}, (), "x", wildcard(anys={"b": "1"})),
+            (required | str, {"a": "x"}, (), "x", None),
+        ):
+            with self.subTest(tp=tp, attrs=attrs, children=children):
+                objects = []
+                node = self.create_node(tp, attrs=attrs)
+                for name in children:
+                    node.child(name, {}, {}, 0)
+                for name in reversed(children):
+                    node.bind(name, "1", None, [])
+
+                if expected is None:
+                    with self.assertRaises(ParserError):
+                        node.bind("item", text, None, objects)
+                else:
+                    self.assertTrue(node.bind("item", text, None, objects))
+                    self.assertEqual([("item", expected)], objects)
+
+        self.config.fail_on_unknown_attributes = True
+        node = self.create_node(required | str, attrs={"b": "1"})
+        with self.assertRaises(ParserError):
+            node.bind("item", "x", None, [])
+
+        objects = []
+        node = self.create_node(required | str, attrs={QNames.XSI_TYPE: "xs:string"})
+        self.assertTrue(node.bind("item", "x", None, objects))
+        self.assertEqual([("item", "x")], objects)
 
     def test_bind_with_mixed_content(self) -> None:
         item = make_dataclass("Item", [("a", int, attribute())])

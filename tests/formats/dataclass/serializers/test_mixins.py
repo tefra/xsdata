@@ -11,7 +11,14 @@ from xml.sax.saxutils import XMLGenerator
 
 from tests.fixtures.books import BookForm
 from tests.fixtures.datatypes import Telephone
-from tests.fixtures.models import AttrsType, Paragraph, SequentialType, Span, TypeA
+from tests.fixtures.models import (
+    AttrsType,
+    Paragraph,
+    SequentialType,
+    Span,
+    TypeA,
+    TypeB,
+)
 from xsdata.exceptions import SerializerError, XmlContextError, XmlWriterError
 from xsdata.formats.dataclass.models.elements import XmlType
 from xsdata.formats.dataclass.models.generics import AnyElement, DerivedElement
@@ -873,27 +880,58 @@ class EventGeneratorTests(TestCase):
         result = self.convert("convert_value", [1, 2], var, "xsdata")
         self.assertEqual(expected, result)
 
-    def test_convert_choice_when_no_matching_choice_exists_but_value_is_model(
-        self,
-    ) -> None:
+    def test_convert_choice_with_wildcard(self) -> None:
+        @dataclass
+        class Inner:
+            pass
+
+        outer = make_dataclass("Outer", [])
+        name = "{xsdata}TypeB"
+        wildcard = XmlVarFactory.create(
+            xml_type=XmlType.WILDCARD, name="any", namespaces=("", "xsdata")
+        )
         var = XmlVarFactory.create(
             xml_type=XmlType.ELEMENTS,
             name="compound",
-            elements={
-                "a": XmlVarFactory.create(
-                    xml_type=XmlType.WILDCARD, name="a", types=(object,)
-                )
-            },
+            elements={name: XmlVarFactory.create(name=name, types=(TypeA,))},
+            wildcards=[wildcard],
         )
-        derived = make_dataclass("Derived", [], bases=(TypeA,))
-        expected = [
-            ("start", "Derived"),
-            ("data", "1"),
-            ("end", "Derived"),
+        span = "{xsdata}span"
+        cases = [
+            (Span("a"), [("start", span), ("data", "a"), ("end", span)]),
+            (outer(), [("start", "Outer"), ("end", "Outer")]),
+            (Inner(), [("start", "{xsdata}Inner"), ("end", "{xsdata}Inner")]),
+            (
+                DerivedElement(qname="a", value=Span("a")),
+                [
+                    ("start", "a"),
+                    ("attr", QNames.XSI_TYPE, QName(span)),
+                    ("data", "a"),
+                    ("end", "a"),
+                ],
+            ),
+            (
+                DerivedElement(qname="a", value=True),
+                [
+                    ("start", "a"),
+                    ("attr", QNames.XSI_TYPE, QName(str(DataType.BOOLEAN))),
+                    ("data", True),
+                    ("end", "a"),
+                ],
+            ),
         ]
+        for value, expected in cases:
+            with self.subTest(value=value):
+                result = self.convert("convert_value", value, var, "xsdata")
+                self.assertEqual(expected, result)
 
-        result = self.convert("convert_value", derived(1), var, None)
-        self.assertEqual(expected, result)
+        with self.assertRaises(SerializerError):
+            self.convert("convert_value", TypeB(1, "a"), var, "xsdata")
+
+        wildcard.namespaces = ("urn:other",)
+        wildcard.namespace_matches = None
+        with self.assertRaises(SerializerError):
+            self.convert("convert_value", Span("a"), var, "xsdata")
 
     def test_convert_choice_when_no_matching_choice_exists(self) -> None:
         var = XmlVarFactory.create(
@@ -906,11 +944,13 @@ class EventGeneratorTests(TestCase):
             },
         )
 
-        with self.assertRaises(SerializerError) as cm:
-            self.convert("convert_value", 1, var, "xsdata")
+        for value in (1, TypeA(1)):
+            with self.subTest(value=value):
+                with self.assertRaises(SerializerError) as cm:
+                    self.convert("convert_value", value, var, "xsdata")
 
-        msg = "XmlElements undefined choice: `compound` for `<class 'int'>`"
-        self.assertEqual(msg, str(cm.exception))
+                msg = f"XmlElements undefined choice: `compound` for `{type(value)}`"
+                self.assertEqual(msg, str(cm.exception))
 
     def test_convert_value_with_list_value(self) -> None:
         var = XmlVarFactory.create(xml_type=XmlType.ELEMENT, name="a", factory=list)

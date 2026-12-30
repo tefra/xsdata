@@ -128,6 +128,11 @@ class XmlVarTests(TestCase):
         self.assertIsNone(var.find_type_choice(None))
         self.assertIsNone(var.find_type_choice([1]))
 
+        der = make_dataclass("Der", fields=[], bases=(TypeA,))
+        self.assertEqual(var.elements["any"], var.find_type_choice(der(1)))
+        var.elements["a"] = XmlVarFactory.create(name="a", types=(TypeA,))
+        self.assertEqual(var.elements["a"], var.find_type_choice(der(1)))
+
     def test_find_value_choice_with_empty_tokens(self) -> None:
         name = XmlVarFactory.create(name="name", types=(str,), nillable=True)
         first = XmlVarFactory.create(name="first", tokens_factory=list)

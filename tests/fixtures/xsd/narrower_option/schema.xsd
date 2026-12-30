@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" targetNamespace="urn:a" xmlns:a="urn:a" elementFormDefault="qualified">
+  <!-- A restriction narrows the type of one option of a choice: https://github.com/tefra/xsdata/pull/1374 -->
+  <xs:element name="root" type="a:Child"/>
+  <xs:complexType name="Item"/>
+  <xs:complexType name="NarrowItem">
+    <xs:complexContent>
+      <xs:restriction base="a:Item"/>
+    </xs:complexContent>
+  </xs:complexType>
+  <xs:complexType name="Base">
+    <xs:choice maxOccurs="unbounded">
+      <xs:element name="item" type="a:Item"/>
+      <xs:element name="c" type="xs:string"/>
+    </xs:choice>
+  </xs:complexType>
+  <xs:complexType name="Child">
+    <xs:complexContent>
+      <xs:restriction base="a:Base">
+        <xs:choice maxOccurs="unbounded">
+          <xs:element name="item" type="a:NarrowItem"/>
+          <xs:element name="c" type="xs:string"/>
+        </xs:choice>
+      </xs:restriction>
+    </xs:complexContent>
+  </xs:complexType>
+</xs:schema>

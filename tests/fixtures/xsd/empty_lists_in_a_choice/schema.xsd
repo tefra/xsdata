@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" targetNamespace="urn:a" xmlns:a="urn:a" elementFormDefault="qualified">
+  <!-- An empty list doesn't tell which option of the choice it is: https://github.com/tefra/xsdata/pull/1379 -->
+  <xs:element name="root">
+    <xs:complexType>
+      <xs:choice maxOccurs="unbounded">
+        <xs:element name="a" type="a:ints"/>
+        <xs:element name="b" type="a:words"/>
+      </xs:choice>
+    </xs:complexType>
+  </xs:element>
+  <xs:simpleType name="ints">
+    <xs:list itemType="xs:int"/>
+  </xs:simpleType>
+  <xs:simpleType name="words">
+    <xs:list itemType="xs:NCName"/>
+  </xs:simpleType>
+</xs:schema>

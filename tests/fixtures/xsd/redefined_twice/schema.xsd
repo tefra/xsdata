@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:a="urn:a" targetNamespace="urn:a" elementFormDefault="qualified">
+  <!-- A type is redefined, and the result is redefined again: https://github.com/tefra/xsdata/pull/1412 -->
+  <xs:redefine schemaLocation="b.xsd">
+    <xs:complexType name="Item">
+      <xs:complexContent>
+        <xs:extension base="a:Item">
+          <xs:sequence>
+            <xs:element name="r" type="xs:string"/>
+          </xs:sequence>
+        </xs:extension>
+      </xs:complexContent>
+    </xs:complexType>
+  </xs:redefine>
+  <xs:element name="root" type="a:Item"/>
+</xs:schema>

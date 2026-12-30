@@ -81,12 +81,8 @@ The output package for the generated code, e.g. `code.models`
 
 **CLI Option:** `-p, --package TEXT`
 
-!!! Warning
-
-    Formatting and linting is executed on any directory that contains a Python file
-    created during generation, including other Python files in the same directory prior
-    to generation. As such it is recommended that the directories represented by this
-    option do not include any previously created files.
+The generator replaces files with the same name, like `__init__.py`. It doesn't change
+or import your other modules in the package.
 
 ### Format
 
@@ -161,10 +157,8 @@ Choose a style that keeps these classes in the same module:
 
 **If clusters fails too**
 
-- Look for models you generated earlier in the same package and delete them. They are
-  imported as well, and can cause the same error.
-- If the package was empty, some nested classes depend on each other. Add
-  [`--unnest-classes`](#unnestclasses) to move them out of their parent class.
+Some nested classes depend on each other. Add [`--unnest-classes`](#unnestclasses) to
+move them out of their parent class.
 
 ### DocstringStyle
 

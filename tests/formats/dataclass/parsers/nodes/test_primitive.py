@@ -2,10 +2,10 @@ from enum import Enum
 from unittest import TestCase, mock
 
 from tests.fixtures.artists import Artist
-from xsdata.exceptions import XmlContextError
+from xsdata.exceptions import ParserError
 from xsdata.formats.dataclass.models.elements import XmlType
 from xsdata.formats.dataclass.parsers.config import ParserConfig
-from xsdata.formats.dataclass.parsers.nodes import PrimitiveNode
+from xsdata.formats.dataclass.parsers.nodes import PrimitiveNode, SkipNode
 from xsdata.formats.dataclass.parsers.utils import ParserUtils
 from xsdata.utils.testing import XmlMetaFactory, XmlVarFactory
 
@@ -134,5 +134,10 @@ class PrimitiveNodeTests(TestCase):
         var = XmlVarFactory.create(xml_type=XmlType.TEXT, name="foo")
         node = PrimitiveNode(self.meta, var, {}, self.config, None)
 
-        with self.assertRaises(XmlContextError):
-            node.child("foo", {}, {}, 0)
+        with self.assertRaises(ParserError) as cm:
+            node.child("b", {}, {}, 0)
+
+        self.assertEqual("Unknown property foo:b", str(cm.exception))
+
+        self.config.fail_on_unknown_properties = False
+        self.assertIsInstance(node.child("b", {}, {}, 0), SkipNode)

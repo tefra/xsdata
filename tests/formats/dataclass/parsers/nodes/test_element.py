@@ -785,9 +785,10 @@ class ElementNodeTests(FactoryTestCase):
         )
         attrs = {QNames.XSI_TYPE: "xs:hexBinary"}
         ns_map = {Namespace.XS.prefix: Namespace.XS.uri}
-        actual = self.node.build_node(var.qname, var, attrs, ns_map, 10)
+        actual = self.node.build_node("b", var, attrs, ns_map, 10)
 
         self.assertIsInstance(actual, StandardNode)
+        self.assertEqual("b", actual.qname)
         self.assertEqual(ns_map, actual.ns_map)
         self.assertEqual(DataType.HEX_BINARY, actual.datatype)
         self.assertIsNone(actual.derived_factory)

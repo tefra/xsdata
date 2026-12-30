@@ -1,7 +1,8 @@
-from xsdata.exceptions import XmlContextError
+from xsdata.exceptions import ParserError
 from xsdata.formats.dataclass.models.elements import XmlMeta, XmlVar
 from xsdata.formats.dataclass.parsers.config import ParserConfig
 from xsdata.formats.dataclass.parsers.mixins import XmlNode
+from xsdata.formats.dataclass.parsers.nodes.skip import SkipNode
 from xsdata.formats.dataclass.parsers.utils import ParserUtils
 
 
@@ -86,5 +87,8 @@ class PrimitiveNode(XmlNode):
         return True
 
     def child(self, qname: str, attrs: dict, ns_map: dict, position: int) -> XmlNode:
-        """Raise an exception if there is a child element inside this node."""
-        raise XmlContextError("Primitive node doesn't support child nodes!")
+        """Skip the unknown child element, or fail if the config is strict."""
+        if self.config.fail_on_unknown_properties:
+            raise ParserError(f"Unknown property {self.var.qname}:{qname}")
+
+        return SkipNode()

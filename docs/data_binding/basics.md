@@ -184,7 +184,9 @@ Person(first_name='Chris', last_name=None)
 
 ### `fail_on_unknown_properties`
 
-Fail if the document includes properties not defined in the model.
+Fail if the document includes properties not defined in the model. If it's off, the
+parser skips them. In an element with text, like `<help>a <i>b</i> c</help>`, only the
+text before the first skipped element is kept.
 
 **Type:** `bool`
 

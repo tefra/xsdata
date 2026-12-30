@@ -1,7 +1,8 @@
-from xsdata.exceptions import XmlContextError
+from xsdata.exceptions import ParserError
 from xsdata.formats.dataclass.models.elements import XmlMeta, XmlVar
 from xsdata.formats.dataclass.parsers.config import ParserConfig
 from xsdata.formats.dataclass.parsers.mixins import XmlNode
+from xsdata.formats.dataclass.parsers.nodes.skip import SkipNode
 from xsdata.formats.dataclass.parsers.utils import ParserUtils
 from xsdata.models.enums import DataType
 
@@ -17,6 +18,7 @@ class StandardNode(XmlNode):
         config: The parser config instance
         nillable: Specifies whether nil content is allowed
         derived_factory: The derived element factory
+        qname: The element qualified name
     """
 
     __slots__ = (
@@ -26,6 +28,7 @@ class StandardNode(XmlNode):
         "meta",
         "nillable",
         "ns_map",
+        "qname",
         "var",
     )
 
@@ -38,6 +41,7 @@ class StandardNode(XmlNode):
         config: ParserConfig,
         nillable: bool,
         derived_factory: type | None,
+        qname: str,
     ):
         """Initialize the xml node."""
         self.meta = meta
@@ -47,6 +51,7 @@ class StandardNode(XmlNode):
         self.config = config
         self.nillable = nillable
         self.derived_factory = derived_factory
+        self.qname = qname
 
     def bind(
         self,
@@ -99,5 +104,8 @@ class StandardNode(XmlNode):
         return True
 
     def child(self, qname: str, attrs: dict, ns_map: dict, position: int) -> XmlNode:
-        """Raise an exception if there is a child element inside this node."""
-        raise XmlContextError("StandardNode node doesn't support child nodes!")
+        """Skip the unknown child element, or fail if the config is strict."""
+        if self.config.fail_on_unknown_properties:
+            raise ParserError(f"Unknown property {self.qname}:{qname}")
+
+        return SkipNode()

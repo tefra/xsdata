@@ -382,7 +382,7 @@ class ResourceTransformer:
             if not imp.location:
                 continue
 
-            if imp.location.endswith("wsdl"):
+            if self.classify_resource(imp.location) == TYPE_DEFINITION:
                 sub_definition = self.parse_definitions(imp.location, namespace)
                 if sub_definition:
                     definitions.merge(sub_definition)
@@ -427,7 +427,7 @@ class ResourceTransformer:
         src = self.load_resource(uri)
         if src is not None:
             self.preloaded[uri] = src
-            self.processed.clear()
+            self.processed.remove(uri)
             text = src.decode(json.detect_encoding(src), "replace").strip()
             return self.classify_content(text)
 

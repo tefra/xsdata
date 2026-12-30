@@ -46,7 +46,6 @@ class CodeWriter:
             classes: A list of class instances
         """
         self.generator.normalize_packages(classes)
-        header = self.generator.render_header()
 
         created = []
 
@@ -54,6 +53,7 @@ class CodeWriter:
             for result in self.generator.render(classes):
                 if result.source.strip():
                     logger.info("Generating package: %s", result.title)
+                    header = self.generator.render_header(result.source)
                     src_code = header + result.source
                     path = result.path
                     while not path.exists():

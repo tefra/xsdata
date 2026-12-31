@@ -74,20 +74,23 @@ class StandardNode(XmlNode):
             Always true, it's not possible to fail during parsing
             for this node.
         """
-        obj = ParserUtils.parse_var(
-            meta=self.meta,
-            var=self.var,
-            config=self.config,
-            value=text,
-            types=[self.datatype.type],
-            ns_map=self.ns_map,
-            format=self.datatype.format,
-        )
+        if not text and self.nillable and self.var.init:
+            obj = None
+        else:
+            obj = ParserUtils.parse_var(
+                meta=self.meta,
+                var=self.var,
+                config=self.config,
+                value=text,
+                types=[self.datatype.type],
+                ns_map=self.ns_map,
+                format=self.datatype.format,
+            )
 
         if obj is None and not self.nillable:
             obj = ""
 
-        if self.datatype.wrapper:
+        if self.datatype.wrapper and obj is not None:
             obj = self.datatype.wrapper(obj)
 
         if self.derived_factory:

@@ -294,11 +294,13 @@ class SchemaParserTests(TestCase):
 
     def test_end_default_open_content(self) -> None:
         default_open_content = DefaultOpenContent()
-        default_open_content.any = Any()
 
         self.parser.end_default_open_content(default_open_content)
-        self.assertEqual(default_open_content, self.parser.default_open_content)
-        self.assertEqual(0, default_open_content.any.index)
+        self.assertIs(default_open_content, self.parser.default_open_content)
+
+        default_open_content.any = Any()
+        self.parser.end_default_open_content(default_open_content)
+        self.assertEqual(1, default_open_content.any.index)
 
         default_open_content.mode = Mode.SUFFIX
         self.parser.end_default_open_content(default_open_content)

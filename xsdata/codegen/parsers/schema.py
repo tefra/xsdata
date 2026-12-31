@@ -12,6 +12,7 @@ from xsdata.formats.types import T
 from xsdata.models import xsd
 from xsdata.models.enums import FormType, Mode, Namespace
 from xsdata.models.mixins import ElementBase
+from xsdata.utils import text
 from xsdata.utils.namespaces import build_qname
 
 DEFERRED = (
@@ -37,7 +38,7 @@ class SchemaParser(UserXmlParser):
         element_form: The schema element form
         attribute_form: The schema attribute form
         default_attributes: The schema default attributes
-        default_ns_map: The prefixes of the default attributes, if they
+        default_ns_map: The prefix of the default attributes, if they
             come from another schema
         deferred: Whether the defaults don't apply yet
         default_open_content: The schema default open content
@@ -150,9 +151,13 @@ class SchemaParser(UserXmlParser):
         parser = cls()
         parser.element_form = schema.element_form_default.value
         parser.attribute_form = schema.attribute_form_default.value
-        parser.default_attributes = schema.default_attributes
         parser.default_open_content = schema.default_open_content
-        parser.default_ns_map = schema.ns_map
+        if schema.default_attributes:
+            # The class shares one ns map, no schema can use this prefix
+            prefix, name = text.split(schema.default_attributes)
+            uri = schema.ns_map.get(prefix, schema.target_namespace or "")
+            parser.default_attributes = f"@defaults:{name}"
+            parser.default_ns_map = {"@defaults": uri}
         return parser
 
     def apply_defaults(self, obj: ElementBase) -> None:
@@ -222,9 +227,10 @@ class SchemaParser(UserXmlParser):
     def end_default_open_content(self, obj: T) -> None:
         """End default open content element entrypoint.
 
-        If the open content element mode is suffix, adjust
-        the index to trick later processors into putting attrs
-        derived from this open content last in the generated classes.
+        Adjust the index to trick later processors into putting attrs
+        derived from this open content last in the generated classes, if
+        the mode is suffix, otherwise first. The types can be in another
+        schema, or before it.
 
         Store the obj for later processing.
 
@@ -233,8 +239,8 @@ class SchemaParser(UserXmlParser):
         .
         """
         if isinstance(obj, xsd.DefaultOpenContent):
-            if obj.any and obj.mode == Mode.SUFFIX:
-                obj.any.index = sys.maxsize
+            if obj.any:
+                obj.any.index = sys.maxsize if obj.mode == Mode.SUFFIX else 1
 
             self.default_open_content = obj
 
@@ -316,7 +322,7 @@ class SchemaParser(UserXmlParser):
         if self.target_namespace == "" or (
             obj.target_namespace and any(not imp.namespace for imp in obj.imports)
         ):
-            pending = list(obj.children())
+            pending: list[ElementBase] = [obj]
             while pending:
                 child = pending.pop()
                 child.ns_map.setdefault(None, "")

@@ -61,9 +61,9 @@ class Filters:
 
     def __init__(self, config: GeneratorConfig):
         """Initialize the filters."""
-        self.substitutions: dict[ObjectType, dict[str, str]] = defaultdict(dict)
+        self.substitutions: dict[ObjectType, dict[re.Pattern, str]] = defaultdict(dict)
         for sub in config.substitutions.substitution:
-            self.substitutions[sub.type][sub.search] = sub.replace
+            self.substitutions[sub.type][re.compile(sub.search)] = sub.replace
 
         self.import_patterns: dict[str, dict[str, set[str]]] = defaultdict(
             lambda: defaultdict(set)
@@ -268,7 +268,7 @@ class Filters:
     def apply_substitutions(self, name: str, obj_type: ObjectType) -> str:
         """Apply name substitutions by obj type."""
         for search, replace in self.substitutions[obj_type].items():
-            name = re.sub(search, replace, name)
+            name = search.sub(replace, name)
 
         return name
 

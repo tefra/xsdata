@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schema xmlns="http://www.w3.org/2001/XMLSchema" xmlns:t="urn:t" targetNamespace="urn:t" version="1.1">
+  <!-- Unprefixed default attributes follow the namespaces of the schema they are in, and interleaved content comes first: https://github.com/tefra/xsdata/pull/1485 -->
+  <override schemaLocation="overridden.xsd">
+    <complexType name="Item">
+      <sequence>
+        <element name="a" type="int"/>
+        <element name="b" type="t:Included"/>
+      </sequence>
+    </complexType>
+  </override>
+  <override schemaLocation="no_namespace.xsd">
+    <complexType name="Included">
+      <sequence>
+        <element name="c" type="int"/>
+      </sequence>
+      <attribute name="d" type="QName" fixed="t:x"/>
+    </complexType>
+  </override>
+  <element name="root" type="t:Item"/>
+</schema>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" targetNamespace="urn:t" defaultAttributes="common" version="1.1">
+  <xs:import schemaLocation="imported.xsd"/>
+  <xs:annotation>
+    <xs:documentation>The default attributes are the imported ones</xs:documentation>
+  </xs:annotation>
+  <xs:defaultOpenContent>
+    <xs:any namespace="##other" processContents="lax"/>
+  </xs:defaultOpenContent>
+  <xs:attributeGroup name="common">
+    <xs:attribute name="unused" type="xs:int" use="required"/>
+  </xs:attributeGroup>
+  <xs:complexType name="Item"/>
+</xs:schema>

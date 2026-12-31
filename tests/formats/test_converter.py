@@ -12,7 +12,7 @@ from tests.fixtures.python.datatypes import Telephone
 from xsdata.exceptions import ConverterError
 from xsdata.formats.converter import Converter, ProxyConverter, converter
 from xsdata.models.datatype import XmlDate, XmlDuration, XmlPeriod
-from xsdata.models.enums import UseType
+from xsdata.models.enums import Namespace, UseType
 
 
 class ConverterFactoryTests(unittest.TestCase):
@@ -376,6 +376,7 @@ class QNameConverterTests(unittest.TestCase):
         self.assertEqual(QName("{urn:a-b}c"), convert("{urn:a-b}c"))
         self.assertEqual(QName("a"), convert("a", ns_map={}))
         self.assertEqual(QName("aa", "b"), convert("a:b", ns_map={"a": "aa"}))
+        self.assertEqual(QName(Namespace.XML.uri, "lang"), convert("xml:lang"))
 
     def test_serialize(self) -> None:
         ns_map = {"c_prefix": "c"}

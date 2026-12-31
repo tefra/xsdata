@@ -72,6 +72,7 @@ class TransportTypes:
     """Transport types."""
 
     SOAP = "http://schemas.xmlsoap.org/soap/http"
+    SOAP12 = "http://www.w3.org/2003/05/soap/bindings/HTTP/"
 
 
 class Client(Generic[T]):
@@ -174,7 +175,7 @@ class Client(Generic[T]):
             ClientValueError: If the service transport type is not supported.
         """
         result = headers.copy()
-        if self.config.transport == TransportTypes.SOAP:
+        if self.config.transport in (TransportTypes.SOAP, TransportTypes.SOAP12):
             meta = self.serializer.context.build(self.config.input)
             soap12 = meta.namespace == Namespace.SOAP12_ENV.uri
             result["content-type"] = "application/soap+xml" if soap12 else "text/xml"

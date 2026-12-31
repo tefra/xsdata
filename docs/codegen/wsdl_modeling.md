@@ -30,6 +30,9 @@ structure of the `Envelope` wrapper.
 If the binding doesn't describe a `Header`, the envelope gets an optional one that
 accepts any content.
 
+For messages with attachments (`mime:multipartRelated`), only the envelope is generated.
+The client doesn't send or read the attachments.
+
 ## Operation Class
 
 The [DefinitionsMapper][xsdata.codegen.mappers.DefinitionsMapper] will generate simple

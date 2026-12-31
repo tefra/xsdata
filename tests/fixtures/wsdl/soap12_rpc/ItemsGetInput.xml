@@ -1,0 +1,1 @@
+<soap:Envelope xmlns:soap="http://www.w3.org/2003/05/soap-envelope"><soap:Header><a:token xmlns:a="urn:a">x</a:token></soap:Header><soap:Body><a:Get xmlns:a="urn:a"><id>1</id></a:Get></soap:Body></soap:Envelope>

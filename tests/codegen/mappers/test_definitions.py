@@ -375,7 +375,7 @@ class DefinitionsMapperTests(FactoryTestCase):
         self.assertEqual([message, target], list(result))
 
         mock_build_message_class.assert_called_once_with(
-            definitions, port_operation.input
+            definitions, operation.input, port_operation.input
         )
         mock_build_envelope_class.assert_called_once_with(
             definitions,
@@ -411,6 +411,7 @@ class DefinitionsMapperTests(FactoryTestCase):
                 AnyElement(qname="body"),
                 AnyElement(qname="header"),
                 AnyElement(qname="header"),
+                "text",
             ],
             location="foo.wsdl",
         )
@@ -849,7 +850,9 @@ class DefinitionsMapperTests(FactoryTestCase):
 
         attrs = AttrFactory.list(2)
         mock_create_message_attributes.return_value = attrs
-        actual = DefinitionsMapper.build_message_class(definitions, port_type_message)
+        actual = DefinitionsMapper.build_message_class(
+            definitions, BindingMessage(), port_type_message
+        )
         expected = Class(
             qname=build_qname("bar", "bar"),
             status=Status.RAW,
@@ -902,18 +905,13 @@ class DefinitionsMapperTests(FactoryTestCase):
     def test_envelope_namespace(self) -> None:
         soap11 = Binding(extended=[AnyElement(qname=f"{{{Namespace.SOAP11.uri}}}b")])
         soap12 = Binding(extended=[AnyElement(qname=f"{{{Namespace.SOAP12.uri}}}b")])
-        http = {"transport": "http://schemas.xmlsoap.org/soap/http"}
 
-        self.assertIsNone(DefinitionsMapper.envelope_namespace(soap12, {}))
-        self.assertIsNone(
-            DefinitionsMapper.envelope_namespace(soap12, {"transport": "foo"})
+        self.assertIsNone(DefinitionsMapper.envelope_namespace(Binding()))
+        self.assertEqual(
+            Namespace.SOAP_ENV.uri, DefinitionsMapper.envelope_namespace(soap11)
         )
         self.assertEqual(
-            Namespace.SOAP_ENV.uri, DefinitionsMapper.envelope_namespace(soap11, http)
-        )
-        self.assertEqual(
-            Namespace.SOAP12_ENV.uri,
-            DefinitionsMapper.envelope_namespace(soap12, http),
+            Namespace.SOAP12_ENV.uri, DefinitionsMapper.envelope_namespace(soap12)
         )
 
     def test_binding_name(self) -> None:

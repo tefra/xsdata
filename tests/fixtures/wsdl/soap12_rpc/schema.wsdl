@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://schemas.xmlsoap.org/wsdl/" xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap12/" xmlns:wsp="http://schemas.xmlsoap.org/ws/2004/09/policy" xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:a="urn:a" targetNamespace="urn:a">
+  <!-- The transport is the one of the W3C, as in the services of JAX-WS -->
+  <!-- A policy next to the body is not a part of the message, as in the services of .NET -->
+  <!-- The header is a part of the same message, only the body lists its parts -->
+  <!-- A fault leaves out the header of the output -->
+  <types>
+    <xs:schema targetNamespace="urn:a" elementFormDefault="qualified">
+      <xs:element name="token" type="xs:string"/>
+      <xs:element name="error" type="xs:string"/>
+    </xs:schema>
+  </types>
+  <message name="GetRequest">
+    <part name="id" type="xs:int"/>
+    <part name="token" element="a:token"/>
+  </message>
+  <message name="GetResult">
+    <part name="name" type="xs:string"/>
+    <part name="token" element="a:token"/>
+  </message>
+  <message name="GetError">
+    <part name="error" element="a:error"/>
+  </message>
+  <portType name="Items">
+    <operation name="Get">
+      <input message="a:GetRequest"/>
+      <output message="a:GetResult"/>
+      <fault name="error" message="a:GetError"/>
+    </operation>
+  </portType>
+  <binding name="Items" type="a:Items">
+    <soap:binding transport="http://www.w3.org/2003/05/soap/bindings/HTTP/" style="rpc"/>
+    <operation name="Get">
+      <soap:operation soapAction="urn:a/Get"/>
+      <input>
+        <wsp:PolicyReference URI="#policy"/>
+        <soap:body use="literal" namespace="urn:a" parts="id"/>
+        <soap:header message="a:GetRequest" part="token" use="literal"/>
+      </input>
+      <output>
+        <soap:body use="literal" namespace="urn:a" parts="name"/>
+        <soap:header message="a:GetResult" part="token" use="literal"/>
+      </output>
+      <fault name="error">
+        <soap:fault name="error" use="literal"/>
+      </fault>
+    </operation>
+  </binding>
+  <service name="Items">
+    <port name="Items" binding="a:Items">
+      <soap:address location="http://localhost/items"/>
+    </port>
+  </service>
+</definitions>

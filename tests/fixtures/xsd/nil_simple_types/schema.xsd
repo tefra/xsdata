@@ -8,6 +8,8 @@
         <xs:element name="b" type="a:Codes" nillable="true"/>
         <xs:element name="c" type="xs:int" nillable="true" maxOccurs="unbounded"/>
         <xs:element name="d" type="a:Codes" nillable="true" maxOccurs="unbounded"/>
+        <xs:element name="e" type="xs:int" default="5" nillable="true"/>
+        <xs:element name="f" type="a:Codes" default="x" nillable="true"/>
       </xs:sequence>
     </xs:complexType>
   </xs:element>

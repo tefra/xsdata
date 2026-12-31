@@ -89,6 +89,33 @@ class PrimitiveNodeTests(TestCase):
         self.assertTrue(node.bind("foo", None, None, objects))
         self.assertIsNone(objects[-1][1])
 
+    def test_bind_nil_content_with_default(self) -> None:
+        cases = [
+            ({"nillable": True}, None, None),
+            ({"nillable": True}, "1", 1),
+            ({"nillable": True, "tokens_factory": list}, None, []),
+            ({"nillable": True, "init": False}, None, 5),
+            ({"nillable": False}, None, 5),
+        ]
+        for options, text, expected in cases:
+            with self.subTest(options=options, text=text):
+                var = XmlVarFactory.create(
+                    xml_type=XmlType.ELEMENT,
+                    name="foo",
+                    types=(int,),
+                    default=5,
+                    **options,
+                )
+                node = PrimitiveNode(self.meta, var, {}, self.config, True)
+                objects = []
+
+                self.assertTrue(node.bind("foo", text, None, objects))
+                self.assertEqual(expected, objects[-1][1])
+
+                node.xsi_nil = None
+                self.assertTrue(node.bind("foo", None, None, objects))
+                self.assertEqual(5, objects[-1][1])
+
     def test_bind_nillable_bytes_content(self) -> None:
         var = XmlVarFactory.create(
             xml_type=XmlType.TEXT,

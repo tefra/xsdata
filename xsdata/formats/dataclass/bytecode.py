@@ -16,6 +16,7 @@ class MemoryBytecodeCache(BytecodeCache):
     __slots__ = ("store",)
 
     def __init__(self) -> None:
+        """Initialize the cache."""
         self.store: dict[str, bytes] = {}
 
     def load_bytecode(self, bucket: Bucket) -> None:

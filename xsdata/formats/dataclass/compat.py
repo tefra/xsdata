@@ -39,13 +39,13 @@ class ClassType(abc.ABC):
         """Return the DerivedElement used to bind ambiguous element nodes."""
 
     @property
-    @functools.cache
+    @functools.cache  # noqa: B019
     def any_keys(self) -> frozenset[str]:
         """Return the field names of the AnyElement class."""
         return frozenset(field.name for field in self.get_fields(self.any_element))
 
     @property
-    @functools.cache
+    @functools.cache  # noqa: B019
     def derived_keys(self) -> frozenset[str]:
         """Return the field names of the DerivedElement class."""
         return frozenset(field.name for field in self.get_fields(self.derived_element))

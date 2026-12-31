@@ -537,7 +537,7 @@ class DictDecoder:
             if self.context.class_type.is_model(tp)
             for subclass in self.context.get_subclasses(tp)
         ]
-        ordered = sorted(reversed(subclasses), key=lambda c: len(c.__mro__))
+        ordered = sorted(reversed(subclasses), key=lambda c: len(c.__mro__))  # noqa: C414
         result = tuple(dict.fromkeys(ordered))
         self.subclasses[types] = result
         return result
@@ -626,13 +626,13 @@ class DictDecoder:
             if var.local_name == key and not var.wrapper:
                 if cls.accepts_value(var, value):
                     return var
-            elif var.wrapper == key:
-                if (
-                    isinstance(value, dict)
-                    and var.local_name in value
-                    and cls.accepts_value(var, value[var.local_name])
-                ):
-                    return var
+            elif (
+                var.wrapper == key
+                and isinstance(value, dict)
+                and var.local_name in value
+                and cls.accepts_value(var, value[var.local_name])
+            ):
+                return var
         return None
 
     @classmethod

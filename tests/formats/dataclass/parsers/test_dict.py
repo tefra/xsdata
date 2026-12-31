@@ -1001,6 +1001,8 @@ class DictDecoderTests(FactoryTestCase):
         meta = self.decoder.context.build(Wrapper)
         xml_vars = meta.get_all_vars()
         self.assertIsNone(self.decoder.find_var(xml_vars, "charlies", {}))
+        self.assertIsNone(self.decoder.find_var(xml_vars, "alphas", ["alpha"]))
+        self.assertIsNone(self.decoder.find_var(xml_vars, "other", {"alpha": "foo"}))
         self.assertIsNone(self.decoder.find_var(xml_vars, "bravos", {"bravo": 1}))
         self.assertEqual(
             xml_vars[0], self.decoder.find_var(xml_vars, "alphas", {"alpha": "foo"})

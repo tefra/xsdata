@@ -8,7 +8,7 @@ from tests import make
 from tests.fixtures.python.books import books
 from tests.fixtures.xsd.books import BookForm, Books
 from xsdata.formats.dataclass.serializers import PycodeSerializer
-from xsdata.models.datatype import XmlDate
+from xsdata.models.datatype import XmlBase64Binary, XmlDate, XmlHexBinary
 from xsdata.models.enums import Namespace
 
 
@@ -167,10 +167,14 @@ class PycodeSerializerTests(TestCase):
             datetime.datetime(2024, 1, 15, 10, 30, tzinfo=utc),
             ZoneInfo("Europe/Athens"),
             Decimal("1.5"),
+            XmlHexBinary(b"\x13"),
+            XmlBase64Binary(b"\x13"),
         ]
         result = self.serializer.render(obj)
         expected = (
             "from decimal import Decimal\n"
+            "from xsdata.models.datatype import XmlBase64Binary\n"
+            "from xsdata.models.datatype import XmlHexBinary\n"
             "import datetime\n"
             "import zoneinfo\n"
             "\n"
@@ -181,6 +185,8 @@ class PycodeSerializerTests(TestCase):
             "    datetime.datetime(2024, 1, 15, 10, 30, tzinfo=datetime.timezone.utc),\n"
             "    zoneinfo.ZoneInfo(key='Europe/Athens'),\n"
             "    Decimal('1.5'),\n"
+            "    XmlHexBinary(b'\\x13'),\n"
+            "    XmlBase64Binary(b'\\x13'),\n"
             "]\n"
         )
         self.assertEqual(expected, result)

@@ -117,7 +117,7 @@ The fields must provide the `format` metadata property.
 Fields of type `object`, e.g. `xs:anyType`, have no `format`. Wrap the value in
 [XmlHexBinary][xsdata.models.datatype.XmlHexBinary] or
 [XmlBase64Binary][xsdata.models.datatype.XmlBase64Binary] to pick the encoding. The
-parser returns plain `bytes`.
+parser returns them too, for elements with one of these types as their `xsi:type`.
 
 ```python
 >>> from dataclasses import dataclass, field

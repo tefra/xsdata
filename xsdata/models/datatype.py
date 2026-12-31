@@ -703,6 +703,10 @@ class XmlHexBinary(bytes):
     format property to specify the target output format.
     """
 
+    def __repr__(self) -> str:
+        """Return the instance string representation."""
+        return f"{type(self).__name__}({super().__repr__()})"
+
 
 class XmlBase64Binary(bytes):
     """Subclass bytes to infer base64 format.
@@ -710,3 +714,7 @@ class XmlBase64Binary(bytes):
     This type can be used with xs:anyType fields that don't have a
     format property to specify the target output format.
     """
+
+    def __repr__(self) -> str:
+        """Return the instance string representation."""
+        return f"{type(self).__name__}({super().__repr__()})"

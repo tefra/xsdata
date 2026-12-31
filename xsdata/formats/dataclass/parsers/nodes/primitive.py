@@ -62,13 +62,17 @@ class PrimitiveNode(XmlNode):
         if not text and not self.xsi_nil and self.var.empty_value is not None:
             text = self.var.empty_value
 
-        obj = ParserUtils.parse_var(
-            meta=self.meta,
-            var=self.var,
-            config=self.config,
-            value=text,
-            ns_map=self.ns_map,
-        )
+        if self.xsi_nil and not text and self.var.nillable and self.var.init:
+            tokens_factory = self.var.tokens_factory
+            obj = tokens_factory(()) if tokens_factory else None
+        else:
+            obj = ParserUtils.parse_var(
+                meta=self.meta,
+                var=self.var,
+                config=self.config,
+                value=text,
+                ns_map=self.ns_map,
+            )
 
         if obj is None and (
             not self.var.nillable

@@ -260,12 +260,14 @@ class UnionNodeTests(TestCase):
         a = make.model("A", a=make.element(int, default=None))
         b = make.model("B", b=make.element(int, default=None))
         nested = make.model("Nested", n=make.element(a | b, default=None))
+        other = make.model("Other", n=make.element(a | b), z=make.attribute(int))
         required = make.model("Required", c=make.element(int))
         attrs = f'xmlns:xsi="{Namespace.XSI.uri}" xsi:foo="1" y="1"'
 
         for tp, xml, expected in (
             (b | a, f"<item {attrs}><b>1</b><x/></item>", ["B:x", "B:@y"]),
             (a | nested, "<item><n><b>1</b><x/></n></item>", ["B:x"]),
+            (nested | other, '<item z="1"><n><b>1</b><x/></n></item>', ["B:x"]),
             (
                 a | bool,
                 f"<item {attrs}>true<x/><w/><x/></item>",
@@ -283,6 +285,39 @@ class UnionNodeTests(TestCase):
                 parser = XmlParser(config=self.config)
                 parser.from_string(f"<Root>{xml}</Root>", root)
                 self.assertEqual(expected, skipped)
+
+    def test_bind_nested_unions_once_per_class(self) -> None:
+        leaf = make.model("Leaf", x=make.element(int))
+        broken = make.model("Broken", x=make.element(int), y=make.element(int))
+        n = make.element(broken | leaf)
+        a, b, c, d = (make.model(name, n=n) for name in "ABCD")
+        first = make.model("First", n=make.element(a | b))
+        second = make.model("Second", n=make.element(c | d))
+        root = make.model("Root", item=make.element(first | second))
+        created = []
+
+        def factory(clazz: type, params: dict) -> Any:
+            created.append(clazz.__name__)
+            return clazz(**params)
+
+        self.config.class_factory = factory
+        xml = "<Root><item><n><n><x>1</x></n></n></item></Root>"
+        obj = XmlParser(config=self.config).from_string(xml, root)
+
+        self.assertEqual(root(item=first(n=a(n=leaf(x=1)))), obj)
+        expected = ["Broken", "Leaf", "A", "B", "First", "C", "D", "Second", "Root"]
+        self.assertEqual(expected, created)
+
+    def test_bind_nested_unions_with_other_namespaces(self) -> None:
+        leaf = make.model("Leaf", x=make.element(int))
+        n = make.element(leaf | int, namespace="n")
+        a = make.model("A", n=n, meta={"namespace": "a"})
+        b = make.model("B", n=n, meta={"namespace": "b"})
+        root = make.model("Root", item=make.element(a | b))
+        xml = '<Root><item><n xmlns="n"><x xmlns="b">1</x></n></item></Root>'
+
+        obj = XmlParser().from_string(xml, root)
+        self.assertEqual(b(n=leaf(x=1)), obj.item)
 
     def test_bind_with_mixed_content(self) -> None:
         item = make.model("Item", a=make.attribute(int, default=None))

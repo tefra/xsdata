@@ -14,7 +14,10 @@ from xsdata.models.enums import FormType, Mode, Namespace
 from xsdata.models.mixins import ElementBase
 from xsdata.utils.namespaces import build_qname
 
-REDEFINE = build_qname(Namespace.XS.uri, "redefine")
+DEFERRED = (
+    build_qname(Namespace.XS.uri, "redefine"),
+    build_qname(Namespace.XS.uri, "override"),
+)
 
 
 @dataclass
@@ -34,6 +37,8 @@ class SchemaParser(UserXmlParser):
         element_form: The schema element form
         attribute_form: The schema attribute form
         default_attributes: The schema default attributes
+        default_ns_map: The prefixes of the default attributes, if they
+            come from another schema
         deferred: Whether the defaults don't apply yet
         default_open_content: The schema default open content
     """
@@ -47,6 +52,7 @@ class SchemaParser(UserXmlParser):
     element_form: str | None = field(default=None, init=False)
     attribute_form: str | None = field(default=None, init=False)
     default_attributes: str | None = field(default=None, init=False)
+    default_ns_map: dict = field(default_factory=dict, init=False)
     deferred: bool = field(default=False, init=False)
     default_open_content: xsd.DefaultOpenContent | None = field(
         default=None, init=False
@@ -81,7 +87,7 @@ class SchemaParser(UserXmlParser):
             self.element_form = attrs.get("elementFormDefault")
             self.attribute_form = attrs.get("attributeFormDefault")
             self.default_attributes = attrs.get("defaultAttributes")
-        elif qname == REDEFINE:
+        elif qname in DEFERRED:
             self.deferred = True
 
     def end(
@@ -108,7 +114,7 @@ class SchemaParser(UserXmlParser):
         """
         item = queue[-1]
         super().end(queue, objects, qname, text, tail)
-        if qname == REDEFINE:
+        if qname in DEFERRED:
             self.deferred = False
 
         obj = objects[-1][1]
@@ -138,11 +144,23 @@ class SchemaParser(UserXmlParser):
             for redefine in obj.redefines:
                 self.apply_defaults(redefine)
 
+    @classmethod
+    def from_schema(cls, schema: xsd.Schema) -> "SchemaParser":
+        """Create a parser with the defaults of a parsed schema."""
+        parser = cls()
+        parser.element_form = schema.element_form_default.value
+        parser.attribute_form = schema.attribute_form_default.value
+        parser.default_attributes = schema.default_attributes
+        parser.default_open_content = schema.default_open_content
+        parser.default_ns_map = schema.ns_map
+        return parser
+
     def apply_defaults(self, obj: ElementBase) -> None:
         """Apply the schema defaults to a component and everything in it.
 
-        The defaults of xs:redefine are deferred: the default open content
-        comes after it.
+        The defaults of xs:redefine and xs:override are deferred: the default
+        open content comes after them, and overrides belong to the schema
+        they override.
 
         Args:
             obj: The xsd element instance
@@ -187,6 +205,7 @@ class SchemaParser(UserXmlParser):
 
         if obj.default_attributes_apply and self.default_attributes:
             attribute_group = xsd.AttributeGroup(ref=self.default_attributes)
+            attribute_group.ns_map.update(self.default_ns_map)
             obj.attribute_groups.insert(0, attribute_group)
 
         if (

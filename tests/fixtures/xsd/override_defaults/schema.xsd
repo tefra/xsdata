@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:t="urn:t" xmlns:i="urn:i" targetNamespace="urn:t" elementFormDefault="unqualified" attributeFormDefault="unqualified" defaultAttributes="t:unused" version="1.1">
+  <!-- What an override replaces follows the defaults of the schema it was in, here through an include: https://github.com/tefra/xsdata/pull/1478 -->
+  <xs:override schemaLocation="overridden.xsd">
+    <xs:element name="root" type="t:Item"/>
+    <xs:complexType name="Item">
+      <xs:sequence>
+        <xs:element name="a" type="xs:int"/>
+        <xs:element name="b" type="xs:int"/>
+      </xs:sequence>
+      <xs:attribute name="c" type="xs:int"/>
+    </xs:complexType>
+  </xs:override>
+  <xs:attributeGroup name="unused">
+    <xs:attribute name="unused" type="xs:int" use="required"/>
+  </xs:attributeGroup>
+</xs:schema>

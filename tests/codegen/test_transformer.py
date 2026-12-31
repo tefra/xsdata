@@ -25,8 +25,17 @@ from xsdata.codegen.writer import CodeWriter
 from xsdata.formats.dataclass.models.generics import AnyElement
 from xsdata.formats.dataclass.parsers import TreeParser
 from xsdata.models.config import GeneratorConfig
+from xsdata.models.enums import FormType
 from xsdata.models.wsdl import Binding, Definitions, Types
-from xsdata.models.xsd import Import, Include, Override, Schema
+from xsdata.models.xsd import (
+    All,
+    Element,
+    Group,
+    Import,
+    Include,
+    Override,
+    Schema,
+)
 from xsdata.utils.testing import ClassFactory, DtdFactory, FactoryTestCase
 
 
@@ -407,6 +416,37 @@ class ResourceTransformerTests(FactoryTestCase):
                 mock.call("fails", ""),
                 mock.call("foo", "thug"),
             ]
+        )
+
+    def test_apply_overridden_defaults(self) -> None:
+        root = '<schema xmlns="http://www.w3.org/2001/XMLSchema" elementFormDefault='
+        self.transformer.sources = {
+            "http://a": f"""{root}"qualified">
+                <redefine schemaLocation="http://b"><group name="first"/></redefine>
+            </schema>""".encode(),
+            "http://b": f"""{root}"unqualified">
+                <override schemaLocation="http://c"/>
+                <group name="first"/>
+            </schema>""".encode(),
+            "http://c": f"""{root}"unqualified">
+                <include schemaLocation="https://a"/>
+                <include schemaLocation="http://missing"/>
+                <group name="last"/>
+                <complexType name="new"/>
+            </schema>""".encode(),
+        }
+        groups = [
+            Group(name=name, all=All(elements=[Element()]))
+            for name in ("first", "last", "new")
+        ]
+        override = Override(location="https://a", groups=groups)
+        schema = Schema(element_form_default=FormType.QUALIFIED)
+
+        self.transformer.apply_overridden_defaults(override, schema)
+
+        self.assertEqual(
+            [FormType.QUALIFIED, FormType.UNQUALIFIED, FormType.QUALIFIED],
+            [group.all.elements[0].form for group in groups],
         )
 
     @mock.patch.object(DefinitionsMapper, "map")

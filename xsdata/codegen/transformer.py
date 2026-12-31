@@ -34,7 +34,7 @@ from xsdata.logger import logger
 from xsdata.models.config import GeneratorConfig
 from xsdata.models.enums import Namespace
 from xsdata.models.wsdl import Definitions
-from xsdata.models.xsd import Import, Schema
+from xsdata.models.xsd import Import, Override, Schema
 from xsdata.utils import collections
 
 TYPE_UNKNOWN = 0
@@ -331,7 +331,49 @@ class ResourceTransformer:
                 )
                 self.process_schema(sub.location, namespace)
 
+        for override in schema.overrides:
+            self.apply_overridden_defaults(override, schema)
+
         self.classes.extend(self.generate_classes(schema))
+
+    def apply_overridden_defaults(self, override: Override, schema: Schema) -> None:
+        """Apply the defaults of the schemas that define the overridden components.
+
+        An override can also replace the components of the schemas its target
+        includes. The ones that replace nothing use the defaults of their schema.
+
+        Args:
+            override: The xsd override instance
+            schema: The schema of the override
+        """
+        owners: dict[tuple[str, str | None], Schema] = {}
+        pending = [override.location]
+        seen = set()
+        for uri in pending:
+            resource = self.resource_key(uri or "")
+            if resource in seen or resource not in self.sources:
+                continue
+
+            seen.add(resource)
+            parser = SchemaParser(
+                context=self.context,
+                target_namespace=schema.target_namespace,
+                location=uri,
+            )
+            source = parser.from_bytes(self.sources[resource], Schema)
+            for container in (source, *source.redefines):
+                for child in container.children():
+                    name = getattr(child, "name", None)
+                    owners.setdefault((child.class_name, name), source)
+
+            pending.extend(
+                sub.location for sub in source.included() if not isinstance(sub, Import)
+            )
+
+        for child in override.children():
+            name = getattr(child, "name", None)
+            owner = owners.get((child.class_name, name), schema)
+            SchemaParser.from_schema(owner).apply_defaults(child)
 
     def convert_definitions(self, definitions: Definitions) -> None:
         """Convert a definitions instance to codegen classes."""

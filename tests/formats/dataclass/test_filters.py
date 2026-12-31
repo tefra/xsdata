@@ -115,6 +115,10 @@ class FiltersTests(FactoryTestCase):
         expected = self.filters.class_bases(target, "FooBar")
         self.assertEqual(["d", "c", "b"], expected)
 
+        self.filters.aliases = {"b": "b_", "d": "d_"}
+        expected = self.filters.class_bases(target, "FooBar")
+        self.assertEqual(["d_", "c", "b_"], expected)
+
     def test_enum_base(self) -> None:
         cases = [
             ([DataType.STRING, DataType.TOKEN], "StrEnum"),
@@ -200,6 +204,10 @@ class FiltersTests(FactoryTestCase):
         self.filters.default_class_annotation = None
         expected = self.filters.class_annotations(target, "FooBar")
         self.assertEqual(["@c", "@b", "@d"], expected)
+
+        self.filters.aliases = {"b": "b_", "d": "d_"}
+        expected = self.filters.class_annotations(target, "FooBar")
+        self.assertEqual(["@c", "@b_", "@d_"], expected)
 
     def test_field_name(self) -> None:
         self.filters.substitutions[ObjectType.FIELD][re.compile("abc")] = "cba"
@@ -834,6 +842,9 @@ class FiltersTests(FactoryTestCase):
         attr = AttrFactory.create(restrictions=Restrictions(max_occurs=0))
 
         self.assertEqual("Any", self.filters.field_type(self.obj, attr))
+
+        self.filters.aliases = {"Any": "Any_"}
+        self.assertEqual("Any_", self.filters.field_type(self.obj, attr))
 
     def test_field_type_with_compound_attr(self) -> None:
         attr = AttrFactory.create(

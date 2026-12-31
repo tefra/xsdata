@@ -189,6 +189,10 @@ class DataclassGenerator(AbstractGenerator):
         resolver.process(classes)
         imports = resolver.sorted_imports()
         classes = resolver.sorted_classes()
+        names = {self.filters.class_name(imp.name) for imp in imports}
+        for obj in classes:
+            names.update(self.local_names(obj))
+        self.filters.alias_imports(names)
         output = self.render_classes(classes, module_namespace)
         module = classes[0].target_module
 
@@ -199,6 +203,14 @@ class DataclassGenerator(AbstractGenerator):
             imports=imports,
             namespace=module_namespace,
         )
+
+    def local_names(self, obj: Class) -> Iterator[str]:
+        """Yield the names the class and its inner classes define."""
+        yield self.filters.class_name(obj.name)
+        for attr in obj.attrs:
+            yield self.filters.field_name(attr.name, obj.name)
+        for inner in obj.inner:
+            yield from self.local_names(inner)
 
     def render_classes(
         self,

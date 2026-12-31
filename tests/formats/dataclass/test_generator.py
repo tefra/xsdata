@@ -11,7 +11,8 @@ from xsdata.codegen.resolver import DependenciesResolver
 from xsdata.codegen.writer import CodeWriter
 from xsdata.formats.dataclass.generator import DataclassGenerator, bytecode_cache
 from xsdata.models.config import GeneratorConfig
-from xsdata.utils.testing import ClassFactory, FactoryTestCase
+from xsdata.models.enums import DataType
+from xsdata.utils.testing import AttrFactory, ClassFactory, FactoryTestCase
 
 
 class DataclassGeneratorTests(FactoryTestCase):
@@ -113,8 +114,8 @@ class DataclassGeneratorTests(FactoryTestCase):
             ClassFactory.create(qname="{b}fooBar", package="foo", module="a"),
             ClassFactory.create(qname="{a}bar", package="foo", module="a"),
             ClassFactory.create(qname="{b}bar", package="foo", module="b"),
-            ClassFactory.create(qname="Any", package="foo", module="a"),
-            ClassFactory.create(qname="AnyType", package="foo", module="b"),
+            ClassFactory.create(qname="Meta", package="foo", module="a"),
+            ClassFactory.create(qname="MetaType", package="foo", module="b"),
         ]
 
         with self.assertRaises(CodegenError) as cm:
@@ -126,7 +127,7 @@ class DataclassGeneratorTests(FactoryTestCase):
         with self.assertRaises(CodegenError) as cm:
             next(self.generator.render(classes[1:]))
 
-        self.assertEqual(["foo.AnyType"], cm.exception.meta["classes"])
+        self.assertEqual(["foo.MetaType"], cm.exception.meta["classes"])
 
     def test_render_package(self) -> None:
         classes = [
@@ -155,6 +156,29 @@ class DataclassGeneratorTests(FactoryTestCase):
             "]"
         )
         self.assertEqual(expected, actual)
+
+    def test_render_module_with_imported_class_named_like_an_import(self) -> None:
+        attrs = [
+            AttrFactory.reference("Decimal"),
+            AttrFactory.native(DataType.DECIMAL),
+        ]
+        resolver = DependenciesResolver({"Decimal": "foo.other"})
+
+        actual = self.generator.render_module(
+            resolver, [ClassFactory.create(attrs=attrs)]
+        )
+
+        self.assertIn("from decimal import Decimal as Decimal_\n", actual)
+        self.assertIn("from foo.other import Decimal\n", actual)
+        self.assertIn("attr_b: Decimal = ", actual)
+        self.assertIn("attr_c: Decimal_ = ", actual)
+
+        actual = self.generator.render_module(
+            resolver, [ClassFactory.create(attrs=attrs[1:])]
+        )
+
+        self.assertIn("from decimal import Decimal\n", actual)
+        self.assertIn("attr_c: Decimal = ", actual)
 
     def test_render_module(self) -> None:
         classes = [

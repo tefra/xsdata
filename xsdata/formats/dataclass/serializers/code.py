@@ -6,7 +6,7 @@ from typing import Any, TextIO
 
 from xsdata.formats.dataclass.context import XmlContext
 from xsdata.utils import collections
-from xsdata.utils.objects import literal_value
+from xsdata.utils.objects import literal_value, rename_type
 
 spaces = "    "
 
@@ -116,20 +116,25 @@ class PycodeSerializer:
     @classmethod
     def register_repr(
         cls, obj: Any, value: str, names: dict[tuple[str, str], str]
-    ) -> None:
+    ) -> str:
         """Register the import that the repr of an object needs.
 
         Args:
             obj: The object
             value: The repr of the object
             names: The module and class name to code name mapping
+
+        Returns:
+            The repr with the imported name.
         """
         module = type(obj).__module__
         if value.startswith(f"{module}."):
             # The repr includes the module, e.g. `datetime.date(2024, 1, 15)`
             names[module, ""] = module
-        else:
-            cls.code_name(type(obj), names)
+            return value
+
+        alias = cls.code_name(type(obj), names)
+        return rename_type(value, type(obj).__name__, alias)
 
     def repr_object(
         self, obj: Any, level: int, names: dict[tuple[str, str], str]
@@ -153,8 +158,7 @@ class PycodeSerializer:
         elif isinstance(obj, Enum):
             yield f"{self.code_name(type(obj), names)}.{obj.name}"
         else:
-            value = literal_value(obj)
-            self.register_repr(obj, value, names)
+            value = self.register_repr(obj, literal_value(obj), names)
 
             tzinfo = getattr(obj, "tzinfo", None)
             if tzinfo is not None:

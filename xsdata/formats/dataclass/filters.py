@@ -21,7 +21,7 @@ from xsdata.models.config import (
 )
 from xsdata.models.enums import Tag
 from xsdata.utils import collections, docstrings, namespaces, text
-from xsdata.utils.objects import literal_value
+from xsdata.utils.objects import literal_value, rename_type
 
 
 class Code(str):
@@ -37,7 +37,9 @@ class Filters:
     FACTORY_KEY = "default_factory"
 
     __slots__ = (
+        "aliases",
         "class_case",
+        "class_names",
         "class_safe_prefix",
         "constant_case",
         "constant_safe_prefix",
@@ -65,6 +67,8 @@ class Filters:
         for sub in config.substitutions.substitution:
             self.substitutions[sub.type][re.compile(sub.search)] = sub.replace
 
+        self.aliases: dict[str, str] = {}
+        self.class_names: dict[str, str] = {}
         self.import_patterns: dict[str, dict[str, set[str]]] = defaultdict(
             lambda: defaultdict(set)
         )
@@ -144,6 +148,7 @@ class Filters:
                 "unwrap_docstring": docstrings.unwrap,
                 "import_module": self.import_module,
                 "import_class": self.import_class,
+                "imported": self.imported,
                 "post_meta_hook": self.post_meta_hook,
             }
         )
@@ -168,6 +173,20 @@ class Filters:
         args.append("kw_only=True")
 
         return f"@dataclass({', '.join(args)})"
+
+    def alias_imports(self, names: set[str]) -> None:
+        """Alias the default imports that share a name with a class or field."""
+        imports = set().union(*self.import_patterns.values())
+        self.aliases = {name: f"{name}_" for name in names & imports}
+
+    def imported(self, name: str) -> str:
+        """Return the name of a default import in the current module."""
+        return self.aliases.get(name, name)
+
+    def literal(self, value: Any) -> str:
+        """Return the value for code generation, with the import aliases."""
+        name = type(value).__name__
+        return rename_type(literal_value(value), name, self.imported(name))
 
     def class_params(self, obj: Class) -> Iterator[tuple[str, str]]:
         """Yield the class variables with their docstring text."""
@@ -197,9 +216,14 @@ class Filters:
         Returns:
             The final class name
         """
-        name = self.apply_substitutions(name, ObjectType.CLASS)
-        name = self.safe_name(name, self.class_safe_prefix, self.class_case)
-        return self.apply_substitutions(name, ObjectType.CLASS)
+        result = self.class_names.get(name)
+        if result is None:
+            result = self.apply_substitutions(name, ObjectType.CLASS)
+            result = self.safe_name(result, self.class_safe_prefix, self.class_case)
+            result = self.apply_substitutions(result, ObjectType.CLASS)
+            self.class_names[name] = result
+
+        return result
 
     def class_bases(self, obj: Class, class_name: str) -> list[str]:
         """Return a list of base class names."""
@@ -209,10 +233,8 @@ class Filters:
         for ext in self.extensions[ExtensionType.CLASS]:
             is_valid = not derived or ext.apply_if_derived
             if is_valid and ext.pattern.match(class_name):
-                if ext.prepend:
-                    bases.insert(0, ext.func_name)
-                else:
-                    bases.append(ext.func_name)
+                index = 0 if ext.prepend else len(bases)
+                bases.insert(index, self.imported(ext.func_name))
 
         return collections.unique_sequence(bases)
 
@@ -258,10 +280,8 @@ class Filters:
                 and ext.pattern.match(class_name)
                 and self._parent_match(ext, obj)
             ):
-                if ext.prepend:
-                    annotations.insert(0, f"@{ext.func_name}")
-                else:
-                    annotations.append(f"@{ext.func_name}")
+                index = 0 if ext.prepend else len(annotations)
+                annotations.insert(index, f"@{self.imported(ext.func_name)}")
 
         return collections.unique_sequence(annotations)
 
@@ -398,7 +418,7 @@ class Filters:
         """
         datatype = attr_type.datatype
         if datatype:
-            return datatype.type.__name__
+            return self.imported(datatype.type.__name__)
 
         return self.class_name(attr_type.alias or attr_type.name)
 
@@ -587,7 +607,7 @@ class Filters:
         if isinstance(data, str):
             return self.format_string(data, indent, key, 4)
 
-        return literal_value(data)
+        return self.literal(data)
 
     def format_dict(self, data: dict, indent: int) -> str:
         """Return a pretty string representation of a dict."""
@@ -734,7 +754,7 @@ class Filters:
         if attr.default.startswith("@enum@"):
             return self.field_default_enum(attr, attr.default)
 
-        return literal_value(
+        return self.literal(
             converter.deserialize(
                 attr.default, types, ns_map=ns_map, format=attr.restrictions.format
             )
@@ -774,7 +794,7 @@ class Filters:
     def field_type(self, obj: Class, attr: Attr) -> str:
         """Generate type hints for the given attr."""
         if attr.is_prohibited:
-            return "Any"
+            return self.imported("Any")
 
         if attr.tag == Tag.CHOICE:
             return self.compound_field_types(obj, attr)
@@ -796,7 +816,7 @@ class Filters:
 
         if attr.is_dict:
             if self.generic_collections:
-                return "Mapping[str, str]"
+                return f"{self.imported('Mapping')}[str, str]"
 
             return "dict[str, str]"
 
@@ -863,7 +883,7 @@ class Filters:
             result = iterable_fmt.format(result)
 
         if result.startswith('"'):
-            return Code(f"ForwardRef({result})")
+            return Code(f"{self.imported('ForwardRef')}({result})")
 
         return Code(result)
 
@@ -899,12 +919,13 @@ class Filters:
         """Generate the default imports for the given package output."""
         imports = ["from __future__ import annotations"]
         for library, types in self.import_patterns.items():
-            names = [
-                name
-                for name, searches in types.items()
-                if (name == "__module__" or name in output)
-                and any(search in output for search in searches)
-            ]
+            names = []
+            for name, searches in types.items():
+                alias = self.imported(name)
+                if (name == "__module__" or alias in output) and any(
+                    search.replace(name, alias) in output for search in searches
+                ):
+                    names.append(name if alias == name else f"{name} as {alias}")
 
             if len(names) == 1 and names[0] == "__module__":
                 imports.append(f"import {library}")
@@ -915,7 +936,7 @@ class Filters:
 
     def _get_iterable_format(self) -> str:
         if self.generic_collections:
-            return "Sequence[{}]"
+            return f"{self.imported('Sequence')}[{{}}]"
 
         return "tuple[{}, ...]" if self.format.frozen else "list[{}]"
 

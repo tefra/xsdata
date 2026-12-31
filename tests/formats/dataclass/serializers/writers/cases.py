@@ -93,9 +93,11 @@ class EventWriterCases:
     def test_encoding(self) -> None:
         self.serializer.config.encoding = "ISO-8859-1"
         x = make.model("x", value=str)
-        obj = x("á, é, í, ó")
+        obj = x("á, é, í, ó, €")
         actual = self.serializer.render(obj)
-        expected = '<?xml version="1.0" encoding="ISO-8859-1"?>\n<x>á, é, í, ó</x>\n'
+        expected = (
+            '<?xml version="1.0" encoding="ISO-8859-1"?>\n<x>á, é, í, ó, &#8364;</x>\n'
+        )
         self.assertEqual(expected, actual)
 
     def test_declaration_disabled(self) -> None:

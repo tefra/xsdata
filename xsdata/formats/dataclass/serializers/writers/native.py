@@ -6,6 +6,28 @@ from xsdata.formats.dataclass.serializers.mixins import XmlWriter
 from xsdata.utils.namespaces import generate_prefix
 
 
+class EncodedStream(TextIOBase):
+    """Write the characters the encoding doesn't have as character references.
+
+    Args:
+        stream: The output text stream
+        charset: The encoding of the document
+    """
+
+    def __init__(self, stream: TextIOBase, charset: str):
+        """Initialize the stream."""
+        self.stream = stream
+        self.charset = charset
+
+    def write(self, data: str) -> int:
+        """Write the data to the output stream."""
+        if not data.isascii():
+            encoded = data.encode(self.charset, "xmlcharrefreplace")
+            data = encoded.decode(self.charset)
+
+        return self.stream.write(data)
+
+
 class XmlEventWriter(XmlWriter):
     """Xml event writer based on `xml.sax.saxutils.XMLGenerator`.
 
@@ -43,9 +65,14 @@ class XmlEventWriter(XmlWriter):
         Returns:
             A xml generator content handler instance.
         """
+        out = self.output
+        encoding = self.config.encoding
+        if not encoding.lower().startswith("utf"):
+            out = EncodedStream(out, encoding)
+
         return XMLGenerator(
-            out=self.output,
-            encoding=self.config.encoding,
+            out=out,
+            encoding=encoding,
             short_empty_elements=True,
         )
 

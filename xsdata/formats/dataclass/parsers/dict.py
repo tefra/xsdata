@@ -211,11 +211,12 @@ class DictDecoder:
                     f"Unable to locate derived model "
                     f"with properties({list(params.keys())})"
                 )
-
-            value = self.bind_dataclass(params, real_clazz)
         else:
-            value = self.bind_dataclass(params, clazz)
+            real_clazz = self.context.fetch(
+                clazz, xsi_type=xsi_type, globalns=self.config.globalns
+            ).clazz
 
+        value = self.bind_dataclass(params, real_clazz)
         return generic(qname=qname, type=xsi_type, value=value)
 
     def bind_best_dataclass(self, data: dict, classes: Iterable[type[T]]) -> T:

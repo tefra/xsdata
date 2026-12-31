@@ -72,19 +72,15 @@ class SchemaParserTests(TestCase):
         schema = self.parser.from_string(xsd, Schema)
         self.assertEqual("a", schema.elements[0].name)
 
-    def test_start_schema(self) -> None:
-        self.parser.start_schema({})
+    def test_parse_keeps_the_defaults_of_the_schema(self) -> None:
+        xsd = """
+        <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+          elementFormDefault="qualified" attributeFormDefault="unqualified"
+          defaultAttributes="tns:attr">
+          <xs:annotation><xs:appinfo><schema/></xs:appinfo></xs:annotation>
+        </xs:schema>"""
 
-        self.assertIsNone(self.parser.element_form)
-        self.assertIsNone(self.parser.attribute_form)
-        self.assertIsNone(self.parser.default_attributes)
-
-        attrs = {
-            "elementFormDefault": "qualified",
-            "attributeFormDefault": "unqualified",
-            "defaultAttributes": "tns:attr",
-        }
-        self.parser.start_schema(attrs)
+        self.parser.from_string(xsd, Schema)
 
         self.assertEqual("qualified", self.parser.element_form)
         self.assertEqual("unqualified", self.parser.attribute_form)

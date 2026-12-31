@@ -200,7 +200,7 @@ class ResourceTransformer:
         Args:
             uris: A list of xsd URI strings to process
         """
-        chameleons = []
+        chameleons = {}
         for uri in uris:
             schema = self.parse_schema(uri, None)
             if schema is None:
@@ -209,15 +209,15 @@ class ResourceTransformer:
             if schema.target_namespace:
                 self.convert_schema(schema)
             else:
-                chameleons.append(schema)
+                chameleons[self.resource_key(uri)] = schema
 
         # An empty namespace marks an explicit import, unlike a standalone
         # schema (None) that may still be included under another namespace.
         included = {
             location for location, namespace in self.compiled if namespace is not None
         }
-        for schema in chameleons:
-            if schema.location not in included:
+        for location, schema in chameleons.items():
+            if location not in included:
                 self.convert_schema(schema)
 
     def process_dtds(self, uris: list[str]) -> None:
@@ -364,25 +364,31 @@ class ResourceTransformer:
             return None
 
         self.parsed.add(key)
-        input_stream = self.sources.get(uri)
+        resource = self.resource_key(uri)
+        input_stream = self.sources.get(resource)
         if input_stream is None:
             input_stream = self.load_resource(uri)
             if input_stream is None:
                 return None
 
-            self.sources[uri] = input_stream
+            self.sources[resource] = input_stream
 
         logger.info("Parsing schema %s", uri)
         parser = SchemaParser(
             context=self.context, target_namespace=namespace, location=uri
         )
         schema = parser.from_bytes(input_stream, Schema)
-        compiled = (uri, schema.target_namespace)
+        compiled = (resource, schema.target_namespace)
         if compiled in self.compiled:
             return None
 
         self.compiled.add(compiled)
         return schema
+
+    @classmethod
+    def resource_key(cls, uri: str) -> str:
+        """Return the same key for the http and the https address of a schema."""
+        return uri.replace("https:", "http:", 1)
 
     def parse_definitions(
         self,

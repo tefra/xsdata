@@ -197,7 +197,9 @@ class XmlContextTests(FactoryTestCase):
         self.assertEqual(6, len(self.ctx.cache))
 
     def test_build_with_parent_namespace(self) -> None:
-        Child = make.model("Child", value=make.element(str))
+        Owner = make.model("Owner", meta={"namespace": "urn:o"})
+        Child = make.model("Child", Owner, value=make.element(str))
+        Named = make.model("Named", meta={"name": "named"})
 
         meta_a = self.ctx.build(Child, "urn:a")
         meta_b = self.ctx.build(Child, "urn:b")
@@ -208,9 +210,12 @@ class XmlContextTests(FactoryTestCase):
         self.assertEqual(("{urn:a}value",), tuple(meta_a.elements))
         self.assertEqual(("{urn:b}value",), tuple(meta_b.elements))
         self.assertIs(meta_a, self.ctx.build(Child, "urn:a"))
+        self.assertIs(self.ctx.build(Owner), self.ctx.build(Owner, "urn:a"))
+        self.assertIsNot(self.ctx.build(Named), self.ctx.build(Named, "urn:a"))
 
         with mock.patch.object(
             XmlContext, "build", autospec=True, wraps=XmlContext.build
         ) as build:
             self.ctx.build_recursive(Child, "urn:a")
+            self.ctx.build_recursive(Owner, "urn:b")
             build.assert_not_called()

@@ -14,7 +14,6 @@ from xsdata.models.xsd import (
     ComplexType,
     DefaultOpenContent,
     Element,
-    Extension,
     Group,
     Import,
     Include,
@@ -317,27 +316,38 @@ class SchemaParserTests(TestCase):
         self.parser.end_element(obj)
         self.assertIsNone(obj.form)
 
-    def test_end_extension(self) -> None:
-        extension = Extension()
-        not_extension = Element()
+    def test_end_complex_content(self) -> None:
+        schema = self.parser.from_string(
+            """<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+              <xs:defaultOpenContent><xs:any/></xs:defaultOpenContent>
+              <xs:simpleType name="simple">
+                <xs:annotation><xs:appinfo><complexContent/></xs:appinfo></xs:annotation>
+                <xs:restriction base="xs:string"/>
+              </xs:simpleType>
+              <xs:complexType name="text">
+                <xs:simpleContent><xs:extension base="simple"/></xs:simpleContent>
+              </xs:complexType>
+              <xs:complexType name="extended">
+                <xs:complexContent><xs:extension base="text"/></xs:complexContent>
+              </xs:complexType>
+              <xs:complexType name="restricted">
+                <xs:complexContent><xs:restriction base="text"/></xs:complexContent>
+              </xs:complexType>
+              <xs:complexType name="own">
+                <xs:complexContent>
+                  <xs:extension base="text"><xs:openContent mode="none"/></xs:extension>
+                </xs:complexContent>
+              </xs:complexType>
+            </xs:schema>"""
+        )
+        default = schema.default_open_content
+        text, extended, restricted, own = schema.complex_types
 
-        self.parser.end_extension(not_extension)
-        self.parser.end_extension(extension)
-
-        default_open_content = DefaultOpenContent()
-        self.parser.default_open_content = default_open_content
-        self.parser.end_extension(extension)
-
-        self.assertIs(default_open_content, extension.open_content)
-
-        open_content = OpenContent()
-        extension.open_content = open_content
-        self.parser.end_extension(extension)
-        self.assertIs(open_content, extension.open_content)
-
-        obj = ComplexType()
-        self.parser.end_extension(obj)
-        self.assertIsNone(obj.open_content)
+        self.assertIsNone(schema.simple_types[0].restriction.open_content)
+        self.assertIsNone(text.simple_content.extension.open_content)
+        self.assertIs(default, extended.complex_content.extension.open_content)
+        self.assertIs(default, restricted.complex_content.restriction.open_content)
+        self.assertEqual(Mode.NONE, own.complex_content.extension.open_content.mode)
 
     def test_end_open_content(self) -> None:
         open_content = OpenContent()
@@ -353,28 +363,6 @@ class SchemaParserTests(TestCase):
         obj = All(any=Any())
         self.parser.end_open_content(obj)
         self.assertEqual(0, obj.any.index)
-
-    def test_end_restriction(self) -> None:
-        restriction = Restriction()
-        not_restriction = Element()
-
-        self.parser.end_restriction(not_restriction)
-        self.parser.end_restriction(restriction)
-
-        default_open_content = DefaultOpenContent()
-        self.parser.default_open_content = default_open_content
-        self.parser.end_restriction(restriction)
-
-        self.assertIs(default_open_content, restriction.open_content)
-
-        open_content = OpenContent()
-        restriction.open_content = open_content
-        self.parser.end_restriction(restriction)
-        self.assertIs(open_content, restriction.open_content)
-
-        obj = ComplexType()
-        self.parser.end_open_content(obj)
-        self.assertIsNone(obj.open_content)
 
     @mock.patch.object(SchemaParser, "resolve_schemas_locations")
     @mock.patch.object(SchemaParser, "add_default_imports")

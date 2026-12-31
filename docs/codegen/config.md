@@ -284,8 +284,9 @@ charlies: list[Charlie] = field(
 The generator creates inner classes for anonymous complex types. This option unnests all
 inner classes.
 
-Anonymous enumerations are always generated as top level classes, named after the class
-or the group that defines them. The classes that use a group share its enumerations.
+Anonymous enumerations, and the anonymous types of a group, are always generated as top
+level classes, named after the class or the group that defines them. The classes that
+use a group share them.
 
 Anonymous types that extend one of the types they are nested in are also always
 generated as top level classes, because python can't inherit from an unfinished outer

@@ -82,6 +82,35 @@ class VacuumInnerClassesTests(FactoryTestCase):
         self.assertFalse(target.attrs[2].types[0].circular)
         self.assertFalse(target.attrs[2].types[0].native)
 
+    def test_remove_bare_local_type(self) -> None:
+        extension = ExtensionFactory.reference("foo", reference=15)
+        bare = ClassFactory.create(local_type=True, extensions=[extension])
+        empty = ClassFactory.create(local_type=True)
+        named = ClassFactory.create(extensions=[extension.clone()])
+        classes = [bare, empty, named]
+        users = [
+            ClassFactory.create(
+                attrs=[
+                    AttrFactory.reference(obj.qname, reference=obj.ref)
+                    for obj in classes
+                ]
+            )
+            for _ in range(2)
+        ]
+
+        # One uses them before they are removed, one after
+        container = self.processor.container
+        container.extend([users[0], *classes, users[1]])
+        for obj in container:
+            self.processor.process(obj)
+
+        self.assertEqual([users[0], named, users[1]], list(container))
+        for user in users:
+            types = [attr.types[0] for attr in user.attrs]
+            self.assertEqual([15, 0, named.ref], [tp.reference for tp in types])
+            self.assertEqual("foo", types[0].qname)
+            self.assertEqual(DataType.ANY_SIMPLE_TYPE, types[1].datatype)
+
     def test_rename_inner(self) -> None:
         outer = ClassFactory.create(qname="{xsdata}foo")
         inner = ClassFactory.elements(1, qname="{xsdata}foo")

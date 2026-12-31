@@ -16,3 +16,6 @@ description:
 
 
         All xs:schema elements are classes everything else is either noise or class properties
+
+    **Update, seven years later (2026-12-31):** Claude changed my mind, a bit. The unnamed
+    types inside the groups you use are classes too.

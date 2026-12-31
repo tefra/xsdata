@@ -5,8 +5,13 @@ from xsdata.codegen.exceptions import CodegenError
 from xsdata.codegen.handlers import FlattenAttributeGroups
 from xsdata.codegen.models import Class, Status
 from xsdata.models.config import GeneratorConfig
-from xsdata.models.enums import Tag
-from xsdata.utils.testing import AttrFactory, ClassFactory, FactoryTestCase
+from xsdata.models.enums import DataType, Tag
+from xsdata.utils.testing import (
+    AttrFactory,
+    ClassFactory,
+    ExtensionFactory,
+    FactoryTestCase,
+)
 
 
 class FlattenAttributeGroupsTests(FactoryTestCase):
@@ -24,6 +29,7 @@ class FlattenAttributeGroupsTests(FactoryTestCase):
         ]
         inner_one = ClassFactory.create(
             qname="inner_one",
+            tag=Tag.COMPLEX_TYPE,
             attrs=[
                 AttrFactory.reference(qname="group", tag=Tag.GROUP),
             ],
@@ -41,11 +47,11 @@ class FlattenAttributeGroupsTests(FactoryTestCase):
         self.processor.container.process()
 
         self.assertEqual(["one", "two"], [x.name for x in target.attrs])
-        self.assertEqual(["inner_one", "inner_two"], [x.name for x in target.inner])
+        self.assertEqual([], target.inner)
 
-        for inner in target.inner:
+        for inner in (inner_one, inner_two):
             self.assertEqual(["one", "two"], [x.name for x in inner.attrs])
-            self.assertEqual(0, len(inner.inner))
+            self.assertEqual([], inner.inner)
 
     def test_process_with_groups_that_lead_back_to_each_other(self) -> None:
         def create(name: str, group: str, inner: Class, **kwargs: Any) -> Class:
@@ -61,10 +67,6 @@ class FlattenAttributeGroupsTests(FactoryTestCase):
             attr = AttrFactory.reference(qname=group, tag=Tag.GROUP)
             return ClassFactory.create(qname=name, attrs=[attr])
 
-        def tree(obj: Class) -> list:
-            attrs = [attr.name for attr in obj.attrs]
-            return [obj.name, attrs, *map(tree, obj.inner)]
-
         # The first group refers to itself, that reference is dropped
         first = create("first", "first", element("a", "second"), tag=Tag.GROUP)
         second = create("second", "first", element("b", "third"), tag=Tag.GROUP)
@@ -73,31 +75,51 @@ class FlattenAttributeGroupsTests(FactoryTestCase):
         self.processor.container.extend([first, second, third, target])
         self.processor.container.process_classes(Steps.UNGROUP)
 
-        c = ["c", ["b", "a"]]
-        a = ["a", ["b", "a"], ["b", ["c"], c]]
-        other = ["other", ["a"], a]
-        self.assertEqual(["root", ["other", "a"], other, a], tree(target))
+        expected = {
+            "first_a": ["b", "a"],
+            "second_b": ["c"],
+            "third_c": ["b", "a"],
+            "root": ["other", "a"],
+        }
+        container = self.processor.container
+        for name, attrs in expected.items():
+            obj = container.first(name)
+            self.assertEqual(attrs, [attr.name for attr in obj.attrs])
 
-    def test_process_shares_group_enumerations(self) -> None:
-        kind = ClassFactory.enumeration(1, qname="kind")
+        self.assertEqual(["other"], [inner.name for inner in target.inner])
+        self.assertEqual(["a"], [attr.name for attr in target.inner[0].attrs])
+
+    def test_process_shares_inner_classes(self) -> None:
+        any_type = ExtensionFactory.native(DataType.ANY_TYPE)
+        string = ExtensionFactory.native(DataType.STRING)
         nested_kind = ClassFactory.enumeration(1, qname="kind")
         box = ClassFactory.create(
             qname="box",
             attrs=[AttrFactory.reference(qname="kind", forward=True)],
             inner=[nested_kind],
         )
+        nested_kind.parent = box
+        shared = [
+            ClassFactory.enumeration(1, qname="kind"),
+            box,
+            ClassFactory.create(qname="mixed", mixed=True),
+            ClassFactory.create(qname="any", extensions=[any_type]),
+        ]
+        copied = [
+            ClassFactory.create(qname="empty"),
+            ClassFactory.create(qname="text", extensions=[string]),
+        ]
         group = ClassFactory.create(
             qname="group",
             tag=Tag.GROUP,
             attrs=[
-                AttrFactory.reference(qname="kind", forward=True),
-                AttrFactory.reference(qname="box", forward=True),
+                AttrFactory.reference(qname=inner.qname, forward=True)
+                for inner in (*shared, *copied)
             ],
-            inner=[kind, box],
+            inner=[*shared, *copied],
         )
-        nested_kind.parent = box
-        kind.parent = group
-        box.parent = group
+        for inner in group.inner:
+            inner.parent = group
         first = ClassFactory.create(
             attrs=[AttrFactory.reference(qname="group", tag=Tag.GROUP)]
         )
@@ -106,15 +128,18 @@ class FlattenAttributeGroupsTests(FactoryTestCase):
 
         self.processor.container.process_classes(Steps.UNGROUP)
 
-        self.assertEqual([kind], self.processor.container.data["group_kind"])
-        for target in (first, second):
-            self.assertEqual(kind.ref, target.attrs[0].types[0].reference)
-            self.assertFalse(target.attrs[0].types[0].forward)
-            self.assertEqual(["box"], [inner.name for inner in target.inner])
+        for name, inner in zip(("kind", "box", "mixed", "any"), shared, strict=True):
+            self.assertEqual([inner], self.processor.container.data[f"group_{name}"])
 
-            nested = target.inner[0].attrs[0].types[0]
-            self.assertEqual("kind", nested.qname)
-            self.assertTrue(nested.forward)
+        for target in (first, second):
+            types = [attr.types[0] for attr in target.attrs]
+            references = [tp.reference for tp in types if not tp.forward]
+            self.assertEqual([inner.ref for inner in shared], references)
+            self.assertEqual(["empty", "text"], [x.name for x in target.inner])
+
+        nested = box.attrs[0].types[0]
+        self.assertEqual("kind", nested.qname)
+        self.assertTrue(nested.forward)
 
     def test_process_attribute_with_self_reference(self) -> None:
         group_attr = AttrFactory.attribute_group(name="bar")

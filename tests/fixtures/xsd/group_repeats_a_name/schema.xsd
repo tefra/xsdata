@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:a="urn:a" targetNamespace="urn:a" elementFormDefault="qualified">
-  <!-- A group leads back to itself, and an element name repeats deeper inside: https://github.com/tefra/xsdata/pull/1434 -->
+  <!-- A group leads back to itself, has an empty type, and an element name repeats deeper inside: https://github.com/tefra/xsdata/pull/1434 and https://github.com/tefra/xsdata/pull/1483 -->
   <xs:element name="root">
     <xs:complexType>
       <xs:group ref="a:g"/>
@@ -8,6 +8,9 @@
   </xs:element>
   <xs:group name="g">
     <xs:sequence>
+      <xs:element name="empty" minOccurs="0">
+        <xs:complexType/>
+      </xs:element>
       <xs:element name="dir" minOccurs="0">
         <xs:complexType>
           <xs:sequence>

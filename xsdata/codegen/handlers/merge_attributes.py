@@ -98,6 +98,10 @@ class MergeAttributes(HandlerInterface):
     @classmethod
     def is_before(cls, first: Attr, second: Attr) -> bool:
         """Return whether the first attr is always before the second one."""
-        places = product(first.restrictions.places, second.restrictions.places)
-        orders = {is_before(a, b) - is_before(b, a) for a, b in places}
-        return 1 in orders and -1 not in orders
+        # Start from the last place, it rules out most attrs right away
+        places = reversed(first.restrictions.places)
+        pairs = list(product(places, second.restrictions.places))
+        if any(is_before(b, a) for a, b in pairs):
+            return False
+
+        return any(is_before(a, b) for a, b in pairs)

@@ -60,8 +60,9 @@ class WildcardNode(XmlNode):
         derived = qname != self.var.qname
         generic = derived or self.var.is_wildcard
         text = ParserUtils.normalize_content(text, mixed=True) if children else text
-        nil = self.var.nillable and ParserUtils.xsi_nil(self.attrs)
-        text = "" if text is None and not nil else text
+        if text is None and not ParserUtils.xsi_nil(self.attrs):
+            text = ""
+
         tail = ParserUtils.normalize_content(tail, mixed=generic)
 
         if tail or attributes or children or generic:

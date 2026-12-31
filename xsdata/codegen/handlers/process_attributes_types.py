@@ -48,6 +48,12 @@ class ProcessAttributeTypes(RelativeHandlerInterface):
             self.process_union_types(target, attr)
         else:
             for attr_type in attr.types.copy():
+                # Booleans are always written as true or false, keep their type
+                words = (attr.restrictions.pattern or "").strip("()").split("|")
+                is_boolean = attr_type.datatype is DataType.BOOLEAN
+                if is_boolean and set(words) == {"true", "false"}:
+                    attr.restrictions.pattern = None
+
                 self.process_type(target, attr, attr_type)
 
         attr.types = ClassUtils.filter_types(attr.types)

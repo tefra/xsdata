@@ -72,6 +72,8 @@ class PathsTests(TestCase):
             "(a,b{1,2})*": ([(many, a)], [(many, double)], True),
             "(a,b,a)": ([(seq, a), (seq, last)], [(seq, b)], True),
             "(a?,(a,b)*)": ([(seq, a), (seq, many, b)], [(seq, many, last)], True),
+            "open(a)": ([(seq, ("o", 8, 0, 9), a)], [(seq, b)], True),
+            "open()": ([(seq, ("o", 8, 0, 9), a)], [], False),
             "((a|b),a)": ([(seq, choice, a), (seq, last)], [(seq, choice, b)], False),
         }
 

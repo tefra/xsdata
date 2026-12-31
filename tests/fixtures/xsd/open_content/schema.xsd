@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns="urn:a" targetNamespace="urn:a" elementFormDefault="qualified" version="1.1">
+  <!-- The place of open content between the elements: https://github.com/tefra/xsdata/pull/1474 -->
+  <xs:element name="root">
+    <xs:complexType>
+      <xs:openContent mode="interleave">
+        <xs:any namespace="##other" processContents="lax"/>
+      </xs:openContent>
+      <xs:sequence>
+        <xs:element name="a" type="xs:int"/>
+        <xs:element name="b" type="xs:int"/>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+</xs:schema>

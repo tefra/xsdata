@@ -374,6 +374,19 @@ class SchemaParserTests(TestCase):
         self.parser.end_complex_content(restricted.complex_content)
         self.assertIs(default, restricted.complex_content.restriction.open_content)
 
+    def test_apply_defaults_to_redefines_once(self) -> None:
+        schema = self.parser.from_string(
+            """<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+                defaultAttributes="common">
+              <xs:redefine><xs:complexType name="a"/></xs:redefine>
+              <xs:complexType name="b"/>
+            </xs:schema>"""
+        )
+
+        for container in (schema.redefines[0], schema):
+            groups = container.complex_types[0].attribute_groups
+            self.assertEqual(["common"], [group.ref for group in groups])
+
     def test_end_open_content(self) -> None:
         open_content = OpenContent()
         open_content.any = Any()

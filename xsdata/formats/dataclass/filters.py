@@ -779,7 +779,7 @@ class Filters:
         if attr.tag == Tag.CHOICE:
             return self.compound_field_types(obj, attr)
 
-        result = self._field_type_names(obj, attr, choice=False)
+        result = self._field_type_names(obj, attr)
 
         iterable_fmt = self._get_iterable_format()
         if attr.is_tokens:
@@ -822,7 +822,7 @@ class Filters:
         results = []
         iterable_fmt = self._get_iterable_format()
         for choice in attr.choices:
-            names = self._field_type_names(obj, choice, choice=False)
+            names = self._field_type_names(obj, choice)
             if choice.is_tokens:
                 names = iterable_fmt.format(names)
             results.append(names)
@@ -854,7 +854,9 @@ class Filters:
         Returns:
             The string representation of the type hint.
         """
-        result = self._field_type_names(obj, choice, choice=True)
+        result = self._field_type_names(obj, choice)
+        if choice.is_forward_ref:
+            result = f'"{result}"'
 
         if choice.is_tokens:
             iterable_fmt = self._get_iterable_format()
@@ -865,31 +867,19 @@ class Filters:
 
         return Code(result)
 
-    def _field_type_names(
-        self,
-        obj: Class,
-        attr: Attr,
-        choice: bool = False,
-    ) -> str:
-        type_names = [self._field_type_name(obj, x, choice=choice) for x in attr.types]
+    def _field_type_names(self, obj: Class, attr: Attr) -> str:
+        type_names = [self._field_type_name(obj, x) for x in attr.types]
         return self._join_type_names(type_names)
 
     def _join_type_names(self, type_names: list[str]) -> str:
         return " | ".join(collections.unique_sequence(type_names))
 
-    def _field_type_name(
-        self, obj: Class, attr_type: AttrType, choice: bool = False
-    ) -> str:
+    def _field_type_name(self, obj: Class, attr_type: AttrType) -> str:
         name = self.type_name(attr_type)
         if attr_type.forward:
             inner = ClassUtils.find_nested(obj, attr_type)
             outer_str = ".".join(map(self.class_name, inner.parent_names()))
-            name = f'"{outer_str}.{name}"'
-        elif attr_type.circular:
-            name = f'"{name}"'
-
-        if not choice:
-            name = name.strip('"')
+            name = f"{outer_str}.{name}"
 
         return name
 

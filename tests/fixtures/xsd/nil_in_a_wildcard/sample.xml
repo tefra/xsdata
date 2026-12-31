@@ -1,1 +1,1 @@
-<root xmlns="urn:a" xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><a xsi:nil="true"/><a><b xsi:nil="true"/></a><c xsi:nil="true" xsi:type="xs:int"/></root>
+<root xmlns="urn:a" xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><a xsi:nil="true"/><a><b xsi:nil="true"/></a><c xsi:nil="true" xsi:type="xs:int"/><d xsi:type="xs:long">5</d></root>

@@ -94,7 +94,7 @@ class StandardNode(XmlNode):
             obj = self.datatype.wrapper(obj)
 
         if self.derived_factory:
-            obj = self.derived_factory(qname=qname, value=obj)
+            obj = self.derived_factory(qname=qname, value=obj, type=str(self.datatype))
 
         objects.append((qname, obj))
 

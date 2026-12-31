@@ -341,6 +341,19 @@ to generate any custom xml element.
 
 ```
 
+The `xsi:type` of a simple value depends on the value. Set the `type` to choose another
+one.
+
+```python
+>>> number = DerivedElement(qname="a", value=5, type="{http://www.w3.org/2001/XMLSchema}long")
+>>> print(serializer.render(MetadataType(any_element=[number])))
+<?xml version="1.0" encoding="UTF-8"?>
+<MetadataType>
+  <a xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:type="xs:long">5</a>
+</MetadataType>
+
+```
+
 Use a `DerivedElement` for the root as well, to give it another name than its class.
 
 ```python

@@ -35,7 +35,7 @@ class StandardNodeTests(TestCase):
         objects = []
 
         self.assertTrue(node.bind("a", "13", None, objects))
-        self.assertEqual(("a", DerivedElement("a", 13)), objects[-1])
+        self.assertEqual(("a", DerivedElement("a", 13, str(datatype))), objects[-1])
 
     def test_bind_wrapper_type(self) -> None:
         datatype = DataType.HEX_BINARY
@@ -45,10 +45,12 @@ class StandardNodeTests(TestCase):
         objects = []
 
         self.assertTrue(node.bind("a", "13", None, objects))
-        self.assertEqual(("a", DerivedElement(qname="a", value=b"\x13")), objects[-1])
+        self.assertEqual(
+            ("a", DerivedElement("a", b"\x13", str(datatype))), objects[-1]
+        )
 
         self.assertTrue(node.bind("a", None, None, objects))
-        self.assertEqual(("a", DerivedElement(qname="a", value=b"")), objects[-1])
+        self.assertEqual(("a", DerivedElement("a", b"", str(datatype))), objects[-1])
 
     def test_bind_nillable(self) -> None:
         datatype = DataType.STRING

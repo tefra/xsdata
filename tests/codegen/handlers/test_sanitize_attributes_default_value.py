@@ -296,13 +296,59 @@ class SanitizeAttributesDefaultValueTests(FactoryTestCase):
         self.assertTrue(self.processor.is_valid_enum_type(enumeration, attr))
         self.assertEqual("@enum@{a}root::one", attr.default)
 
-        attr = AttrFactory.create(default="  1  2")
+        attr = AttrFactory.create(default="  1 ")
         self.assertTrue(self.processor.is_valid_enum_type(enumeration, attr))
-        self.assertEqual("@enum@{a}root::one@two", attr.default)
+        self.assertEqual("@enum@{a}root::one", attr.default)
 
-        attr = AttrFactory.create(default="3")
-        self.assertFalse(self.processor.is_valid_enum_type(enumeration, attr))
-        self.assertEqual("3", attr.default)
+        for default in ("3", "1 2", "1 a"):
+            attr = AttrFactory.create(default=default)
+            self.assertFalse(self.processor.is_valid_enum_type(enumeration, attr))
+            self.assertEqual(default, attr.default)
+
+        complex_type = ClassFactory.create(attrs=[AttrFactory.attribute(default="1")])
+        attr = AttrFactory.create(default="1")
+        self.assertFalse(self.processor.is_valid_enum_type(complex_type, attr))
+
+    def test_is_valid_enum_tokens(self) -> None:
+        first = ClassFactory.enumeration(2, qname="{a}first")
+        first.attrs[0].default = "1"
+        first.attrs[0].name = "one"
+        first.attrs[1].default = "2"
+        first.attrs[1].name = "two"
+        second = ClassFactory.enumeration(1, qname="{a}second")
+        second.attrs[0].default = "x"
+        second.attrs[0].name = "ex"
+        self.processor.container.extend([first, second])
+
+        target = ClassFactory.create()
+        types = [
+            AttrTypeFactory.create(first.qname, reference=first.ref),
+            AttrTypeFactory.create(second.qname, reference=second.ref),
+        ]
+        restrictions = Restrictions(tokens=True)
+
+        attr = AttrFactory.create(
+            types=types, default="  2  x 1", restrictions=restrictions
+        )
+        self.assertTrue(self.processor.is_valid_external_value(target, attr))
+        self.assertEqual(
+            "@enum@{a}first::two @enum@{a}second::ex @enum@{a}first::one",
+            attr.default,
+        )
+
+        # No type for the 5
+        attr.default = "1 5"
+        self.assertFalse(self.processor.is_valid_external_value(target, attr))
+        self.assertEqual("1 5", attr.default)
+
+        attr.types = [*types, AttrTypeFactory.native(DataType.INT)]
+        self.assertTrue(self.processor.is_valid_external_value(target, attr))
+        self.assertEqual("@enum@{a}first::one 5", attr.default)
+
+        # No enumeration members
+        attr.default = "5 6"
+        self.assertFalse(self.processor.is_valid_external_value(target, attr))
+        self.assertEqual("5 6", attr.default)
 
     def test_reset_attribute_types(self) -> None:
         attr = AttrFactory.create(

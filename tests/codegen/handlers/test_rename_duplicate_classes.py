@@ -166,7 +166,7 @@ class RenameDuplicateClassesTests(FactoryTestCase):
                 reference=2,
             )
         )
-        target.attrs[1].default = "@enum@bar::member"
+        target.attrs[1].default = "@enum@other::member 1 @enum@bar::member"
 
         target.attrs.append(
             AttrFactory.reference(
@@ -180,5 +180,7 @@ class RenameDuplicateClassesTests(FactoryTestCase):
 
         self.assertEqual("bar", target.attrs[0].types[0].qname)
         self.assertEqual("foo", target.attrs[1].types[0].qname)
-        self.assertEqual("@enum@foo::member", target.attrs[1].default)
+        self.assertEqual(
+            "@enum@other::member 1 @enum@foo::member", target.attrs[1].default
+        )
         self.assertEqual("thug", target.attrs[2].types[0].qname)

@@ -38,6 +38,10 @@ contents. Model code such as `__post_init__` hooks and custom class factories be
 the application; reports that rely on what that code does with parsed values are out of
 scope.
 
+Field defaults and fixed values are part of the model's source code. The parser and the
+serializers can show them in errors and output, so don't store secrets in them. Reports
+that need a secret there are out of scope.
+
 Reports that need an untrusted schema, host or generated-code input are out of scope and
 will be closed without an advisory. Reports about the runtime parser's defaults are in
 scope. Functional bugs in these cases are still welcome as regular issues.

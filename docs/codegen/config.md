@@ -404,7 +404,7 @@ name in python. One would replace or hide the other, so the generator stops befo
 writes anything. There are two common reasons:
 
 - A name is reserved in python. `Any` becomes `AnyType`, and the schema also has a type
-  `AnyType`. The UBL schemas have this one.
+  `AnyType`. The UBL, XSLT and XSD schemas have this one.
 - A substitution leads to a name that exists. The last default above turns `FooClass`
   into `FooType`, and the schema also has a `FooType`.
 
@@ -416,8 +416,11 @@ To rename one class, add a substitution to the [configuration](#create-or-update
 `^` and `$` to match only the full name:
 
 ```xml
-<Substitution type="class" search="^Any$" replace="AnyElement"/>
+<Substitution type="class" search="^any$" replace="AnyElement"/>
 ```
+
+The search matches the name in the schema, with the same upper and lower case. This one
+is for `<xs:element name="any">`, from the XSLT and XSD schemas. UBL needs `^Any$`.
 
 If reserved names cause several clashes, change the `safePrefix` of `ClassName` in the
 [convention settings](#convention-settings) instead. With `model`, `Any` becomes

@@ -276,7 +276,7 @@ class DataclassGenerator(AbstractGenerator):
         Args:
             file_paths: A list of files to format and check
         """
-        ruff_config = Path(__file__).parent.joinpath("ruff.toml")
+        ruff_config = Path(__file__).parent.joinpath("generated.toml")
         scripts = sysconfig.get_path("scripts")
         ruff = shutil.which("ruff", path=scripts) or shutil.which("ruff")
         if not ruff:

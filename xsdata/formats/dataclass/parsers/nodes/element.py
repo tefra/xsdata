@@ -564,7 +564,7 @@ class ElementNode(XmlNode):
             items.insert(0, text)
 
         else:
-            previous = params.get(var.name, None)
+            previous = params.get(var.name)
             factory = self.context.class_type.any_element
             attrs = {
                 key: value

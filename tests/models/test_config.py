@@ -155,7 +155,7 @@ class GeneratorConfigTests(TestCase):
         source = (
             '<Config xmlns="http://pypi.org/project/xsdata">\n'
             '  <Output maxLineLenght="100">\n'
-            "    <Package>foo.bar</Package>\n"
+            '    <Package foo="1">foo.bar</Package>\n'
             "    <Aliases><Alias/></Aliases>\n"
             "  </Output>\n"
             "</Config>\n"
@@ -167,7 +167,11 @@ class GeneratorConfigTests(TestCase):
 
         self.assertEqual("foo.bar", config.output.package)
         self.assertEqual(
-            ["Unknown config option: maxLineLenght", "Unknown config option: Aliases"],
+            [
+                "Unknown config option: Package/@foo",
+                "Unknown config option: Aliases",
+                "Unknown config option: @maxLineLenght",
+            ],
             [record.getMessage() for record in cm.records],
         )
 

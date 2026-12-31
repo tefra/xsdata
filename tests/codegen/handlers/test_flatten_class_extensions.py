@@ -224,6 +224,25 @@ class FlattenClassExtensionsTests(FactoryTestCase):
                 self.assertEqual(names, [attr.name for attr in target.attrs])
                 self.assertEqual([extension], target.extensions)
 
+    def test_process_with_default_open_content_of_redefined_type(self) -> None:
+        any_type = ExtensionFactory.native(DataType.ANY_TYPE, tag=Tag.EXTENSION)
+        missing = ExtensionFactory.reference("missing", tag=Tag.EXTENSION)
+        for attr, extensions, expected in (
+            (AttrFactory.attribute(), [], False),
+            (AttrFactory.attribute(), [missing], False),
+            (AttrFactory.element(), [missing], True),
+            (AttrFactory.attribute(), [any_type], True),
+        ):
+            with self.subTest(attr=attr.tag, extensions=extensions):
+                implied = AttrFactory.any(needs_content=True)
+                target = ClassFactory.create(
+                    attrs=[attr, implied], extensions=extensions.copy()
+                )
+
+                self.processor.process(target)
+
+                self.assertEqual(expected, implied in target.attrs)
+
     def test_process_simple_extension_with_circular_reference(self) -> None:
         extension = ExtensionFactory.create()
         target = ClassFactory.create(extensions=[extension])

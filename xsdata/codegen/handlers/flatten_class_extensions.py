@@ -17,6 +17,11 @@ class FlattenClassExtensions(RelativeHandlerInterface):
         Args:
             target: The target class instance
         """
+        if any(attr.needs_content for attr in target.attrs) and not self.has_content(
+            target
+        ):
+            target.attrs = [attr for attr in target.attrs if not attr.needs_content]
+
         for extension in target.extensions.copy():
             self.process_extension(target, extension)
 
@@ -74,11 +79,6 @@ class FlattenClassExtensions(RelativeHandlerInterface):
         elif not source.is_complex_type or source.is_enumeration:
             self.process_simple_extension(source, target, extension)
         else:
-            target.attrs = [
-                attr
-                for attr in target.attrs
-                if not attr.needs_content or self.has_content(source)
-            ]
             self.process_complex_extension(source, target, extension)
 
     def has_content(self, source: Class) -> bool:
@@ -93,8 +93,12 @@ class FlattenClassExtensions(RelativeHandlerInterface):
         Returns:
             The bool result.
         """
-        return any(attr.tag in (Tag.ELEMENT, Tag.ANY) for attr in source.attrs) or any(
-            self.has_content(self.find_source(source, ext.type))
+        return any(
+            attr.tag in (Tag.ELEMENT, Tag.ANY) and not attr.needs_content
+            for attr in source.attrs
+        ) or any(
+            ext.type.native
+            or ((base := self.find_dependency(ext.type)) and self.has_content(base))
             for ext in source.extensions
             if ext.tag == Tag.EXTENSION
         )

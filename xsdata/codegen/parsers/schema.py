@@ -14,6 +14,8 @@ from xsdata.models.enums import FormType, Mode, Namespace
 from xsdata.models.mixins import ElementBase
 from xsdata.utils.namespaces import build_qname
 
+REDEFINE = build_qname(Namespace.XS.uri, "redefine")
+
 
 @dataclass
 class SchemaParser(UserXmlParser):
@@ -32,6 +34,7 @@ class SchemaParser(UserXmlParser):
         element_form: The schema element form
         attribute_form: The schema attribute form
         default_attributes: The schema default attributes
+        deferred: Whether the defaults don't apply yet
         default_open_content: The schema default open content
     """
 
@@ -44,6 +47,7 @@ class SchemaParser(UserXmlParser):
     element_form: str | None = field(default=None, init=False)
     attribute_form: str | None = field(default=None, init=False)
     default_attributes: str | None = field(default=None, init=False)
+    deferred: bool = field(default=False, init=False)
     default_open_content: xsd.DefaultOpenContent | None = field(
         default=None, init=False
     )
@@ -77,6 +81,8 @@ class SchemaParser(UserXmlParser):
             self.element_form = attrs.get("elementFormDefault")
             self.attribute_form = attrs.get("attributeFormDefault")
             self.default_attributes = attrs.get("defaultAttributes")
+        elif qname == REDEFINE:
+            self.deferred = True
 
     def end(
         self,
@@ -102,12 +108,19 @@ class SchemaParser(UserXmlParser):
         """
         item = queue[-1]
         super().end(queue, objects, qname, text, tail)
+        if qname == REDEFINE:
+            self.deferred = False
 
         obj = objects[-1][1]
         self.set_index(obj, self.indices.pop())
         self.set_namespace_map(obj, getattr(item, "ns_map", None))
 
         return obj
+
+    def emit_event(self, event: str, name: str, **kwargs: Any) -> None:
+        """Propagate event to the hooks, unless the defaults are deferred."""
+        if not self.deferred:
+            super().emit_event(event, name, **kwargs)
 
     def end_schema(self, obj: T) -> None:
         """End schema element entrypoint.
@@ -122,6 +135,26 @@ class SchemaParser(UserXmlParser):
             self.set_schema_namespaces(obj)
             self.add_default_imports(obj)
             self.resolve_schemas_locations(obj)
+            for redefine in obj.redefines:
+                self.apply_defaults(redefine)
+
+    def apply_defaults(self, obj: ElementBase) -> None:
+        """Apply the schema defaults to a component and everything in it.
+
+        The defaults of xs:redefine are deferred: the default open content
+        comes after it.
+
+        Args:
+            obj: The xsd element instance
+        """
+        for child in obj.children():
+            self.apply_defaults(child)
+
+        self.end_attribute(obj)
+        self.end_element(obj)
+        self.end_open_content(obj)
+        self.end_complex_content(obj)
+        self.end_complex_type(obj)
 
     def end_attribute(self, obj: T) -> None:
         """End attribute element entrypoint.

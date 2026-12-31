@@ -36,19 +36,19 @@ class SchemaCases:
         self.assertTrue(cases, "The folder has no cases")
         for case in cases:
             name = case.name
-            committed = case.joinpath("__init__.py").exists()
-            with (
-                self.subTest(name=name),
-                TemporaryDirectory() as tmp,
-                chdir(root if committed else tmp),
-            ):
+            with self.subTest(name=name), TemporaryDirectory() as tmp, chdir(tmp):
                 samples = [*case.glob("[!.]*.xml"), *case.glob("*.json")]
                 self.assertTrue(samples, "The case has no documents")
                 package = f"case_{self.kind}_{name}"
-                if committed:
-                    package = f"tests.fixtures.{self.kind}.{name}"
+                sources = self.sources(case, samples)
+                self.generate(case, sources, package)
+                # Other tests import the committed models before they are updated
+                if case.joinpath("__init__.py").exists():
+                    committed = f"tests.fixtures.{self.kind}.{name}"
+                    with chdir(root):
+                        self.generate(case, sources, committed)
 
-                models = self.generate(case, self.sources(case, samples), package)
+                models = importlib.import_module(package)
                 context = XmlContext(models_package=package)
                 for sample in samples:
                     clazz = self.root_class(models, sample)
@@ -63,7 +63,7 @@ class SchemaCases:
     def root_class(self, models: Any, sample: Path) -> Any:
         return None
 
-    def generate(self, case: Path, sources: list[Path], package: str) -> Any:
+    def generate(self, case: Path, sources: list[Path], package: str) -> None:
         args = ["generate", *map(str, sources), "--package", package]
         config = case.joinpath(".xsdata.xml")
         if config.exists():
@@ -71,7 +71,6 @@ class SchemaCases:
 
         result = CliRunner().invoke(cli, args, catch_exceptions=False)
         self.assertEqual(0, result.exit_code, result.output)
-        return importlib.import_module(package)
 
     def assert_json(self, sample: Path, clazz: Any, context: XmlContext) -> None:
         obj = JsonParser(context=context).from_path(sample, clazz)

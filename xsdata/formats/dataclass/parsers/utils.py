@@ -106,10 +106,22 @@ class ParserUtils:
         Returns:
             The converted value or values.
         """
+        types = types or var.types
         try:
+            # Most values have a single type, skip the calls in between
+            if value is not None and not var.tokens_factory and len(types) == 1:
+                tp = types[0]
+                try:
+                    return converter.type_converter(tp).deserialize(
+                        value, data_type=tp, ns_map=ns_map, format=format or var.format
+                    )
+                except ConverterError:
+                    # The message of the converter factory, without a second try
+                    raise ConverterError(f"`{value}` is not a valid `{tp.__name__}`")
+
             value = cls.parse_value(
                 value=value,
-                types=types or var.types,
+                types=types,
                 default=var.default,
                 ns_map=ns_map,
                 tokens_factory=var.tokens_factory,

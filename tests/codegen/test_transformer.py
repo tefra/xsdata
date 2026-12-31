@@ -185,6 +185,44 @@ class ResourceTransformerTests(FactoryTestCase):
             sorted(x.qname for x in self.transformer.classes),
         )
 
+    @mock.patch("xsdata.codegen.transformer.opener.open")
+    def test_process_schemas_loads_http_and_https_once(self, mock_open) -> None:
+        xs = 'xmlns:xs="http://www.w3.org/2001/XMLSchema"'
+        files = {
+            "https://a.com/common.xsd": (
+                f'<xs:schema {xs}><xs:include schemaLocation="https://a.com/main.xsd"/>'
+                '<xs:element name="a"/></xs:schema>'
+            ),
+            "http://a.com/main.xsd": (
+                f'<xs:schema {xs} targetNamespace="urn:a">'
+                '<xs:include schemaLocation="http://a.com/common.xsd"/>'
+                '<xs:include schemaLocation="http://a.com/https_only.xsd"/>'
+                '<xs:include schemaLocation="https://a.com/https_only.xsd"/>'
+                '<xs:element name="b"/></xs:schema>'
+            ),
+            "https://a.com/https_only.xsd": (
+                f'<xs:schema {xs}><xs:element name="c"/></xs:schema>'
+            ),
+        }
+
+        def open_uri(uri: str) -> io.BytesIO:
+            if uri not in files:
+                raise OSError
+            return io.BytesIO(files[uri].encode())
+
+        mock_open.side_effect = open_uri
+
+        self.transformer.process_schemas(list(files)[:2])
+
+        self.assertEqual(
+            [*list(files)[:2], "http://a.com/https_only.xsd", list(files)[2]],
+            [args.args[0] for args in mock_open.call_args_list],
+        )
+        self.assertEqual(
+            ["{urn:a}a", "{urn:a}c", "{urn:a}b"],
+            [obj.qname for obj in self.transformer.classes],
+        )
+
     def test_process_schemas_import_without_namespace(self) -> None:
         tmpdir = Path(self.enterContext(tempfile.TemporaryDirectory()))
         xs = 'xmlns:xs="http://www.w3.org/2001/XMLSchema"'

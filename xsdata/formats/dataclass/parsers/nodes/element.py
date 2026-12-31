@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections import deque
 from collections.abc import Iterable
 from typing import Any
 
@@ -90,7 +91,7 @@ class ElementNode(XmlNode):
         # order as children are built. It lets binding disambiguate sibling
         # wrappers that reuse the same item element name (e.g. two wrappers
         # whose items are both named ``Property``).
-        self.wrappers: dict[str, list[str | None]] = {}
+        self.wrappers: dict[str, deque[str | None]] = {}
 
     def bind(
         self,
@@ -353,7 +354,7 @@ class ElementNode(XmlNode):
         """
         wrappers = self.wrappers.get(qname)
         if wrappers:
-            return wrappers.pop(0)
+            return wrappers.popleft()
 
         return None
 
@@ -622,7 +623,7 @@ class ElementNode(XmlNode):
                         self.assigned.add(unique)
 
                     if self.meta.wrappers:
-                        self.wrappers.setdefault(qname, []).append(wrapper)
+                        self.wrappers.setdefault(qname, deque()).append(wrapper)
 
                     return node
 

@@ -5,9 +5,9 @@ Each folder in there is a case. The tests in `tests/integration`, like
 `test_xsd_cases.py`, generate its models, read and write every document, and check that
 nothing got lost.
 
-**Add a case when you need a schema or a document to show what your change does**, next
-to the unit tests, even if the samples or the W3C suite already cover it. It has to fail
-without your change.
+**Add a case when you need a schema or a document to show what your change does**, and
+the samples and the W3C suite don't cover it yet. It goes next to the unit tests, and has
+to fail without your change.
 
 Look for a case that already shows the problem first. Extend or merge cases only if the
 result still fails without each of the changes it covers, undo them one by one to check.

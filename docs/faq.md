@@ -48,8 +48,8 @@ schema. Python can't load modules that import each other. Generate the models ag
 
 ## Why does generate stop with `Found classes with the same name`?
 
-Two names in the schema become the same python name. For example, `Any` is reserved and
-becomes `AnyType`, and the schema also has a type `AnyType`. Rename one of them in the
+Two names in the schema become the same python name. For example, `Meta` is reserved and
+becomes `MetaType`, and the schema also has a type `MetaType`. Rename one of them in the
 configuration.
 
 [How to rename a class](codegen/config.md#found-classes-with-the-same-name).

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Config xmlns="http://pypi.org/project/xsdata">
+  <Output genericCollections="true">
+    <CompoundFields>true</CompoundFields>
+  </Output>
+  <Conventions>
+    <FieldName case="originalCase" safePrefix="value"/>
+  </Conventions>
+</Config>

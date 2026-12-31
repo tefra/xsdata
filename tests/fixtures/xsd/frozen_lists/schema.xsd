@@ -8,6 +8,7 @@
         <xs:element name="b" type="xs:string" maxOccurs="unbounded"/>
       </xs:sequence>
       <xs:attribute name="c" type="a:Ints"/>
+      <xs:attribute name="tuple" type="xs:string"/>
     </xs:complexType>
   </xs:element>
   <xs:simpleType name="Ints">

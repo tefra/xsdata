@@ -1,0 +1,20 @@
+<root>
+  <Any x="2.5">
+    <Any x="1.5"/>
+    <Decimal>
+      <XmlDate value="2020-01-02"/>
+    </Decimal>
+  </Any>
+  <child/>
+  <bytes>AB</bytes>
+  <dataclass>a</dataclass>
+  <Enum XmlTime="09:00:00" at="11:00:00" rate="1.5"/>
+  <StrEnum>red</StrEnum>
+  <Sequence a="b">
+    <nested y="1"/>
+    <z>0.5</z>
+    <ref/>
+  </Sequence>
+  <day>2020-01-03</day>
+  <day>2020-01-04</day>
+</root>

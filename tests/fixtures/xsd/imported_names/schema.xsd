@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+  <!-- Types and fields named like the imports of the generated code -->
+  <xs:element name="root">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="Any" type="AnyType"/>
+        <xs:element name="child" type="Child"/>
+        <xs:element name="bytes" type="xs:hexBinary" minOccurs="0"/>
+        <xs:element name="dataclass" type="xs:string" minOccurs="0"/>
+        <xs:element name="Enum">
+          <xs:complexType>
+            <xs:attribute name="XmlTime" type="xs:time"/>
+            <xs:attribute name="at" type="xs:time" default="10:00:00"/>
+            <xs:attribute name="rate" type="Rate"/>
+          </xs:complexType>
+        </xs:element>
+        <xs:element name="StrEnum" type="Color"/>
+        <xs:element name="Sequence" type="Sequence"/>
+        <xs:element name="day" type="xs:date" maxOccurs="unbounded"/>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+  <xs:element name="Any" type="AnyType"/>
+  <xs:complexType name="AnyType">
+    <xs:sequence>
+      <xs:element ref="Any" minOccurs="0"/>
+      <xs:element name="Decimal" type="Decimal" minOccurs="0"/>
+    </xs:sequence>
+    <xs:attribute name="x" type="xs:decimal" default="1.5"/>
+  </xs:complexType>
+  <xs:complexType name="Child">
+    <xs:complexContent>
+      <xs:restriction base="AnyType">
+        <xs:attribute name="x" use="prohibited"/>
+      </xs:restriction>
+    </xs:complexContent>
+  </xs:complexType>
+  <xs:complexType name="Decimal">
+    <xs:sequence>
+      <xs:element name="XmlDate" type="XmlDate"/>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="XmlDate">
+    <xs:attribute name="value" type="xs:date" default="2020-01-01"/>
+  </xs:complexType>
+  <xs:complexType name="Sequence">
+    <xs:choice maxOccurs="unbounded">
+      <xs:element name="nested">
+        <xs:complexType>
+          <xs:attribute name="y" type="xs:int"/>
+        </xs:complexType>
+      </xs:element>
+      <xs:element name="ref" type="ForwardRef"/>
+      <xs:element name="z" type="Positive"/>
+    </xs:choice>
+    <xs:anyAttribute processContents="skip"/>
+  </xs:complexType>
+  <xs:complexType name="ForwardRef"/>
+  <xs:complexType name="Mapping"/>
+  <xs:simpleType name="Color">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="red"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="Positive">
+    <xs:restriction base="xs:decimal">
+      <xs:minExclusive value="0"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="Rate">
+    <xs:restriction base="xs:decimal">
+      <xs:enumeration value="1.5"/>
+    </xs:restriction>
+  </xs:simpleType>
+</xs:schema>

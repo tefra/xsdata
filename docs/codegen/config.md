@@ -351,7 +351,7 @@ Apply different naming convention per identifier.
 **Attributes**
 
 - `case`: The naming class to apply
-- `safePrefix`: Added to the name when it's reserved, `Any` becomes `AnyType`, or in
+- `safePrefix`: Added to the name when it's reserved, `Meta` becomes `MetaType`, or in
   front when it doesn't start with a letter
 
 **Cases**
@@ -403,8 +403,9 @@ You get this error when two classes have different names in the schema, but the 
 name in python. One would replace or hide the other, so the generator stops before it
 writes anything. There are two common reasons:
 
-- A name is reserved in python. `Any` becomes `AnyType`, and the schema also has a type
-  `AnyType`. The UBL, XSLT and XSD schemas have this one.
+- A name is reserved, by python or for the `Meta` of the models. An element `meta`
+  becomes `MetaType`, and the schema also has a type `MetaType`. The USLM schemas have
+  this one.
 - A substitution leads to a name that exists. The last default above turns `FooClass`
   into `FooType`, and the schema also has a `FooType`.
 
@@ -416,15 +417,15 @@ To rename one class, add a substitution to the [configuration](#create-or-update
 `^` and `$` to match only the full name:
 
 ```xml
-<Substitution type="class" search="^any$" replace="AnyElement"/>
+<Substitution type="class" search="^meta$" replace="Metadata"/>
 ```
 
 The search matches the name in the schema, with the same upper and lower case. This one
-is for `<xs:element name="any">`, from the XSLT and XSD schemas. UBL needs `^Any$`.
+is for `<xs:element name="meta">`, from the USLM schemas.
 
 If reserved names cause several clashes, change the `safePrefix` of `ClassName` in the
-[convention settings](#convention-settings) instead. With `model`, `Any` becomes
-`AnyModel`.
+[convention settings](#convention-settings) instead. With `model`, `Meta` becomes
+`MetaModel`.
 
 Only the python names change, the XML stays the same.
 

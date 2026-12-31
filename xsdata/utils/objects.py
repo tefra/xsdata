@@ -35,3 +35,8 @@ def literal_value(value: Any) -> str:
             return f"Decimal({number})"
 
     return repr(value)
+
+
+def rename_type(code: str, name: str, alias: str) -> str:
+    """Use the import alias of the type in the code of a value."""
+    return code if alias == name else code.replace(f"{name}(", f"{alias}(", 1)

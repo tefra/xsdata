@@ -20,3 +20,7 @@ class AlternativeTests(TestCase):
 
         obj.type = "foo"
         self.assertEqual(["foo"], list(obj.bases))
+
+    def test_get_restrictions(self) -> None:
+        obj = Alternative()
+        self.assertEqual({"path": [("t", obj.uid, 0, 1)]}, obj.get_restrictions())

@@ -36,6 +36,7 @@ class ClassContainerTests(FactoryTestCase):
             10: [
                 "MergeUnionEnumerations",
                 "FlattenAttributeGroups",
+                "FlattenAlternatives",
             ],
             20: [
                 "CalculateAttributePaths",

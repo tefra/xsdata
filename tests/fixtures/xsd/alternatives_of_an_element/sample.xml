@@ -1,0 +1,10 @@
+<root>
+  <shape kind="dot"><n>1</n></shape>
+  <shape><n>1</n></shape>
+  <shape kind="day"><n>1</n><i>2020-01-01</i></shape>
+  <shape kind="line" q="1"><n>1</n><i>1</i><i>2</i></shape>
+  <bare kind="dot"><n>1</n></bare>
+  <bare kind="line" q="1"><n>1</n><i>1</i></bare>
+  <unnamed kind="a" code="1" size="1"><n>1</n><a>1</a></unnamed>
+  <unnamed><n>1</n><b>1</b></unnamed>
+</root>

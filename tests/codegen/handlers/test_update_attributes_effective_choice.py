@@ -31,6 +31,28 @@ class UpdateAttributesEffectiveChoiceTests(FactoryTestCase):
                     expected, [x.restrictions.choice for x in target.attrs]
                 )
 
+    def test_process_with_alternatives(self) -> None:
+        for ids, expected in (((1, 1), [-1, None, -1]), ((1, 2), [None] * 3)):
+            with self.subTest(ids=ids):
+                target = ClassFactory.create(
+                    attrs=[
+                        AttrFactory.element(
+                            name="a",
+                            restrictions=Restrictions(
+                                places=[(("t", uid, 0, 1), ("e", index, 1, 1))]
+                            ),
+                        )
+                        for index, uid in enumerate(ids)
+                    ]
+                )
+                target.attrs.insert(1, AttrFactory.attribute(name="b"))
+
+                self.processor.process(target)
+
+                self.assertEqual(
+                    expected, [x.restrictions.choice for x in target.attrs]
+                )
+
     def test_process_ignores_attributes_and_enumerations(self) -> None:
         for create in (AttrFactory.attribute, AttrFactory.enumeration):
             with self.subTest(create=create.__name__):

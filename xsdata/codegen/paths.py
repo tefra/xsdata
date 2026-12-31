@@ -12,6 +12,7 @@ GROUP = "g"
 SEQUENCE = "s"
 CHOICE = "c"
 ELEMENT = "e"
+ALTERNATIVE = "t"
 
 Step = tuple[str, int, int, int]
 Place = tuple[Step, ...]
@@ -37,10 +38,15 @@ def steps_below(place: Place, container: int | None) -> Place:
     return place[len(steps_until(place, container)) :]
 
 
+def alternative_of(places: list[Place]) -> int | None:
+    """Return the id of the alternative type an attr belongs to, if any."""
+    return next((x[0][1] for x in places if x[0][0] == ALTERNATIVE), None)
+
+
 def is_exclusive(first: Place, second: Place) -> bool:
     """Return whether two places are in different branches of a choice."""
     shared = _shared_steps(first[:-1], second[:-1])
-    return first[:-1] != second[:-1] and bool(shared) and shared[-1][0] == CHOICE
+    return first[:-1] != second[:-1] and _is_choice(first, second, len(shared))
 
 
 def is_before(first: Place, second: Place) -> bool:
@@ -48,7 +54,7 @@ def is_before(first: Place, second: Place) -> bool:
     shared = _shared_steps(first, second)
     return (
         bool(shared)
-        and shared[-1][0] != CHOICE
+        and not _is_choice(first, second, len(shared))
         and _position(first) < _position(second)
     )
 
@@ -73,6 +79,12 @@ def is_mixed(first: list[Place], second: list[Place]) -> bool:
         orders.add(is_before(a, b) - is_before(b, a))
 
     return {1, -1} <= orders
+
+
+def _is_choice(first: Place, second: Place, shared: int) -> bool:
+    """Return whether two places split in a choice or in alternative types."""
+    split = [step[0] for x in (first, second) for step in x[shared : shared + 1]]
+    return split == [ALTERNATIVE] * 2 or (shared > 0 and first[shared - 1][0] == CHOICE)
 
 
 def _shared_steps(first: Place, second: Place) -> Place:
@@ -150,7 +162,7 @@ def _count(
         return 0, 0
 
     lows, highs = zip(*ranges, strict=True)
-    if container == CHOICE:
+    if container == CHOICE or all(step[0] == ALTERNATIVE for step in tree):
         return min(lows), max(highs)
 
     return sum(lows), sum(highs)

@@ -1,6 +1,6 @@
 from xsdata.codegen.handlers import MergeAttributes
 from xsdata.codegen.models import Restrictions
-from xsdata.models.enums import DataType
+from xsdata.models.enums import DataType, Tag
 from xsdata.utils.testing import (
     AttrFactory,
     AttrTypeFactory,
@@ -71,6 +71,23 @@ class MergeAttributesTests(FactoryTestCase):
         self.assertFalse(two.fixed)
         self.assertEqual(places, two.restrictions.places)
         self.assertEqual(["int", "float"], [x.name for x in five.types])
+
+    def test_process_with_attributes(self) -> None:
+        for default, expected in (("a", ("a", True)), ("b", (None, False))):
+            with self.subTest(default=default):
+                first = AttrFactory.native(
+                    DataType.INT, tag=Tag.ATTRIBUTE, default="a", fixed=True
+                )
+                second = first.clone()
+                second.default = default
+                second.types = [AttrTypeFactory.native(DataType.DATE)]
+                target = ClassFactory.create(attrs=[first, second])
+
+                self.processor.process(target)
+
+                self.assertEqual([first], target.attrs)
+                self.assertEqual(["int", "date"], [x.name for x in first.types])
+                self.assertEqual(expected, (first.default, first.fixed))
 
     def test_process_keeps_the_first_sequence_outside_a_choice(self) -> None:
         choice, repeated, own = ("c", 1, 1, 1), ("s", 2, 1, 3), ("e", 3, 1, 1)

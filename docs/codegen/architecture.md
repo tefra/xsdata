@@ -106,6 +106,7 @@ pass through each step before next one starts. The order of the steps is very im
 
 - [MergeUnionEnumerations][xsdata.codegen.handlers.MergeUnionEnumerations]
 - [FlattenAttributeGroups][xsdata.codegen.handlers.FlattenAttributeGroups]
+- [FlattenAlternatives][xsdata.codegen.handlers.FlattenAlternatives]
 
 ### Step: Flatten
 

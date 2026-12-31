@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" version="1.1">
+  <!-- Alternatives of global elements, with and without their own type: https://github.com/tefra/xsdata/pull/1474 -->
+  <xs:element name="root">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element ref="shape" maxOccurs="unbounded"/>
+        <xs:element ref="bare" maxOccurs="unbounded"/>
+        <xs:element ref="unnamed" maxOccurs="unbounded"/>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+  <xs:element name="shape" type="Shape">
+    <xs:alternative test="@kind='dot'" type="Dot"/>
+    <xs:alternative test="@kind='day'" type="Day"/>
+    <xs:alternative test="@kind='line'" type="Line"/>
+  </xs:element>
+  <xs:element name="bare">
+    <xs:alternative test="@kind='dot'" type="Dot"/>
+    <xs:alternative test="@kind='line'" type="Line"/>
+    <xs:alternative test="@kind='date'" type="xs:date"/>
+  </xs:element>
+  <xs:element name="unnamed">
+    <xs:alternative test="@kind='a'">
+      <xs:complexType>
+        <xs:sequence>
+          <xs:element name="n" type="xs:int"/>
+          <xs:element name="a" type="xs:int"/>
+        </xs:sequence>
+        <xs:attribute name="kind"/>
+        <xs:attribute name="code" type="xs:int" use="required"/>
+        <xs:attributeGroup ref="Size"/>
+      </xs:complexType>
+    </xs:alternative>
+    <xs:alternative>
+      <xs:complexType>
+        <xs:sequence>
+          <xs:element name="n" type="xs:int"/>
+          <xs:element name="b" type="xs:int"/>
+        </xs:sequence>
+      </xs:complexType>
+    </xs:alternative>
+  </xs:element>
+  <xs:attributeGroup name="Size">
+    <xs:attribute name="size" type="xs:int" use="required"/>
+  </xs:attributeGroup>
+  <xs:complexType name="Shape">
+    <xs:sequence>
+      <xs:element name="n" type="xs:int"/>
+    </xs:sequence>
+    <xs:attribute name="kind"/>
+  </xs:complexType>
+  <xs:complexType name="Dot">
+    <xs:complexContent>
+      <xs:restriction base="Shape">
+        <xs:sequence>
+          <xs:element name="n" type="xs:int"/>
+        </xs:sequence>
+      </xs:restriction>
+    </xs:complexContent>
+  </xs:complexType>
+  <xs:complexType name="Day">
+    <xs:complexContent>
+      <xs:extension base="Shape">
+        <xs:sequence>
+          <xs:element name="i" type="xs:date"/>
+        </xs:sequence>
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+  <xs:complexType name="Line">
+    <xs:complexContent>
+      <xs:extension base="Shape">
+        <xs:sequence>
+          <xs:element name="i" type="xs:int" maxOccurs="unbounded"/>
+        </xs:sequence>
+        <xs:attribute name="q" type="xs:int" use="required"/>
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+</xs:schema>

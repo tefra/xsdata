@@ -348,6 +348,8 @@ class SchemaMapper:
 
         if obj.class_name in (Tag.ELEMENT, Tag.ANY, Tag.GROUP):
             restrictions.merge(parent_restrictions)
+        elif obj.class_name in (Tag.ATTRIBUTE, Tag.ATTRIBUTE_GROUP):
+            restrictions.path = parent_restrictions.path
 
         name = obj.real_name
         target.attrs.append(

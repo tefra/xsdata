@@ -39,6 +39,10 @@ class PathsTests(TestCase):
         )
         self.assertFalse(paths.is_exclusive((first, own), (second, own)))
 
+        one, two = ("t", 5, 0, 1), ("t", 6, 0, 1)
+        self.assertTrue(paths.is_exclusive((one, seq, own), (two, seq, own)))
+        self.assertFalse(paths.is_exclusive((one, first, own), (one, second, own)))
+
     def test_is_before(self) -> None:
         seq, choice = ("s", 1, 1, 1), ("c", 2, 1, 1)
         first, second = ("e", 3, 1, 1), ("e", 4, 1, 1)
@@ -50,6 +54,9 @@ class PathsTests(TestCase):
         self.assertTrue(paths.is_before((seq, *substitute), (seq, second)))
         self.assertFalse(paths.is_before((seq, choice, first), (seq, choice, second)))
         self.assertFalse(paths.is_before((first,), (second,)))
+
+        one, two = ("t", 5, 0, 1), ("t", 6, 0, 1)
+        self.assertFalse(paths.is_before((one, first), (two, second)))
 
     def test_is_mixed(self) -> None:
         seq, many = ("s", 1, 1, 1), ("s", 2, 0, 3)
@@ -88,6 +95,14 @@ class PathsTests(TestCase):
         self.assertEqual((0, 3), paths.occurrences(tree, [b1, b2]))
         self.assertEqual((1, 6), paths.occurrences(tree, [b1, c, b2]))
         self.assertEqual((3, 8), paths.occurrences(tree, content))
+
+    def test_occurrences_of_alternatives(self) -> None:
+        one, two = ("t", 1, 0, 1), ("t", 2, 0, 1)
+        content = [(one, ("e", 0, 1, 1)), (two, ("e", 1, 1, 1)), (two, ("e", 2, 1, 1))]
+        tree = paths.build_tree(content)
+
+        self.assertEqual((0, 1), paths.occurrences(tree, content[:2]))
+        self.assertEqual((0, 2), paths.occurrences(tree, content))
 
     def test_occurrences_ignores_prohibited_options(self) -> None:
         choice = ("c", 1, 1, 1)

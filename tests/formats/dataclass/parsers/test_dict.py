@@ -859,6 +859,9 @@ class DictDecoderTests(FactoryTestCase):
         )
         self.decoder.config.globalns = {"Item": Item}
 
+        data = {"qname": "one", "type": "Sub", "value": {"x": 1}}
+        self.assertIs(Sub, type(self.decoder.bind_dataclass(data, Item).value))
+
         for name, xsi_type, clazz in (
             ("one", "Item", Item),
             ("one", "Sub", Sub),

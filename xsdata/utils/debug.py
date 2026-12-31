@@ -21,10 +21,14 @@ def convert(obj: Any) -> Any:
         return list(map(convert, obj))
 
     if isinstance(obj, dict):
-        return {convert(key): convert(value) for key, value in obj.items()}
+        return {str(convert(key)): convert(value) for key, value in obj.items()}
 
     if hasattr(obj, "__slots__") and obj.__slots__:
-        return {name: convert(getattr(obj, name)) for name in obj.__slots__}
+        return {
+            name: convert(getattr(obj, name))
+            for name in obj.__slots__
+            if not name.startswith("_")
+        }
 
     if isinstance(obj, type):
         return f"{obj.__module__}.{obj.__qualname__}"

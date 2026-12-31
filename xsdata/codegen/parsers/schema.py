@@ -1,3 +1,4 @@
+import copy
 import sys
 from dataclasses import dataclass, field
 from typing import Any
@@ -203,13 +204,23 @@ class SchemaParser(UserXmlParser):
         Assign the schema's default open content in the extension or
         restriction instance, if it doesn't define its own.
 
+        An extension without elements has the content of its base type, which
+        can be in another schema, so the wildcard is only marked.
+
         Args:
             obj: The xsd complex content instance
         """
         if isinstance(obj, xsd.ComplexContent):
             child = obj.extension or obj.restriction
-            if child and not child.open_content:
-                child.open_content = self.default_open_content
+            default = self.default_open_content
+            if not child or child.open_content or not default:
+                return
+
+            if default.applies_to_empty or self.has_elements(child):
+                child.open_content = default
+            elif obj.extension:
+                child.open_content = copy.deepcopy(default)
+                child.open_content.any.needs_content = True
 
     @classmethod
     def end_open_content(cls, obj: T):

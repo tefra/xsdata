@@ -8,6 +8,7 @@ from xsdata.models.mixins import TypeRef
 from xsdata.models.xsd import (
     Alternative,
     Annotation,
+    Any,
     Attribute,
     AttributeGroup,
     Choice,
@@ -335,6 +336,15 @@ class SchemaMapperTests(FactoryTestCase):
         self.assertEqual({"bar": "foo", "foo": "bar"}, item.ns_map)
         mock_build_attr_types.assert_called_once_with(item, attribute)
         mock_element_namespace.assert_called_once_with(attribute, item.target_namespace)
+
+    def test_build_class_attribute_with_default_open_content(self) -> None:
+        item = ClassFactory.create()
+        wildcard = Any()
+        wildcard.needs_content = True
+
+        SchemaMapper.build_class_attribute(item, wildcard, Restrictions())
+        SchemaMapper.build_class_attribute(item, Any(), Restrictions())
+        self.assertEqual([True, False], [attr.needs_content for attr in item.attrs])
 
     @mock.patch.object(Attribute, "attr_types", new_callable=mock.PropertyMock)
     @mock.patch.object(SchemaMapper, "build_inner_classes")

@@ -14,6 +14,7 @@ from xsdata.models.xsd import (
     ComplexType,
     DefaultOpenContent,
     Element,
+    Extension,
     Group,
     Import,
     Include,
@@ -317,6 +318,10 @@ class SchemaParserTests(TestCase):
         self.assertIsNone(obj.form)
 
     def test_end_complex_content(self) -> None:
+        content = ComplexContent(extension=Extension())
+        self.parser.end_complex_content(content)
+        self.assertIsNone(content.extension.open_content)
+
         schema = self.parser.from_string(
             """<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
               <xs:defaultOpenContent><xs:any/></xs:defaultOpenContent>
@@ -338,16 +343,32 @@ class SchemaParserTests(TestCase):
                   <xs:extension base="text"><xs:openContent mode="none"/></xs:extension>
                 </xs:complexContent>
               </xs:complexType>
+              <xs:complexType name="with_elements">
+                <xs:complexContent>
+                  <xs:restriction base="text">
+                    <xs:sequence><xs:element name="a"/></xs:sequence>
+                  </xs:restriction>
+                </xs:complexContent>
+              </xs:complexType>
             </xs:schema>"""
         )
         default = schema.default_open_content
-        text, extended, restricted, own = schema.complex_types
+        text, extended, restricted, own, with_elements = schema.complex_types
 
         self.assertIsNone(schema.simple_types[0].restriction.open_content)
         self.assertIsNone(text.simple_content.extension.open_content)
-        self.assertIs(default, extended.complex_content.extension.open_content)
-        self.assertIs(default, restricted.complex_content.restriction.open_content)
+        self.assertTrue(
+            extended.complex_content.extension.open_content.any.needs_content
+        )
+        self.assertFalse(default.any.needs_content)
+        self.assertIsNone(restricted.complex_content.restriction.open_content)
         self.assertEqual(Mode.NONE, own.complex_content.extension.open_content.mode)
+        self.assertIs(default, with_elements.complex_content.restriction.open_content)
+
+        default.applies_to_empty = True
+        self.parser.end_complex_content(ComplexContent())
+        self.parser.end_complex_content(restricted.complex_content)
+        self.assertIs(default, restricted.complex_content.restriction.open_content)
 
     def test_end_open_content(self) -> None:
         open_content = OpenContent()

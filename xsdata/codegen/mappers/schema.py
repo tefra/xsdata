@@ -361,6 +361,7 @@ class SchemaMapper:
                 help=obj.display_help,
                 namespace=cls.element_namespace(obj, target.target_namespace),
                 restrictions=restrictions,
+                needs_content=getattr(obj, "needs_content", False),
             )
         )
 

@@ -146,6 +146,24 @@ class FlattenAlternativesTests(FactoryTestCase):
 
                 self.assertEqual(expected, implied in target.attrs)
 
+    def test_process_with_itself_as_base(self) -> None:
+        self.processor.container.step = Steps.UNGROUP
+        item = self.add_type(
+            "item", AttrFactory.any(needs_content=True), base="{a}item"
+        )
+
+        self.processor.process(self.create_element("{a}item"))
+
+        self.assertEqual([], item.extensions)
+        self.assertEqual([], item.attrs)
+
+        extension = ExtensionFactory.reference("{a}item", tag=Tag.EXTENSION)
+        same_name = ClassFactory.create(
+            qname="{a}item", tag=Tag.ELEMENT, extensions=[extension]
+        )
+        self.processor.process(same_name)
+        self.assertEqual([extension], same_name.extensions)
+
     def test_process_with_default_open_content_of_alternative(self) -> None:
         self.processor.container.step = Steps.UNGROUP
         self.add_type("empty", AttrFactory.any(needs_content=True))

@@ -1,3 +1,4 @@
+import re
 from collections import namedtuple
 from unittest import mock
 
@@ -58,7 +59,7 @@ class FiltersTests(FactoryTestCase):
         self.obj_nested_nested_nested = obj_nested_nested_nested
 
     def test_class_name(self) -> None:
-        self.filters.substitutions[ObjectType.CLASS]["Abc"] = "Cba"
+        self.filters.substitutions[ObjectType.CLASS][re.compile("Abc")] = "Cba"
 
         self.assertEqual("XsString", self.filters.class_name("xs:string"))
         self.assertEqual("FooBarBam", self.filters.class_name("foo:bar_bam"))
@@ -201,7 +202,7 @@ class FiltersTests(FactoryTestCase):
         self.assertEqual(["@c", "@b", "@d"], expected)
 
     def test_field_name(self) -> None:
-        self.filters.substitutions[ObjectType.FIELD]["abc"] = "cba"
+        self.filters.substitutions[ObjectType.FIELD][re.compile("abc")] = "cba"
 
         self.assertEqual("value", self.filters.field_name("", "cls"))
         self.assertEqual("foo", self.filters.field_name("foo", "cls"))
@@ -217,7 +218,7 @@ class FiltersTests(FactoryTestCase):
         self.assertEqual("foo", self.filters.field_name("@foo", "cls"))
 
     def test_constant_name(self) -> None:
-        self.filters.substitutions[ObjectType.FIELD]["ABC"] = "CBA"
+        self.filters.substitutions[ObjectType.FIELD][re.compile("ABC")] = "CBA"
 
         self.assertEqual("VALUE", self.filters.constant_name("", "cls"))
         self.assertEqual("FOO", self.filters.constant_name("foo", "cls"))
@@ -231,7 +232,7 @@ class FiltersTests(FactoryTestCase):
 
     def test_module_name(self) -> None:
         self.filters.substitutions[ObjectType.MODULE].update(
-            {"http://pypi.org/project/xsdata/": "xsdata"}
+            {re.compile("http://pypi.org/project/xsdata/"): "xsdata"}
         )
 
         self.assertEqual("foo_bar", self.filters.module_name("fooBar"))
@@ -245,8 +246,8 @@ class FiltersTests(FactoryTestCase):
         )
 
     def test_package_name(self) -> None:
-        self.filters.substitutions[ObjectType.PACKAGE]["bam"] = "boom"
-        self.filters.substitutions[ObjectType.PACKAGE]["abc"] = "a.b.c"
+        self.filters.substitutions[ObjectType.PACKAGE][re.compile("bam")] = "boom"
+        self.filters.substitutions[ObjectType.PACKAGE][re.compile("abc")] = "a.b.c"
 
         self.assertEqual(
             "foo.bar_bar.pkg_1", self.filters.package_name("Foo.BAR_bar.1")
@@ -278,7 +279,8 @@ class FiltersTests(FactoryTestCase):
         self.assertEqual("Alias", self.filters.constant_value(attr))
 
     def test_apply_substitutions_with_regexes(self) -> None:
-        self.filters.substitutions[ObjectType.CLASS]["(.*)Class"] = "\\1Type"
+        pattern = re.compile("(.*)Class")
+        self.filters.substitutions[ObjectType.CLASS][pattern] = "\\1Type"
 
         actual = self.filters.apply_substitutions("FooClass", ObjectType.CLASS)
         self.assertEqual("FooType", actual)
@@ -1224,9 +1226,9 @@ class FiltersTests(FactoryTestCase):
 
         expected_substitutions = {
             ObjectType.CLASS: {},
-            ObjectType.FIELD: {"k": "l"},
+            ObjectType.FIELD: {re.compile("k"): "l"},
             ObjectType.MODULE: {},
-            ObjectType.PACKAGE: {"m": "n"},
+            ObjectType.PACKAGE: {re.compile("m"): "n"},
         }
         self.assertEqual(expected_substitutions, filters.substitutions)
 

@@ -11,7 +11,7 @@ for path in sorted(src.rglob("*.py")):
 
     parts = tuple(module_path.parts)
 
-    if parts[-1] in ("__init__", "__main__"):
+    if parts[-1] in ("__init__", "__main__", "bindings"):
         continue
 
     doc_path = path.relative_to(src).with_suffix(".md")

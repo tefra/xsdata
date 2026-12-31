@@ -829,10 +829,10 @@ class EventGenerator:
                 writer, value.value, namespace, qname=qname, xsi_type=xsi_type
             )
 
-        datatype = DataType.from_value(value.value)
+        xsi_type = value.type or str(DataType.from_value(value.value))
 
         writer.start_tag(value.qname)
-        writer.add_attribute(QNames.XSI_TYPE, QName(str(datatype)))
+        writer.add_attribute(QNames.XSI_TYPE, QName(xsi_type))
         writer.set_data(value.value)
         writer.end_tag(value.qname)
         return None

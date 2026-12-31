@@ -1,3 +1,429 @@
+## 27.1 (2027-01-01)
+
+**Breaking changes, after generating the models again**
+
+- Require compound fields and single options of a choice when the schema requires them
+  ([#1357](https://github.com/tefra/xsdata/pull/1357),
+  [#1360](https://github.com/tefra/xsdata/pull/1360),
+  [#1375](https://github.com/tefra/xsdata/pull/1375))
+- With `--compound-fields`, merge elements that repeat or can come in any order, like
+  `(a,b?)*`, into one compound field that keeps their order. Some fields get a new name,
+  and single values can become lists
+  ([#1357](https://github.com/tefra/xsdata/pull/1357),
+  [#1359](https://github.com/tefra/xsdata/pull/1359),
+  [#1360](https://github.com/tefra/xsdata/pull/1360),
+  [#1444](https://github.com/tefra/xsdata/pull/1444))
+- Only accept the options a restricted class allows in its compound fields, and use its
+  narrower types ([#1363](https://github.com/tefra/xsdata/pull/1363),
+  [#1374](https://github.com/tefra/xsdata/pull/1374),
+  [#1380](https://github.com/tefra/xsdata/pull/1380))
+- Generate a wrapper class for each list in a compound field with several lists
+  ([#1379](https://github.com/tefra/xsdata/pull/1379))
+- Generate lists and optional fields for the `*`, `+` and `?` of DTD groups
+  ([#1369](https://github.com/tefra/xsdata/pull/1369))
+- Move classes that extend one of their outer classes to the top level, and keep the
+  class of required elements with a default
+  ([#1358](https://github.com/tefra/xsdata/pull/1358))
+- Use the safe prefix of `ConstantName` for enum members, not the one of `FieldName`
+  ([#1389](https://github.com/tefra/xsdata/pull/1389))
+- Generate numbers for enumeration members and fixed values in any spelling, like `02`
+  or `1267.43233E12`, they were strings. They are written in the usual form, `02` as `2`
+  ([#1488](https://github.com/tefra/xsdata/pull/1488))
+- Rename generated wrapper fields after the wrapper element, and clashing classes in
+  package exports ([#1282](https://github.com/tefra/xsdata/pull/1282),
+  [#1296](https://github.com/tefra/xsdata/pull/1296),
+  [#1297](https://github.com/tefra/xsdata/pull/1297))
+- Generate `None` in more type hints of the types used by nillable elements, and typed
+  objects in mixed type extensions ([#1347](https://github.com/tefra/xsdata/pull/1347),
+  [#1349](https://github.com/tefra/xsdata/pull/1349))
+- Generate RPC responses named after the operation, `QName` SOAP fault codes, optional
+  headers in responses that can have faults, and `object | None` for the fault `detail`
+  if the WSDL declares no faults. The services of multiple WSDLs get their own namespace
+  ([#1306](https://github.com/tefra/xsdata/pull/1306),
+  [#1310](https://github.com/tefra/xsdata/pull/1310),
+  [#1311](https://github.com/tefra/xsdata/pull/1311),
+  [#1465](https://github.com/tefra/xsdata/pull/1465),
+  [#1472](https://github.com/tefra/xsdata/pull/1472))
+- Generate the unnamed types of a group once, as top level classes named after the
+  group, and rename the unnamed enumerations in unions and lists. With
+  `--unnest-classes`, use the base class in place of classes that add nothing to it
+  ([#1341](https://github.com/tefra/xsdata/pull/1341),
+  [#1483](https://github.com/tefra/xsdata/pull/1483))
+- Order the fields to fit all the branches of a choice, the XML could have the wrong
+  order. It also changes the `repr`, the JSON output and the names of some compound
+  fields ([#1426](https://github.com/tefra/xsdata/pull/1426),
+  [#1444](https://github.com/tefra/xsdata/pull/1444))
+- Keep all the classes when namespaces share a package. With the `namespaces` and
+  `namespace-clusters` structures, the import paths change for namespaces that start
+  with `https://` or have a dot after the domain, add a package substitution to keep the
+  old ones ([#1427](https://github.com/tefra/xsdata/pull/1427),
+  [#1428](https://github.com/tefra/xsdata/pull/1428))
+- Stop when two classes in a module or package have the same name, or when types from
+  different modules depend on each other, add a class substitution or use
+  `--structure-style clusters` ([#1427](https://github.com/tefra/xsdata/pull/1427),
+  [#1430](https://github.com/tefra/xsdata/pull/1430))
+- Keep the schema name of classes like `Any`, `Decimal` and `Union`, they were
+  `AnyType`, `DecimalType` and `UnionType`, and rename fields named `bytes`, `tuple` and
+  `dataclass`. `from models import *` can now hide your own `Any` or `Decimal`
+  ([#1477](https://github.com/tefra/xsdata/pull/1477))
+- Generate patterns as Python regular expressions that match the whole value
+  ([#1410](https://github.com/tefra/xsdata/pull/1410))
+- Generate booleans with the pattern `true|false` as `bool`, not `str`, and unions of
+  enumerations and lists of them as lists
+  ([#1471](https://github.com/tefra/xsdata/pull/1471),
+  [#1482](https://github.com/tefra/xsdata/pull/1482))
+- Support `xs:alternative` types on global elements. Elements without their own type get
+  all the fields as optional, and don't extend the alternatives any more
+  ([#1474](https://github.com/tefra/xsdata/pull/1474))
+- Generate `xs:openContent` as a list, together with the declared elements if compound
+  fields are on, and leave the `any_element` field out of types that can't have elements
+  ([#1471](https://github.com/tefra/xsdata/pull/1471),
+  [#1474](https://github.com/tefra/xsdata/pull/1474),
+  [#1475](https://github.com/tefra/xsdata/pull/1475))
+- Support DTDs that declare their namespace on the root element. Documents without the
+  `xmlns` need `load_dtd=True` with lxml
+  ([#1450](https://github.com/tefra/xsdata/pull/1450))
+- Read back the XML and JSON samples the models were made from. `str | int` becomes
+  `str`, and for XML `str | B` becomes `B` with the text in `value`. Some required
+  fields become optional ([#1415](https://github.com/tefra/xsdata/pull/1415),
+  [#1424](https://github.com/tefra/xsdata/pull/1424))
+
+**Breaking changes, when running xsdata**
+
+- Replace `--ignore-patterns` with `--ignore-restrictions`, in a config file set
+  `IgnoreRestrictions` by hand ([#1411](https://github.com/tefra/xsdata/pull/1411))
+- Stop on broken config files, invalid substitutions and a `--config` path that doesn't
+  exist, and warn about unknown options
+  ([#1425](https://github.com/tefra/xsdata/pull/1425),
+  [#1455](https://github.com/tefra/xsdata/pull/1455))
+- Replace the date of `--include-header` with a hash of the generated code
+  ([#1457](https://github.com/tefra/xsdata/pull/1457))
+- Add the query of the URL to the names of downloaded files, `Service.svc?wsdl` is saved
+  as `Service_wsdl.svc` ([#1443](https://github.com/tefra/xsdata/pull/1443))
+
+**Breaking changes, when parsing and writing**
+
+- Parse nil elements with a class type as empty objects, with a default as `None`, and
+  in wildcards as `AnyElement` without text. Parse empty nillable strings as `""`, not
+  `None`, and leave out absent optional nillable elements when writing
+  ([#1347](https://github.com/tefra/xsdata/pull/1347),
+  [#1349](https://github.com/tefra/xsdata/pull/1349),
+  [#1378](https://github.com/tefra/xsdata/pull/1378),
+  [#1471](https://github.com/tefra/xsdata/pull/1471),
+  [#1476](https://github.com/tefra/xsdata/pull/1476),
+  [#1480](https://github.com/tefra/xsdata/pull/1480))
+- Parse untyped elements of a compound field as `AnyElement` or `DerivedElement` if
+  another option has the same python type
+  ([#1376](https://github.com/tefra/xsdata/pull/1376))
+- Keep attributes only in their own field or in `any_attributes`, not also in the
+  `attributes` of the wildcard value
+  ([#1377](https://github.com/tefra/xsdata/pull/1377))
+- Reject XML elements that don't match their fixed value
+  ([#1344](https://github.com/tefra/xsdata/pull/1344))
+- Compare dates and times on the timeline, values with and without a timezone are never
+  equal ([#1307](https://github.com/tefra/xsdata/pull/1307),
+  [#1342](https://github.com/tefra/xsdata/pull/1342))
+- Expand unprefixed `xsi:type` values in wildcard attributes to `{uri}name`
+  ([#1347](https://github.com/tefra/xsdata/pull/1347))
+- Raise a `ParserError` for broken XML and external entities with lxml, and for failed
+  XML inclusions. Set `recover=True` to read broken XML like before
+  ([#1438](https://github.com/tefra/xsdata/pull/1438))
+- Raise a `ParserError` for missing required elements and attributes, not a `TypeError`,
+  and for unknown elements inside simple elements, not an `XmlContextError`
+  ([#1439](https://github.com/tefra/xsdata/pull/1439),
+  [#1451](https://github.com/tefra/xsdata/pull/1451))
+- Raise a `SerializerError` for objects that match none of the choices of a compound
+  field ([#1442](https://github.com/tefra/xsdata/pull/1442))
+- Check the attributes of simple and wrapper elements too with
+  `fail_on_unknown_attributes` ([#1439](https://github.com/tefra/xsdata/pull/1439))
+- Resolve `##other` and `##targetNamespace` against the schema that declares them, and
+  don't match names without a namespace with `##other`
+  ([#1440](https://github.com/tefra/xsdata/pull/1440),
+  [#1442](https://github.com/tefra/xsdata/pull/1442))
+- Keep the `xsi:type` of simple values in wildcards in `DerivedElement.type`, and write
+  untyped floats as `xs:double` ([#1480](https://github.com/tefra/xsdata/pull/1480),
+  [#1482](https://github.com/tefra/xsdata/pull/1482))
+- Match the `type` of derived values in JSON with the class of the field, also at the
+  root, and find wrapped fields only by their wrapper
+  ([#1433](https://github.com/tefra/xsdata/pull/1433),
+  [#1452](https://github.com/tefra/xsdata/pull/1452),
+  [#1484](https://github.com/tefra/xsdata/pull/1484))
+- Wait 30 seconds for SOAP responses by default, it was 2
+  ([#1423](https://github.com/tefra/xsdata/pull/1423))
+
+**Breaking changes, for custom code and plugins**
+
+- Write XML without events, custom serializers and writers have to change their
+  `convert_*`, `generate` and `write` methods, and `XmlWriterEvent` is gone
+  ([#1368](https://github.com/tefra/xsdata/pull/1368))
+- Set `ParserConfig.class_factory` to `None` by default and remove
+  `default_class_factory`, call `clazz(**params)` in custom factories instead
+  ([#1362](https://github.com/tefra/xsdata/pull/1362))
+- Remove `RecordParser`, `ContainerInterface`, `package_path`, `module_path`,
+  `evaluate_attribute`, `SchemaParser.start_schema` and
+  `XmlMetaBuilder.find_declared_class`, and rename the `ruff.toml` of the generated code
+  to `generated.toml` ([#1387](https://github.com/tefra/xsdata/pull/1387),
+  [#1388](https://github.com/tefra/xsdata/pull/1388),
+  [#1398](https://github.com/tefra/xsdata/pull/1398),
+  [#1467](https://github.com/tefra/xsdata/pull/1467),
+  [#1468](https://github.com/tefra/xsdata/pull/1468),
+  [#1470](https://github.com/tefra/xsdata/pull/1470))
+- Reject unknown arguments in `XmlVar` and `XmlMeta`
+  ([#1388](https://github.com/tefra/xsdata/pull/1388))
+- Copy the codegen models with `clone()`, not `deepcopy`, and add `clone_nested()` to
+  your own models with nested ones ([#1383](https://github.com/tefra/xsdata/pull/1383))
+- Require lxml 6.2.1 and ruff 0.13. Upgrade lxml also if you install it without the
+  `lxml` extra, older versions can crash Python or read local files
+  ([#1283](https://github.com/tefra/xsdata/pull/1283),
+  [#1394](https://github.com/tefra/xsdata/pull/1394),
+  [#1438](https://github.com/tefra/xsdata/pull/1438))
+- Change the arguments of `AbstractGenerator.render_header`,
+  `DataclassGenerator.validate_imports`, `ClassUtils.find_nested` and
+  `ClassContainer.find_inner`, and use compiled patterns as the keys of
+  `Filters.substitutions` ([#1434](https://github.com/tefra/xsdata/pull/1434),
+  [#1454](https://github.com/tefra/xsdata/pull/1454),
+  [#1457](https://github.com/tefra/xsdata/pull/1457),
+  [#1462](https://github.com/tefra/xsdata/pull/1462))
+- Raise `CodegenError` in `GeneratorConfig.read`, not `ParserError`
+  ([#1425](https://github.com/tefra/xsdata/pull/1425))
+- Make the SOAP `Client` generic, strict type checks need `Client[Any]` or the type of
+  the service ([#1423](https://github.com/tefra/xsdata/pull/1423))
+
+**Features**
+
+- Support SOAP 1.2 bindings in the code generator and the client
+  ([#1294](https://github.com/tefra/xsdata/pull/1294))
+- Accept multiple sources in the generate command
+  ([#1315](https://github.com/tefra/xsdata/pull/1315))
+- Load the files a DTD includes, and support DTDs in the download command
+  ([#1370](https://github.com/tefra/xsdata/pull/1370),
+  [#1394](https://github.com/tefra/xsdata/pull/1394))
+- Add the `fail_on_unexpected_root` parser option
+  ([#1290](https://github.com/tefra/xsdata/pull/1290),
+  [#1393](https://github.com/tefra/xsdata/pull/1393))
+- Add the `globalns` parser option ([#1390](https://github.com/tefra/xsdata/pull/1390),
+  [#1391](https://github.com/tefra/xsdata/pull/1391))
+- Let plugins create the parsed models with `ClassType.create`
+  ([#1362](https://github.com/tefra/xsdata/pull/1362))
+- Support `NewType` annotations in dataclass bindings
+  ([#1249](https://github.com/tefra/xsdata/pull/1249))
+- Add `xsdata.bindings` to import the parsers, serializers and their configs from one
+  place ([#1486](https://github.com/tefra/xsdata/pull/1486))
+- Read the records of big documents one by one with `iterparse`
+  ([#1423](https://github.com/tefra/xsdata/pull/1423))
+- Add `username_token` for WS-Security headers, and return the type of the response from
+  `Client.send` ([#1423](https://github.com/tefra/xsdata/pull/1423))
+- Add the `on_skip` parser option to report the unknown content the parser skips
+  ([#1456](https://github.com/tefra/xsdata/pull/1456))
+- Add the `recover` and `huge_tree` parser options for lxml
+  ([#1438](https://github.com/tefra/xsdata/pull/1438))
+- Generate `id` and `idref` metadata for `xs:ID`, `xs:IDREF` and `xs:IDREFS` fields
+  ([#1405](https://github.com/tefra/xsdata/pull/1405))
+- Read and download WSDL files that are split in parts
+  ([#1443](https://github.com/tefra/xsdata/pull/1443))
+- Support policy references, multipart responses, the W3C SOAP 1.2 transport, and
+  headers and fault details the WSDL doesn't declare
+  ([#1465](https://github.com/tefra/xsdata/pull/1465),
+  [#1472](https://github.com/tefra/xsdata/pull/1472))
+
+**Improvements**
+
+- Count min and max occurs from every place of an element in the schema
+  ([#1357](https://github.com/tefra/xsdata/pull/1357),
+  [#1360](https://github.com/tefra/xsdata/pull/1360))
+- Keep nil elements and their attributes, and accept all `xsi:nil` boolean values
+  ([#1347](https://github.com/tefra/xsdata/pull/1347),
+  [#1349](https://github.com/tefra/xsdata/pull/1349),
+  [#1378](https://github.com/tefra/xsdata/pull/1378))
+- Keep the attributes and children of untyped elements
+  ([#1377](https://github.com/tefra/xsdata/pull/1377))
+- Generate the right types for nested unions and lists, untyped elements and
+  `xs:anyType` extensions ([#1295](https://github.com/tefra/xsdata/pull/1295),
+  [#1339](https://github.com/tefra/xsdata/pull/1339),
+  [#1347](https://github.com/tefra/xsdata/pull/1347),
+  [#1357](https://github.com/tefra/xsdata/pull/1357))
+- Compile schemas without a target namespace once for each namespace that includes them
+  ([#1279](https://github.com/tefra/xsdata/pull/1279),
+  [#1281](https://github.com/tefra/xsdata/pull/1281))
+- Follow the XML rules for dates, numbers and enums
+  ([#1271](https://github.com/tefra/xsdata/pull/1271),
+  [#1272](https://github.com/tefra/xsdata/pull/1272),
+  [#1304](https://github.com/tefra/xsdata/pull/1304),
+  [#1305](https://github.com/tefra/xsdata/pull/1305),
+  [#1314](https://github.com/tefra/xsdata/pull/1314))
+- Skip plain HTTP bindings, and reject WSDL 2.0 with a clear error
+  ([#1310](https://github.com/tefra/xsdata/pull/1310),
+  [#1356](https://github.com/tefra/xsdata/pull/1356))
+- Raise a clear error for JSON objects in plain fields
+  ([#1367](https://github.com/tefra/xsdata/pull/1367))
+- Apply more ruff rules to generated code
+  ([#1283](https://github.com/tefra/xsdata/pull/1283))
+- Add the line number to parser errors, and name the missing elements and attributes
+  ([#1406](https://github.com/tefra/xsdata/pull/1406),
+  [#1451](https://github.com/tefra/xsdata/pull/1451))
+- Keep paragraphs, lists and html readable in docstrings
+  ([#1421](https://github.com/tefra/xsdata/pull/1421))
+- Explain how to fix circular dependencies, and delete the files of the failed run
+  ([#1422](https://github.com/tefra/xsdata/pull/1422))
+- Warn when a schema needs compound fields and they are off
+  ([#1444](https://github.com/tefra/xsdata/pull/1444))
+- Leave the files xsdata didn't generate alone, and use the ruff installed with xsdata
+  ([#1436](https://github.com/tefra/xsdata/pull/1436),
+  [#1454](https://github.com/tefra/xsdata/pull/1454))
+- Reload the sources of `--cache` when a local file changes
+  ([#1457](https://github.com/tefra/xsdata/pull/1457))
+- Skip needless duplicate type warnings, and show the warnings when a command fails
+  ([#1407](https://github.com/tefra/xsdata/pull/1407),
+  [#1470](https://github.com/tefra/xsdata/pull/1470))
+- Recognize schemas, WSDLs and samples with an unknown file extension
+  ([#1424](https://github.com/tefra/xsdata/pull/1424))
+- Parse text streams with lxml ([#1419](https://github.com/tefra/xsdata/pull/1419))
+- Write characters the encoding doesn't have as references with the native writer
+  ([#1480](https://github.com/tefra/xsdata/pull/1480))
+- Keep the type of binary values in the `PycodeSerializer`
+  ([#1481](https://github.com/tefra/xsdata/pull/1481))
+
+**Fixes**
+
+- Keep text, whitespace, carriage returns and typed values that were lost or changed,
+  also in fields that take a class or a simple type, and with internal entities in lxml
+  ([#1293](https://github.com/tefra/xsdata/pull/1293),
+  [#1325](https://github.com/tefra/xsdata/pull/1325),
+  [#1340](https://github.com/tefra/xsdata/pull/1340),
+  [#1346](https://github.com/tefra/xsdata/pull/1346),
+  [#1347](https://github.com/tefra/xsdata/pull/1347),
+  [#1350](https://github.com/tefra/xsdata/pull/1350),
+  [#1381](https://github.com/tefra/xsdata/pull/1381),
+  [#1415](https://github.com/tefra/xsdata/pull/1415),
+  [#1416](https://github.com/tefra/xsdata/pull/1416),
+  [#1417](https://github.com/tefra/xsdata/pull/1417),
+  [#1438](https://github.com/tefra/xsdata/pull/1438),
+  [#1439](https://github.com/tefra/xsdata/pull/1439))
+- Keep the namespaces of attributes, QName values and wrapper and union elements
+  ([#1286](https://github.com/tefra/xsdata/pull/1286),
+  [#1301](https://github.com/tefra/xsdata/pull/1301),
+  [#1329](https://github.com/tefra/xsdata/pull/1329),
+  [#1343](https://github.com/tefra/xsdata/pull/1343))
+- Keep the schema defaults of compound fields, empty elements and DTD attributes
+  ([#1347](https://github.com/tefra/xsdata/pull/1347),
+  [#1357](https://github.com/tefra/xsdata/pull/1357),
+  [#1358](https://github.com/tefra/xsdata/pull/1358))
+- Keep nillable elements of simple types, and skip the text field in mixed content
+  choices ([#1318](https://github.com/tefra/xsdata/pull/1318),
+  [#1345](https://github.com/tefra/xsdata/pull/1345))
+- Keep fields that types nested in their base type inherit
+  ([#1358](https://github.com/tefra/xsdata/pull/1358))
+- Bind falsy values and empty content to union fields and enums
+  ([#1309](https://github.com/tefra/xsdata/pull/1309),
+  [#1317](https://github.com/tefra/xsdata/pull/1317))
+- Bind and write the values of compound and wrapped fields to the right element
+  ([#1357](https://github.com/tefra/xsdata/pull/1357))
+- Write empty and single `xs:list` values that were dropped or failed
+  ([#1347](https://github.com/tefra/xsdata/pull/1347),
+  [#1348](https://github.com/tefra/xsdata/pull/1348),
+  [#1352](https://github.com/tefra/xsdata/pull/1352),
+  [#1355](https://github.com/tefra/xsdata/pull/1355),
+  [#1379](https://github.com/tefra/xsdata/pull/1379))
+- Resolve elements and types with the same name
+  ([#1298](https://github.com/tefra/xsdata/pull/1298))
+- Stop merging unrelated choices into one field, and fix the `--cache` option for WSDLs
+  ([#1356](https://github.com/tefra/xsdata/pull/1356),
+  [#1365](https://github.com/tefra/xsdata/pull/1365))
+- Fix WSDL message namespaces, SOAP headers, import aliases and the client parser config
+  ([#1308](https://github.com/tefra/xsdata/pull/1308),
+  [#1311](https://github.com/tefra/xsdata/pull/1311),
+  [#1321](https://github.com/tefra/xsdata/pull/1321))
+- Fix JSON, frozen and slots round trips, and `PycodeSerializer` output with `datetime`
+  values ([#1316](https://github.com/tefra/xsdata/pull/1316),
+  [#1347](https://github.com/tefra/xsdata/pull/1347),
+  [#1364](https://github.com/tefra/xsdata/pull/1364))
+- Keep the timezone in `XmlTime.now` and `XmlTime.utcnow`, and make `XmlPeriod` hashable
+  ([#1330](https://github.com/tefra/xsdata/pull/1330),
+  [#1384](https://github.com/tefra/xsdata/pull/1384))
+- Pick the right class when JSON candidates tie or `models_package` has similarly named
+  siblings ([#1276](https://github.com/tefra/xsdata/pull/1276),
+  [#1287](https://github.com/tefra/xsdata/pull/1287))
+- Support groups that lead back to each other, and use the right nested class when names
+  repeat ([#1432](https://github.com/tefra/xsdata/pull/1432),
+  [#1434](https://github.com/tefra/xsdata/pull/1434),
+  [#1483](https://github.com/tefra/xsdata/pull/1483))
+- Follow the right schema with overrides and redefines: the outermost one wins, and the
+  defaults come from the schema that has the type. Ignore `schema` tags in the
+  documentation ([#1412](https://github.com/tefra/xsdata/pull/1412),
+  [#1470](https://github.com/tefra/xsdata/pull/1470),
+  [#1478](https://github.com/tefra/xsdata/pull/1478))
+- Fix generated code that failed when names clash with a field or an import, or when
+  `xs:alternative` types are unnamed
+  ([#1414](https://github.com/tefra/xsdata/pull/1414),
+  [#1475](https://github.com/tefra/xsdata/pull/1475),
+  [#1477](https://github.com/tefra/xsdata/pull/1477))
+- Keep the whole default when only a part is an enum value
+  ([#1459](https://github.com/tefra/xsdata/pull/1459))
+- Merge the restrictions of union members, the metadata rejected valid values
+  ([#1409](https://github.com/tefra/xsdata/pull/1409))
+- Ignore the declared encoding when parsing a string
+  ([#1418](https://github.com/tefra/xsdata/pull/1418))
+- Find relative XML inclusions with the native parser
+  ([#1420](https://github.com/tefra/xsdata/pull/1420))
+- Keep the metadata of a class apart for each parent namespace
+  ([#1433](https://github.com/tefra/xsdata/pull/1433))
+- Find all the classes when threads share a context
+  ([#1453](https://github.com/tefra/xsdata/pull/1453))
+- Point all imports to the downloaded files
+  ([#1395](https://github.com/tefra/xsdata/pull/1395),
+  [#1443](https://github.com/tefra/xsdata/pull/1443))
+- Work without lxml when all imports are lazy in Python 3.15
+  ([#1404](https://github.com/tefra/xsdata/pull/1404))
+
+**Performance**
+
+27.1 against 26.12 on the [samples](https://github.com/tefra/xsdata-samples), with the
+models each version generates:
+
+|               | Typical     | Range                                       |
+| ------------- | ----------- | ------------------------------------------- |
+| Parse XML     | 1.4x faster | 1.2x to 11x, the most with big enumerations |
+| Write XML     | 1.8x faster | 1.3x to 3x                                  |
+| Parse JSON    | 4.3x faster | 1.8x to 54x                                 |
+| Write JSON    | 2.8x faster | 1.7x to 4x                                  |
+| Generate code | 1.2x faster | about the same to 9.7x                      |
+
+- Speed up XML and JSON parsing and serializing
+  ([#1273](https://github.com/tefra/xsdata/pull/1273),
+  [#1275](https://github.com/tefra/xsdata/pull/1275),
+  [#1285](https://github.com/tefra/xsdata/pull/1285),
+  [#1288](https://github.com/tefra/xsdata/pull/1288),
+  [#1319](https://github.com/tefra/xsdata/pull/1319),
+  [#1323](https://github.com/tefra/xsdata/pull/1323),
+  [#1331](https://github.com/tefra/xsdata/pull/1331),
+  [#1332](https://github.com/tefra/xsdata/pull/1332),
+  [#1333](https://github.com/tefra/xsdata/pull/1333),
+  [#1334](https://github.com/tefra/xsdata/pull/1334),
+  [#1335](https://github.com/tefra/xsdata/pull/1335),
+  [#1336](https://github.com/tefra/xsdata/pull/1336),
+  [#1337](https://github.com/tefra/xsdata/pull/1337),
+  [#1357](https://github.com/tefra/xsdata/pull/1357),
+  [#1368](https://github.com/tefra/xsdata/pull/1368),
+  [#1431](https://github.com/tefra/xsdata/pull/1431),
+  [#1463](https://github.com/tefra/xsdata/pull/1463),
+  [#1466](https://github.com/tefra/xsdata/pull/1466),
+  [#1467](https://github.com/tefra/xsdata/pull/1467),
+  [#1469](https://github.com/tefra/xsdata/pull/1469))
+- Speed up the code generator ([#1313](https://github.com/tefra/xsdata/pull/1313),
+  [#1324](https://github.com/tefra/xsdata/pull/1324),
+  [#1326](https://github.com/tefra/xsdata/pull/1326),
+  [#1328](https://github.com/tefra/xsdata/pull/1328),
+  [#1366](https://github.com/tefra/xsdata/pull/1366),
+  [#1373](https://github.com/tefra/xsdata/pull/1373),
+  [#1382](https://github.com/tefra/xsdata/pull/1382),
+  [#1383](https://github.com/tefra/xsdata/pull/1383),
+  [#1385](https://github.com/tefra/xsdata/pull/1385),
+  [#1386](https://github.com/tefra/xsdata/pull/1386),
+  [#1387](https://github.com/tefra/xsdata/pull/1387),
+  [#1396](https://github.com/tefra/xsdata/pull/1396),
+  [#1462](https://github.com/tefra/xsdata/pull/1462),
+  [#1483](https://github.com/tefra/xsdata/pull/1483))
+
 ## 26.12 (2026-12-13)
 
 **Security**

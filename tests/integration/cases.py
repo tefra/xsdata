@@ -1,5 +1,6 @@
 import importlib
 from contextlib import chdir
+from functools import partial
 from json import loads
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -28,6 +29,7 @@ class SchemaCases:
     """Generate each case of a kind, and read and write its documents."""
 
     kind: str
+    qname_tags: tuple[str, ...] = ()
 
     def test_round_trip(self) -> None:
         cases = sorted(fixtures_dir.glob(f"{self.kind}/[!_]*/"))
@@ -91,11 +93,13 @@ class SchemaCases:
 
             xml = serializer.render(obj, ns_map)
             source = sample.read_text(encoding="utf-8").strip()
-            is_indented = "\n" in source
-            self.assertEqual(
-                canonicalize(source, strip_text=is_indented, rewrite_prefixes=True),
-                canonicalize(xml, strip_text=is_indented, rewrite_prefixes=True),
+            canonical = partial(
+                canonicalize,
+                strip_text="\n" in source,
+                rewrite_prefixes=True,
+                qname_aware_tags=self.qname_tags,
             )
+            self.assertEqual(canonical(source), canonical(xml))
 
             namespace: dict[str, Any] = {}
             exec(PycodeSerializer(context=context).render(obj), namespace)

@@ -61,6 +61,7 @@ def cli(ctx: click.Context, **kwargs: Any) -> None:
     warnings.formatwarning = format_warning  # type: ignore
 
     ctx.call_on_close(format_warning_restore)
+    ctx.call_on_close(handler.emit_warnings)
 
 
 @cli.command("init-config")
@@ -78,8 +79,6 @@ def init_config(**kwargs: Any) -> None:
     with file_path.open("w") as fp:
         config.write(fp, config)
 
-    handler.emit_warnings()
-
 
 @cli.command("download")
 @click.argument("source", type=URL(), required=True)
@@ -94,8 +93,6 @@ def download(source: str, output: str) -> None:
     """Download a schema, a definition or a dtd locally with all its dependencies."""
     downloader = Downloader(output=Path(output).resolve())
     downloader.wget(source)
-
-    handler.emit_warnings()
 
 
 _SUPPORTED_EXTENSIONS = ("wsdl", "xsd", "dtd", "xml", "json")
@@ -154,8 +151,6 @@ def generate(**kwargs: Any) -> None:
         for uri in resolve_source(source, recursive=recursive, extensions=extensions)
     }
     transformer.process(sorted(uris), cache=cache)
-
-    handler.emit_warnings()
 
 
 def resolve_source(

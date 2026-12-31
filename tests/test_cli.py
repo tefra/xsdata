@@ -65,11 +65,15 @@ class CliTests(TestCase):
 
     @mock.patch.object(ResourceTransformer, "process")
     def test_generate_with_error(self, mock_process) -> None:
-        mock_process.side_effect = CodegenError("Testing", foo="bar")
+        def process(*args, **kwargs) -> None:
+            logger.warning("Resource not found")
+            raise CodegenError("Testing", foo="bar")
+
+        mock_process.side_effect = process
 
         source = fixtures_dir.joinpath("defxmlschema/chapter03.xsd")
         result = self.runner.invoke(cli, ["generate", str(source), "--package", "foo"])
-        expected = "=========\nError: Testing\nfoo: bar\n"
+        expected = "warning: Resource not found\n=========\nError: Testing\nfoo: bar\n"
 
         self.assertIn(expected, result.output)
 

@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://schemas.xmlsoap.org/wsdl/" xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/" xmlns:mime="http://schemas.xmlsoap.org/wsdl/mime/" xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:a="urn:a" targetNamespace="urn:a">
+  <!-- The body of a message with attachments is inside a multipart element: https://www.w3.org/TR/wsdl#_mime:multipartRelated -->
+  <types>
+    <xs:schema targetNamespace="urn:a" elementFormDefault="qualified">
+      <xs:element name="id" type="xs:int"/>
+      <xs:element name="name" type="xs:string"/>
+    </xs:schema>
+  </types>
+  <message name="GetRequest">
+    <part name="id" element="a:id"/>
+  </message>
+  <message name="GetResult">
+    <part name="name" element="a:name"/>
+    <part name="photo" type="xs:base64Binary"/>
+  </message>
+  <portType name="Items">
+    <operation name="Get">
+      <input message="a:GetRequest"/>
+      <output message="a:GetResult"/>
+    </operation>
+  </portType>
+  <binding name="Items" type="a:Items">
+    <soap:binding transport="http://schemas.xmlsoap.org/soap/http" style="document"/>
+    <operation name="Get">
+      <soap:operation soapAction="urn:a/Get"/>
+      <input>
+        <soap:body use="literal"/>
+      </input>
+      <output>
+        <mime:multipartRelated>
+          <mime:part>
+            <soap:body use="literal" parts="name"/>
+          </mime:part>
+          <mime:part>
+            <mime:content part="photo" type="image/png"/>
+          </mime:part>
+        </mime:multipartRelated>
+      </output>
+    </operation>
+  </binding>
+  <service name="Items">
+    <port name="Items" binding="a:Items">
+      <soap:address location="http://localhost/items"/>
+    </port>
+  </service>
+</definitions>

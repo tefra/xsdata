@@ -162,7 +162,9 @@ class ClientTests(TestCase):
             {"SOAPAction": "add", "content-type": "text/xml; charset=utf-8"}, result
         )
 
-        config = replace(config, input=CalculatorSoap12AddInput)
+        config = replace(
+            config, input=CalculatorSoap12AddInput, transport=TransportTypes.SOAP12
+        )
         client = Client(config=config)
         result = client.prepare_headers({})
         self.assertEqual(

@@ -1,4 +1,3 @@
-import copy
 from contextlib import suppress
 from dataclasses import replace
 from typing import Any
@@ -12,6 +11,22 @@ from xsdata.formats.dataclass.parsers.mixins import EventsHandler, XmlNode
 from xsdata.formats.dataclass.parsers.utils import ParserUtils
 from xsdata.models.enums import Namespace
 from xsdata.utils.namespaces import target_uri
+
+
+class RecordedAttrs(dict):
+    """The attributes of a recorded element and its parsed objects.
+
+    Every replay passes on the same instance, so a union inside another
+    one parses each class once, and not again for every outer class.
+
+    Attributes:
+        results: The object and the skipped content, per class and
+            parent namespace, only set for the elements of unions
+    """
+
+    __slots__ = ("results",)
+
+    results: dict[tuple[type, str | None], tuple[Any, list]]
 
 
 class UnionNode(XmlNode):
@@ -132,8 +147,11 @@ class UnionNode(XmlNode):
         if not self.level:
             self.children.append(qname)
 
+        if not isinstance(attrs, RecordedAttrs):
+            attrs = RecordedAttrs(attrs)
+
         self.level += 1
-        self.events.append(("start", qname, copy.deepcopy(attrs), ns_map))
+        self.events.append(("start", qname, attrs, ns_map))
         return self
 
     def bind(
@@ -169,7 +187,12 @@ class UnionNode(XmlNode):
             self.level -= 1
             return False
 
-        self.events.insert(0, ("start", qname, copy.deepcopy(self.attrs), self.ns_map))
+        recorded = self.attrs
+        if not isinstance(recorded, RecordedAttrs):
+            recorded = RecordedAttrs(recorded)
+        if not hasattr(recorded, "results"):
+            recorded.results = {}
+        self.events.insert(0, ("start", qname, recorded, self.ns_map))
 
         obj = None
         max_score = -1.0
@@ -201,13 +224,19 @@ class UnionNode(XmlNode):
                     skipped = []
                     meta = self.context.build(candidate, parent_ns=parent_namespace)
                     drops_text = only_text and not meta.text and not meta.wildcards
-                    parser = bases.NodeParser(
-                        config=config,
-                        context=self.context,
-                        handler=EventsHandler,
-                        parent_ns=parent_namespace,
-                    )
-                    result = parser.parse(self.events, candidate)
+                    key = (candidate, parent_namespace)
+                    if key not in recorded.results:
+                        # Stays if the parser fails
+                        recorded.results[key] = (None, skipped)
+                        parser = bases.NodeParser(
+                            config=config,
+                            context=self.context,
+                            handler=EventsHandler,
+                            parent_ns=parent_namespace,
+                        )
+                        result = parser.parse(self.events, candidate)
+                        recorded.results[key] = (result, skipped)
+                    result, skipped = recorded.results[key]
                 elif allows_simple:
                     result = ParserUtils.parse_var(
                         meta=self.meta,

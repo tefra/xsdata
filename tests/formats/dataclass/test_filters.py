@@ -889,6 +889,10 @@ class FiltersTests(FactoryTestCase):
         actual = self.filters.choice_type(self.obj_nested_nested_nested, choice)
         self.assertEqual(Code('ForwardRef("C")'), actual)
 
+        choice.types.append(type_str)
+        actual = self.filters.choice_type(self.obj_nested_nested_nested, choice)
+        self.assertEqual(Code('ForwardRef("C | str")'), actual)
+
     def test_choice_type_with_multiple_types(self) -> None:
         choice = AttrFactory.create(types=[type_str, type_bool])
         target = ClassFactory.create()

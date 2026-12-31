@@ -4,6 +4,7 @@
   <!-- The response element is named after the operation, not after its message: https://github.com/tefra/xsdata/commit/4e41d4c7 -->
   <!-- A header the binding doesn't describe: https://github.com/tefra/xsdata/commit/9813d8c0 -->
   <!-- A fault code with a prefix that means something else on the root: https://github.com/tefra/xsdata/commit/bc77fc04 -->
+  <!-- A fault detail when the operation has no faults -->
   <import namespace="urn:messages" location="messages.wsdl"/>
   <portType name="Items">
     <operation name="Get">

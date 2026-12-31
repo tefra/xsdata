@@ -1,1 +1,1 @@
-<a:Envelope xmlns:a="http://schemas.xmlsoap.org/soap/envelope/" xmlns:b="urn:b"><a:Body><a:Fault><faultcode xmlns:b="http://schemas.xmlsoap.org/soap/envelope/">b:Server</faultcode><faultstring>x</faultstring></a:Fault></a:Body></a:Envelope>
+<a:Envelope xmlns:a="http://schemas.xmlsoap.org/soap/envelope/" xmlns:b="urn:b"><a:Body><a:Fault><faultcode xmlns:b="http://schemas.xmlsoap.org/soap/envelope/">b:Server</faultcode><faultstring>x</faultstring><detail b:code="1"><b:trace>y</b:trace></detail></a:Fault></a:Body></a:Envelope>

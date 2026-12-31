@@ -4,6 +4,7 @@
   <!-- A policy next to the body is not a part of the message, as in the services of .NET -->
   <!-- The header is a part of the same message, only the body lists its parts -->
   <!-- A fault leaves out the header of the output -->
+  <!-- The fault has a detail that isn't one of the faults of the operation, next to one that is -->
   <types>
     <xs:schema targetNamespace="urn:a" elementFormDefault="qualified">
       <xs:element name="token" type="xs:string"/>

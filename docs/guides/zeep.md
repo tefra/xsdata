@@ -87,8 +87,8 @@ if response.body.fault:
 
 ## SOAP headers and WS-Security
 
-Headers that the WSDL describes are generated like the body, with typed fields. If it
-describes none, the header accepts any element. For
+Headers that the WSDL describes are generated like the body, with typed fields. The
+header accepts any other element in `any_element`. For
 `wsse=UsernameToken("user", "password")` in zeep, use
 [`username_token`][xsdata.formats.dataclass.wsse.username_token]:
 

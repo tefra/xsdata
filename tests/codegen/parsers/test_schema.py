@@ -87,12 +87,16 @@ class SchemaParserTests(TestCase):
         self.assertEqual("tns:attr", self.parser.default_attributes)
 
     def test_set_schema_forms(self) -> None:
-        schema = Schema(elements=[Element()], attributes=[Attribute()])
+        override = Override(elements=[Element()], attributes=[Attribute()])
+        schema = Schema(
+            elements=[Element()], attributes=[Attribute()], overrides=[override]
+        )
 
         self.parser.set_schema_forms(schema)
 
-        self.assertEqual(FormType.QUALIFIED, schema.elements[0].form)
-        self.assertEqual(FormType.QUALIFIED, schema.attributes[0].form)
+        for container in (schema, override):
+            self.assertEqual(FormType.QUALIFIED, container.elements[0].form)
+            self.assertEqual(FormType.QUALIFIED, container.attributes[0].form)
 
     def test_set_schema_namespaces(self) -> None:
         schema = Schema()

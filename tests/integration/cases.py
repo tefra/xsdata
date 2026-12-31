@@ -71,6 +71,7 @@ class SchemaCases:
 
         result = CliRunner().invoke(cli, args, catch_exceptions=False)
         self.assertEqual(0, result.exit_code, result.output)
+        self.assertNotIn("Unknown config option", result.output)
 
     def assert_json(self, sample: Path, clazz: Any, context: XmlContext) -> None:
         obj = JsonParser(context=context).from_path(sample, clazz)

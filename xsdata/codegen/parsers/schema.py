@@ -197,17 +197,19 @@ class SchemaParser(UserXmlParser):
         if isinstance(obj, xsd.Element) and obj.form is None and self.element_form:
             obj.form = FormType(self.element_form)
 
-    def end_extension(self, obj: T) -> None:
-        """End extension element entrypoint.
+    def end_complex_content(self, obj: T) -> None:
+        """End complex content element entrypoint.
 
-        Assign the schema's default open content in the extension instance,
-        if it doesn't define its own.
+        Assign the schema's default open content in the extension or
+        restriction instance, if it doesn't define its own.
 
         Args:
-            obj: The xsd extension instance
+            obj: The xsd complex content instance
         """
-        if isinstance(obj, xsd.Extension) and not obj.open_content:
-            obj.open_content = self.default_open_content
+        if isinstance(obj, xsd.ComplexContent):
+            child = obj.extension or obj.restriction
+            if child and not child.open_content:
+                child.open_content = self.default_open_content
 
     @classmethod
     def end_open_content(cls, obj: T):
@@ -223,18 +225,6 @@ class SchemaParser(UserXmlParser):
         """
         if isinstance(obj, xsd.OpenContent) and obj.any and obj.mode == Mode.SUFFIX:
             obj.any.index = sys.maxsize
-
-    def end_restriction(self, obj: T) -> None:
-        """End restriction element entrypoint.
-
-        Assign the schema's default open content in the restriction instance,
-        if it doesn't define its own.
-
-        Args:
-            obj: The xsd restriction instance
-        """
-        if isinstance(obj, xsd.Restriction) and not obj.open_content:
-            obj.open_content = self.default_open_content
 
     def set_schema_forms(self, obj: xsd.Schema) -> None:
         """Cascade schema forms to elements and attributes.

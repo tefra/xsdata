@@ -13,9 +13,16 @@ class FlattenAlternatives(RelativeHandlerInterface):
     def process(self, target: Class) -> None:
         """Replace the alternative extensions of an element with their attrs.
 
+        The default open content of types without elements is dropped first, for
+        all types, otherwise it's copied to the element.
+
         Args:
             target: The target class instance
         """
+        implied = any(x.needs_content for x in target.attrs)
+        if implied and not self.has_content(target):
+            target.attrs = [x for x in target.attrs if not x.needs_content]
+
         alternatives = [x for x in target.extensions if x.tag == Tag.ALTERNATIVE]
         target.extensions = [x for x in target.extensions if x.tag != Tag.ALTERNATIVE]
         inherited = {x.type.qname for x in target.extensions}
@@ -53,9 +60,6 @@ class FlattenAlternatives(RelativeHandlerInterface):
                 x.tag == Tag.RESTRICTION and self.find_complex_type(x.type)
                 for x in source.extensions
             ):
-                if not self.has_content(source):
-                    source.attrs = [x for x in source.attrs if not x.needs_content]
-
                 group = Attr(tag=Tag.GROUP, name=source.name, restrictions=restrictions)
                 target.attrs.append(group)
                 ClassUtils.copy_group_attributes(source, target, group)
@@ -78,12 +82,17 @@ class FlattenAlternatives(RelativeHandlerInterface):
         return self.container.find(tp.qname, lambda x: x.tag == Tag.COMPLEX_TYPE)
 
     def has_content(self, source: Class) -> bool:
-        """Return whether a type or the ones it extends declare any elements."""
+        """Return whether a complex type allows any elements.
+
+        A restriction repeats the elements of its base type, an extension
+        inherits them.
+        """
         return any(
-            x.tag in (Tag.ELEMENT, Tag.ANY) and not x.needs_content
-            for x in source.attrs
+            attr.tag in (Tag.ELEMENT, Tag.ANY) and not attr.needs_content
+            for attr in source.attrs
         ) or any(
-            self.has_content(base)
-            for x in source.extensions
-            if x.tag == Tag.EXTENSION and (base := self.find_complex_type(x.type))
+            ext.type.native
+            or ((base := self.find_complex_type(ext.type)) and self.has_content(base))
+            for ext in source.extensions
+            if ext.tag == Tag.EXTENSION
         )

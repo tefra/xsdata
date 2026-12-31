@@ -1,4 +1,4 @@
-from xsdata.codegen.container import ClassContainer
+from xsdata.codegen.container import ClassContainer, Steps
 from xsdata.codegen.handlers import FlattenAlternatives
 from xsdata.codegen.models import Attr, Class, Restrictions
 from xsdata.models.config import GeneratorConfig
@@ -122,20 +122,35 @@ class FlattenAlternativesTests(FactoryTestCase):
         )
 
     def test_process_with_default_open_content(self) -> None:
-        self.add_type("empty")
-        self.add_type("full", AttrFactory.element(name="a"))
-        self.add_type("none", base="{a}full", tag=Tag.RESTRICTION)
-        for base, expected in (
-            ("{a}empty", []),
-            ("{a}full", ["a", "open"]),
-            ("{a}none", ["a"]),
+        self.add_type("full", AttrFactory.element())
+        extends = ExtensionFactory.reference("{a}full", tag=Tag.EXTENSION)
+        restricts = ExtensionFactory.reference("{a}full", tag=Tag.RESTRICTION)
+        missing = ExtensionFactory.reference("{a}missing", tag=Tag.EXTENSION)
+        any_type = ExtensionFactory.native(DataType.ANY_TYPE, tag=Tag.EXTENSION)
+        for attr, extensions, expected in (
+            (AttrFactory.attribute(), [], False),
+            (AttrFactory.element(), [], True),
+            (AttrFactory.any(), [], True),
+            (AttrFactory.attribute(), [extends], True),
+            (AttrFactory.attribute(), [restricts], False),
+            (AttrFactory.attribute(), [missing], False),
+            (AttrFactory.attribute(), [any_type], True),
         ):
-            with self.subTest(base=base):
-                wildcard = AttrFactory.any(name="open", needs_content=True)
-                name = f"open_{base[3:]}"
-                self.add_type(name, wildcard, base=base)
-                target = self.create_element(f"{{a}}{name}")
+            with self.subTest(attr=attr.tag, extensions=extensions):
+                implied = AttrFactory.any(needs_content=True)
+                target = ClassFactory.create(
+                    attrs=[attr, implied], extensions=extensions
+                )
 
                 self.processor.process(target)
 
-                self.assertEqual(expected, [x.name for x in target.attrs])
+                self.assertEqual(expected, implied in target.attrs)
+
+    def test_process_with_default_open_content_of_alternative(self) -> None:
+        self.processor.container.step = Steps.UNGROUP
+        self.add_type("empty", AttrFactory.any(needs_content=True))
+        target = self.create_element("{a}empty")
+
+        self.processor.process(target)
+
+        self.assertEqual([], target.attrs)

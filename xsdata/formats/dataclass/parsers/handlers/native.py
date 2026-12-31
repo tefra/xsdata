@@ -44,11 +44,15 @@ class XmlEventHandler(XmlHandler):
             # Only text streams have it, their declared encoding doesn't apply
             is_text = hasattr(source, "encoding")
             parser = etree.XMLParser(encoding="utf-8") if is_text else None  # nosec
-            root = etree.parse(source, parser).getroot()  # nosec
+            try:
+                root = etree.parse(source, parser).getroot()  # nosec
+            except (LookupError, ValueError) as e:
+                raise ParserError(e)
+
             base_url = get_base_url(self.parser.config.base_url, source)
             try:
                 xinclude.include(root, xinclude_loader, base_url)
-            except OSError as e:
+            except (OSError, LookupError, ValueError) as e:
                 raise ParserError(e)
             ctx = iterwalk(root, {})
         elif not hasattr(source, "read"):
@@ -72,7 +76,7 @@ class XmlEventHandler(XmlHandler):
         seekable = hasattr(stream, "seekable") and stream.seekable()
         position = stream.tell() if seekable else 0
         try:
-            return self.process_context(etree.iterparse(stream, EVENTS), ns_map)
+            return self.process_context(self.stream(stream), ns_map)
         except SyntaxError:
             raise
         except Exception as e:
@@ -91,7 +95,10 @@ class XmlEventHandler(XmlHandler):
         Returns:
             The iterable xml context
         """
-        return etree.iterparse(source, EVENTS)  # nosec
+        try:
+            yield from etree.iterparse(source, EVENTS)  # nosec
+        except (LookupError, ValueError) as e:
+            raise ParserError(e)
 
     def process_context(
         self, context: Iterable[tuple[str, Any]], ns_map: dict[str | None, str]

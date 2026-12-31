@@ -201,6 +201,7 @@ needs the standard library.
 | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------ | ---------------------------------- |
 | [`load_dtd`](basics.md#load_dtd), [`resolve_entities`](basics.md#resolve_entities), [`recover`](basics.md#recover), [`huge_tree`](basics.md#huge_tree) | Supported          | Ignored                            |
 | Namespace prefixes of trees and [XML inclusions](#xml-inclusions)                                                                                      | Kept               | Replaced with new ones, like `ns0` |
+| Multi-byte encodings other than UTF-8 and UTF-16, like Shift_JIS and GB2312                                                                            | Supported          | Raise a `ParserError`              |
 
 You can also extend a handler to customize it.
 

@@ -30,6 +30,23 @@ class XmlEventHandlerTests(EventHandlerCases, TestCase):
 
         self.assertEqual("Maximum element depth of 256 exceeded", str(cm.exception))
 
+    def test_parse_rejects_unsupported_encodings(self) -> None:
+        tmp = self.enterContext(tempfile.TemporaryDirectory())
+        included = Path(tmp).resolve().joinpath("a.xml")
+        xi = "http://www.w3.org/2001/XInclude"
+        main = f'<a><i:include xmlns:i="{xi}" href="{included.as_uri()}"/></a>'.encode()
+
+        for encoding in ("GB2312", "unknown"):
+            broken = f'<?xml version="1.0" encoding="{encoding}"?><books/>'.encode()
+            included.write_bytes(broken)
+            for xml, xinclude in ((broken, False), (broken, True), (main, True)):
+                self.parser.config.process_xinclude = xinclude
+                with (
+                    self.subTest(xml=xml, xinclude=xinclude),
+                    self.assertRaisesRegex(ParserError, "encoding"),
+                ):
+                    self.parser.from_bytes(xml, Books)
+
     def test_parse_with_element_or_tree(self) -> None:
         path = fixtures_dir.joinpath("xsd/books/books.xml")
         tree = etree.ElementTree.parse(str(path))

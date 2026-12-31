@@ -20,6 +20,7 @@ from xsdata.formats.dataclass.typing import (
     evaluate_elements,
     evaluate_text,
     evaluate_wildcard,
+    resolve,
 )
 from xsdata.models.enums import NamespaceType
 from xsdata.utils.collections import first
@@ -193,8 +194,18 @@ class XmlMetaBuilder:
             attribute_name_generator=attribute_name_generator,
         )
 
+        declared: dict[str, Any] = {
+            name: base
+            for base in reversed(clazz.__mro__)
+            for name in inspect.get_annotations(base)
+        }
         for field in self.class_type.get_fields(clazz):
-            real_clazz = self.find_declared_class(clazz, field.name)
+            real_clazz = declared.get(field.name)
+            if real_clazz is None:
+                raise XmlContextError(
+                    f"Failed to detect the declared class for field {field.name}"
+                )
+
             module = sys.modules[real_clazz.__module__]
             parent_namespace = namespace
             if real_clazz is not clazz and "Meta" in real_clazz.__dict__:
@@ -261,20 +272,6 @@ class XmlMetaBuilder:
             namespace,
             target_qname,
         )
-
-    @classmethod
-    def find_declared_class(cls, clazz: type, name: str) -> Any:
-        """Find the user class that matches the name.
-
-        Todo: Honestly I have no idea why we needed this.
-        """
-        for base in clazz.__mro__:
-            ann = inspect.get_annotations(base)
-
-            if ann and name in ann:
-                return base
-
-        raise XmlContextError(f"Failed to detect the declared class for field {name}")
 
     @classmethod
     def is_inner_class(cls, clazz: type) -> bool:
@@ -401,7 +398,7 @@ class XmlVarBuilder:
         wrapper = metadata.get("wrapper", None)
         empty_value = metadata.get("empty_value", None)
 
-        annotation = evaluate(type_hint, globalns)
+        annotation = resolve(type_hint, globalns)
 
         try:
             result = evaluations[xml_type](annotation, tokens=tokens)
@@ -508,7 +505,7 @@ class XmlVarBuilder:
 
             metadata = choice.copy()
             metadata["name"] = choice.get("name", "any")
-            type_hint = metadata["type"]
+            type_hint = evaluate(metadata["type"], globalns)
 
             if choice.get("wildcard"):
                 metadata["type"] = XmlType.WILDCARD

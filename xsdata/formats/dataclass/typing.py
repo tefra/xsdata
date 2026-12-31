@@ -29,7 +29,7 @@ LIST_CONTAINERS = (Iterable, Sequence)
 
 
 def _resolve_newtypes(
-    annotation: Any, globalns: Any, localns: Any, seen: tuple[Any, ...] = ()
+    annotation: Any, globalns: Any, seen: tuple[Any, ...] = ()
 ) -> Any:
     """Resolve nominal aliases and their supertypes in the field's namespace."""
     while isinstance(annotation, NewType):
@@ -39,7 +39,7 @@ def _resolve_newtypes(
         annotation = annotation.__supertype__
         if isinstance(annotation, str):
             annotation = ForwardRef(annotation)
-        annotation = _eval_type(annotation, globalns, localns)
+        annotation = evaluate(annotation, globalns)
 
     origin = get_origin(annotation)
     args = get_args(annotation)
@@ -47,7 +47,7 @@ def _resolve_newtypes(
         return annotation
 
     resolved = tuple(
-        arg if type(arg) is type else _resolve_newtypes(arg, globalns, localns, seen)
+        arg if type(arg) is type else _resolve_newtypes(arg, globalns, seen)
         for arg in args
     )
     if resolved == args:
@@ -61,9 +61,14 @@ def _resolve_newtypes(
     return origin[resolved]
 
 
-def evaluate(tp: Any, globalns: Any, localns: Any = None) -> Any:
-    """Analyze/Validate the typing annotation."""
-    result = _resolve_newtypes(_eval_type(tp, globalns, localns), globalns, localns)
+def evaluate(tp: Any, globalns: Any) -> Any:
+    """Evaluate the forward references of a typing annotation."""
+    return _eval_type(tp, globalns, None)
+
+
+def resolve(tp: Any, globalns: Any) -> Any:
+    """Resolve the nominal aliases of an evaluated annotation."""
+    result = _resolve_newtypes(tp, globalns)
 
     # Ugly hack for the Type["str"]
     # Let's switch to ForwardRef("str")

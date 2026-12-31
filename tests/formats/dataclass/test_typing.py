@@ -17,45 +17,46 @@ from xsdata.formats.dataclass.typing import (
     evaluate_elements,
     evaluate_text,
     evaluate_wildcard,
+    resolve,
 )
 
 
 def test_evaluate_with_typevar() -> None:
-    result = evaluate(type["str"], None)
+    result = resolve(evaluate(type["str"], None), None)
     assert result is str
 
     with pytest.raises(TypeError):
-        evaluate(type["str", "int"], None)
+        resolve(type["str", "int"], None)
 
 
 @pytest.mark.parametrize("container", [list, List, tuple, Iterable, Sequence])  # noqa: UP006
-def test_evaluate_resolves_nested_newtype_args(container) -> None:
+def test_resolve_nested_newtype_args(container) -> None:
     count = NewType("Count", int)
     maybe_label = NewType("MaybeLabel", str | None)
     annotation = container[count | maybe_label]
     original_args = get_args(annotation)
-    assert evaluate(annotation, {}) == container[int | str | None]
+    assert resolve(annotation, {}) == container[int | str | None]
     assert get_args(annotation) == original_args
 
 
-def test_evaluate_resolves_aliases_in_typing_containers() -> None:
+def test_resolve_aliases_in_typing_containers() -> None:
     label = NewType("Label", str)
     labels = NewType("Labels", Mapping[label, label])
-    assert evaluate(Optional[labels], {}) == Optional[Mapping[str, str]]  # noqa: UP045
-    assert evaluate(type[label], {}) is str
+    assert resolve(Optional[labels], {}) == Optional[Mapping[str, str]]  # noqa: UP045
+    assert resolve(type[label], {}) is str
 
 
 @pytest.mark.parametrize("supertype", ["Value", ForwardRef("Value")])
-def test_evaluate_newtype_forward_refs_use_local_namespace(supertype) -> None:
+def test_resolve_newtype_forward_refs(supertype) -> None:
     alias = NewType("Alias", supertype)
-    assert evaluate(alias, {"Value": int}, {"Value": str}) is str
+    assert resolve(alias, {"Value": str}) is str
 
 
 @pytest.mark.parametrize("supertype", ["Alias", "list[Alias]"])
-def test_evaluate_rejects_recursive_newtypes(supertype) -> None:
+def test_resolve_rejects_recursive_newtypes(supertype) -> None:
     alias = NewType("Alias", supertype)
     with pytest.raises(TypeError, match="Recursive NewType annotations"):
-        evaluate(alias, {"Alias": alias})
+        resolve(alias, {"Alias": alias})
 
 
 @pytest.mark.parametrize("case,expected", text.tokens)

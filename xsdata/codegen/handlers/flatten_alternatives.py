@@ -14,17 +14,23 @@ class FlattenAlternatives(RelativeHandlerInterface):
         """Replace the alternative extensions of an element with their attrs.
 
         The default open content of types without elements is dropped first, for
-        all types, otherwise it's copied to the element.
+        all types, otherwise it's copied to the element. A type that extends
+        itself, because its redefined schema is missing, loses that extension.
 
         Args:
             target: The target class instance
         """
+        alternatives = [x for x in target.extensions if x.tag == Tag.ALTERNATIVE]
+        target.extensions = [
+            x
+            for x in target.extensions
+            if x.tag != Tag.ALTERNATIVE and self.find_complex_type(x.type) is not target
+        ]
+
         implied = any(x.needs_content for x in target.attrs)
         if implied and not self.has_content(target):
             target.attrs = [x for x in target.attrs if not x.needs_content]
 
-        alternatives = [x for x in target.extensions if x.tag == Tag.ALTERNATIVE]
-        target.extensions = [x for x in target.extensions if x.tag != Tag.ALTERNATIVE]
         inherited = {x.type.qname for x in target.extensions}
         for extension in alternatives:
             self.copy_type(target, extension.type, extension.restrictions, inherited)

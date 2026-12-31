@@ -11,6 +11,7 @@ from xsdata.codegen.handlers import (
     DetectCircularReferences,
     DisambiguateChoices,
     FilterClasses,
+    FlattenAlternatives,
     FlattenAttributeGroups,
     FlattenClassExtensions,
     MergeAttributes,
@@ -80,6 +81,7 @@ class ClassContainer:
             Steps.UNGROUP: [
                 MergeUnionEnumerations(),
                 FlattenAttributeGroups(self),
+                FlattenAlternatives(self),
             ],
             Steps.FLATTEN: [
                 CalculateAttributePaths(),

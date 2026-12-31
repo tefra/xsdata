@@ -8,6 +8,7 @@ from .designate_class_packages import DesignateClassPackages
 from .detect_circular_references import DetectCircularReferences
 from .disambiguate_choices import DisambiguateChoices
 from .filter_classes import FilterClasses
+from .flatten_alternatives import FlattenAlternatives
 from .flatten_attribute_groups import FlattenAttributeGroups
 from .flatten_class_extensions import FlattenClassExtensions
 from .merge_attributes import MergeAttributes
@@ -38,6 +39,7 @@ __all__ = [
     "DetectCircularReferences",
     "DisambiguateChoices",
     "FilterClasses",
+    "FlattenAlternatives",
     "FlattenAttributeGroups",
     "FlattenClassExtensions",
     "MergeAttributes",

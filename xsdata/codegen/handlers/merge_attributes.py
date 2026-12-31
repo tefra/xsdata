@@ -52,7 +52,12 @@ class MergeAttributes(HandlerInterface):
         for attr in target.attrs:
             existing = result.setdefault(attr, attr)
 
-            if existing is not attr and not attr.is_attribute:
+            if existing is not attr and attr.is_attribute:
+                existing.types.extend(attr.types)
+                if existing.default != attr.default:
+                    existing.default = None
+                    existing.fixed = False
+            elif existing is not attr:
                 existing.help = existing.help or attr.help
 
                 e_res = existing.restrictions

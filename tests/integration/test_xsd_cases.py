@@ -12,6 +12,9 @@ class XsdCasesTests(SchemaCases, TestCase):
     kind = "xsd"
 
     def assert_xml(self, sample: Path, clazz: Any, context: XmlContext) -> None:
-        schema = etree.XMLSchema(etree.parse(sample.with_name("schema.xsd")))
-        schema.assertValid(etree.parse(sample))
+        schema = etree.parse(sample.with_name("schema.xsd"))
+        # lxml can't load XSD 1.1
+        if schema.getroot().get("version") != "1.1":
+            etree.XMLSchema(schema).assertValid(etree.parse(sample))
+
         super().assert_xml(sample, clazz, context)

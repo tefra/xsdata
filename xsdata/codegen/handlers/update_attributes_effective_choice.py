@@ -2,7 +2,7 @@ from collections import defaultdict
 
 from xsdata.codegen.mixins import HandlerInterface
 from xsdata.codegen.models import Attr, Class
-from xsdata.codegen.paths import steps_below, steps_until
+from xsdata.codegen.paths import alternative_of, steps_below, steps_until
 from xsdata.utils import collections
 
 
@@ -88,6 +88,7 @@ class UpdateAttributesEffectiveChoice(HandlerInterface):
         """Create a list of indexes of the same attrs.
 
         Skip the attrs that are always in a choice, they already have a group.
+        The same attr in another alternative type doesn't repeat.
 
         Example: [
             [0, 1 ,2],
@@ -103,12 +104,13 @@ class UpdateAttributesEffectiveChoice(HandlerInterface):
 
         """
         counters = defaultdict(list)
-        for index, attr in enumerate(target.attrs):
-            if not attr.is_attribute:
-                counters[attr.key].append(index)
+        elements = [i for i, x in enumerate(target.attrs) if not x.is_attribute]
+        for index in elements:
+            attr = target.attrs[index]
+            counters[attr.key, alternative_of(attr.restrictions.places)].append(index)
 
         return [
-            list(range(indices[0], indices[-1] + 1))
+            [i for i in elements if indices[0] <= i <= indices[-1]]
             for indices in counters.values()
             if len(indices) > 1
             and any(target.attrs[i].restrictions.choice is None for i in indices)

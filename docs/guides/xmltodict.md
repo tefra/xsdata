@@ -51,7 +51,7 @@ With xsdata:
 
 ```python
 >>> from tests.fixtures.xsd.books import Books
->>> from xsdata.formats.dataclass.parsers import XmlParser
+>>> from xsdata.bindings import XmlParser
 ...
 >>> doc = XmlParser().parse("tests/fixtures/xsd/books/books.xml", Books)
 >>> for book in doc.book:
@@ -67,8 +67,7 @@ another prefix.
 ## Change and write
 
 ```python
->>> from xsdata.formats.dataclass.serializers import XmlSerializer
->>> from xsdata.formats.dataclass.serializers.config import SerializerConfig
+>>> from xsdata.bindings import SerializerConfig, XmlSerializer
 ...
 >>> del doc.book[1:]
 >>> doc.book[0].price = 39.95

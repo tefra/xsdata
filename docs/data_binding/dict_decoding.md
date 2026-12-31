@@ -11,9 +11,7 @@ Call `decode` once per document, `bind_dataclass` doesn't clear the
 ## Single object
 
 ```python
->>> from xsdata.formats.dataclass.context import XmlContext
->>> from xsdata.formats.dataclass.parsers import DictDecoder
->>> from xsdata.formats.dataclass.parsers.config import ParserConfig
+>>> from xsdata.bindings import DictDecoder, ParserConfig, XmlContext
 >>> from tests.fixtures.xsd.books.books import BookForm
 >>>
 >>> config = ParserConfig()

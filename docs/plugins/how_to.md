@@ -53,8 +53,7 @@ class_types.register("awesome", AwesomeType())
 Which then can be used like this:
 
 ```python
-from xsdata.formats.dataclass.context import XmlContext
-from xsdata.formats.dataclass.parsers import XmlParser
+from xsdata.bindings import XmlContext, XmlParser
 
 context = XmlContext(class_type="awesome")
 parser = XmlParser(context=context)

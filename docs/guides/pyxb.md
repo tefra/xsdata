@@ -40,8 +40,7 @@ With xsdata:
 
 ```python
 >>> from tests.fixtures.xsd.books import Books
->>> from xsdata.formats.dataclass.parsers import XmlParser
->>> from xsdata.formats.dataclass.serializers import XmlSerializer
+>>> from xsdata.bindings import XmlParser, XmlSerializer
 ...
 >>> doc = XmlParser().parse("tests/fixtures/xsd/books/books.xml", Books)
 >>> doc.book[0].price = 39.95

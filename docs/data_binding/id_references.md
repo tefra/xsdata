@@ -32,7 +32,7 @@ The `index_ids` function of the [recipe](#recipe) returns the objects by their I
 
 ```python
 >>> from tests.fixtures.python.id_references import index_ids
->>> from xsdata.formats.dataclass.parsers import XmlParser
+>>> from xsdata.bindings import XmlParser
 >>>
 >>> parser = XmlParser()
 >>> xml = """
@@ -81,8 +81,7 @@ If you write your own models, a field can hold the object itself. The `Ref` type
 
 ```python
 >>> from tests.fixtures.python.object_references import Ref, link_refs
->>> from xsdata.formats.dataclass.serializers import XmlSerializer
->>> from xsdata.formats.dataclass.serializers.config import SerializerConfig
+>>> from xsdata.bindings import SerializerConfig, XmlSerializer
 >>>
 >>> @dataclass
 ... class Group:

@@ -116,8 +116,7 @@ so the parent can reach them.
 ```python
 >>> from dataclasses import is_dataclass
 >>> from tests.fixtures.xsd.books import Books
->>> from xsdata.formats.dataclass.parsers import XmlParser
->>> from xsdata.formats.dataclass.parsers.config import ParserConfig
+>>> from xsdata.bindings import ParserConfig, XmlParser
 ...
 >>> def link_children(clazz, params):
 ...     obj = clazz(**params)
@@ -155,7 +154,7 @@ read only once.
 ```python
 >>> from lxml import etree
 >>> from tests.fixtures.xsd.books import Books
->>> from xsdata.formats.dataclass.parsers import XmlParser
+>>> from xsdata.bindings import XmlParser
 ...
 >>> schema = etree.XMLSchema(file="tests/fixtures/xsd/books/schema.xsd")
 >>> tree = etree.parse("tests/fixtures/xsd/books/books.xml")

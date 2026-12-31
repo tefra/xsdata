@@ -121,8 +121,7 @@ parser returns them too, for elements with one of these types as their `xsi:type
 
 ```python
 >>> from dataclasses import dataclass, field
->>> from xsdata.formats.dataclass.serializers import XmlSerializer
->>> from xsdata.formats.dataclass.serializers.config import SerializerConfig
+>>> from xsdata.bindings import SerializerConfig, XmlSerializer
 >>> from xsdata.models.datatype import XmlBase64Binary, XmlHexBinary
 >>>
 >>> @dataclass
@@ -299,8 +298,7 @@ You can register your own custom types as well as long as they are not dataclass
 ```python
 >>> from dataclasses import dataclass, field
 >>> from xsdata.formats.converter import Converter, converter
->>> from xsdata.formats.dataclass.parsers import XmlParser
->>> from xsdata.formats.dataclass.serializers import XmlSerializer
+>>> from xsdata.bindings import XmlParser, XmlSerializer
 ...
 >>> serializer = XmlSerializer()
 >>> serializer.config.indent = "  "
@@ -346,9 +344,7 @@ but signatures and text comparisons can break. This subclass keeps the original 
 ```python
 >>> from dataclasses import dataclass
 >>> from xsdata.formats.converter import converter
->>> from xsdata.formats.dataclass.parsers import XmlParser
->>> from xsdata.formats.dataclass.serializers import XmlSerializer
->>> from xsdata.formats.dataclass.serializers.config import SerializerConfig
+>>> from xsdata.bindings import SerializerConfig, XmlParser, XmlSerializer
 >>> from xsdata.models.datatype import XmlDateTime
 ...
 >>> class OriginalDateTime(XmlDateTime):

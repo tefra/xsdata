@@ -31,7 +31,7 @@ The local name of the XML/JSON element.
 
 ```python
 >>> from dataclasses import dataclass, field
->>> from xsdata.formats.dataclass.serializers import XmlSerializer
+>>> from xsdata.bindings import XmlSerializer
 >>> serializer = XmlSerializer()
 >>> serializer.config.indent = "  "
 >>> serializer.config.xml_declaration = False

@@ -1,7 +1,7 @@
 # JSON Parsing
 
 ```python
->>> from xsdata.formats.dataclass.parsers import JsonParser
+>>> from xsdata.bindings import JsonParser
 ...
 >>> parser = JsonParser()
 
@@ -11,8 +11,7 @@ You can also pass a [config](basics.md#parser-config), and a
 [context](basics.md#context) to share with other parsers and serializers.
 
 ```python
->>> from xsdata.formats.dataclass.context import XmlContext
->>> from xsdata.formats.dataclass.parsers.config import ParserConfig
+>>> from xsdata.bindings import ParserConfig, XmlContext
 ...
 >>> parser = JsonParser(context=XmlContext(), config=ParserConfig())
 

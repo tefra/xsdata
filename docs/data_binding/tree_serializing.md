@@ -12,7 +12,7 @@ namespaces.
 ```python
 >>> from lxml import etree
 >>> from tests.fixtures.python.books import books
->>> from xsdata.formats.dataclass.serializers import TreeSerializer
+>>> from xsdata.bindings import TreeSerializer
 ...
 >>> serializer = TreeSerializer()
 >>> serializer.config.indent = "  "

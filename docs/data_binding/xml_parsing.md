@@ -1,7 +1,7 @@
 # XML Parsing
 
 ```python
->>> from xsdata.formats.dataclass.parsers import XmlParser
+>>> from xsdata.bindings import XmlParser
 ...
 >>> parser = XmlParser()
 
@@ -11,8 +11,7 @@ You can also pass a [config](basics.md#parser-config), and a
 [context](basics.md#context) to share with other parsers and serializers.
 
 ```python
->>> from xsdata.formats.dataclass.context import XmlContext
->>> from xsdata.formats.dataclass.parsers.config import ParserConfig
+>>> from xsdata.bindings import ParserConfig, XmlContext
 ...
 >>> parser = XmlParser(context=XmlContext(), config=ParserConfig())
 

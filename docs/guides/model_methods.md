@@ -23,9 +23,13 @@ Save this as `mixin.py`, next to your package:
 ```python
 from typing import Self
 
-from xsdata.formats.dataclass.context import XmlContext
-from xsdata.formats.dataclass.parsers import JsonParser, XmlParser
-from xsdata.formats.dataclass.serializers import JsonSerializer, XmlSerializer
+from xsdata.bindings import (
+    JsonParser,
+    JsonSerializer,
+    XmlContext,
+    XmlParser,
+    XmlSerializer,
+)
 
 context = XmlContext()
 

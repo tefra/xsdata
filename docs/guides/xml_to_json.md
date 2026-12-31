@@ -21,9 +21,7 @@ No schema? [Generate the classes from sample files](../codegen/samples_modeling.
 
 ```python
 >>> from tests.fixtures.xsd.books import Books
->>> from xsdata.formats.dataclass.parsers import XmlParser
->>> from xsdata.formats.dataclass.serializers import JsonSerializer
->>> from xsdata.formats.dataclass.serializers.config import SerializerConfig
+>>> from xsdata.bindings import JsonSerializer, SerializerConfig, XmlParser
 ...
 >>> xml = """
 ... <b:books xmlns:b="urn:books">
@@ -76,8 +74,7 @@ No schema? [Generate the classes from sample files](../codegen/samples_modeling.
 The same classes read the JSON and write the XML.
 
 ```python
->>> from xsdata.formats.dataclass.parsers import JsonParser
->>> from xsdata.formats.dataclass.serializers import XmlSerializer
+>>> from xsdata.bindings import JsonParser, XmlSerializer
 ...
 >>> same = JsonParser().from_string(json_text, Books)
 >>> same == books
@@ -93,8 +90,7 @@ own line:
 
 ```python
 from books import BookForm
-from xsdata.formats.dataclass.parsers import XmlParser
-from xsdata.formats.dataclass.serializers import JsonSerializer
+from xsdata.bindings import JsonSerializer, XmlParser
 
 serializer = JsonSerializer()
 with open("books.jsonl", "w") as file:

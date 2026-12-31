@@ -37,5 +37,5 @@ The repository has a few more, most of them came from bug reports.
 
 xsdata is also tested with the
 [W3C XML Schema 1.1 test suite](https://github.com/w3c/xsdtests), more than 14,000 valid
-test cases for XML and JSON. The test runner has its own
+test cases. The test runner has its own
 [repository](https://github.com/tefra/xsdata-w3c-tests).

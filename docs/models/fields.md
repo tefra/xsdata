@@ -18,7 +18,7 @@ The local name of the XML/JSON field.
 
 ```python
 >>> from dataclasses import dataclass, field
->>> from xsdata.formats.dataclass.serializers import XmlSerializer
+>>> from xsdata.bindings import XmlSerializer
 >>>
 >>> serializer = XmlSerializer()
 >>> serializer.config.indent = "  "
@@ -69,7 +69,7 @@ The value of an element with empty content, from the schema default or fixed val
 constraint. The field default still applies when the element is absent.
 
 ```python
->>> from xsdata.formats.dataclass.parsers import XmlParser
+>>> from xsdata.bindings import XmlParser
 >>>
 >>> @dataclass
 ... class Root:
@@ -391,7 +391,7 @@ The target namespace is the one of the schema that declares the field, see
 parent.
 
 ```python
->>> from xsdata.formats.dataclass.parsers import XmlParser
+>>> from xsdata.bindings import XmlParser
 >>>
 >>> @dataclass
 ... class Root:

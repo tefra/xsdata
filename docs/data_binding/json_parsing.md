@@ -85,6 +85,40 @@ all the imported modules to find a matching dataclass.
     properties. This process doesn't work for documents with unknown properties even
     if the configuration option is disabled!
 
+## Fields with more than one class
+
+JSON doesn't say which class an object is. If a field accepts a union, or a class with
+subclasses, the parser tries the classes that have all the properties and keeps the one
+that fits the values best.
+
+```python
+>>> from dataclasses import dataclass
+...
+>>> @dataclass
+... class Shape:
+...     name: str
+...
+>>> @dataclass
+... class Circle(Shape):
+...     radius: int
+...
+>>> @dataclass
+... class Drawing:
+...     title: str
+...     shapes: list[Shape]
+...
+>>> json_string = """{
+...   "title": "Logo",
+...   "shapes": [{"name": "a"}, {"name": "b", "radius": 2}]
+... }"""
+>>> parser.from_string(json_string, Drawing).shapes
+[Shape(name='a'), Circle(name='b', radius=2)]
+
+```
+
+The parser looks up the subclasses and the matching classes once per document. Import
+all your models before you parse, a subclass that is defined halfway can be missed.
+
 ## List of objects
 
 Specify the target binding type to `list[ModelName]`

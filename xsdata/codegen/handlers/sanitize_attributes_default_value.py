@@ -185,7 +185,7 @@ class SanitizeAttributesDefaultValue(RelativeHandlerInterface):
             attr: The attr instance
 
         Returns:
-            The bool result, false if there are no enum members at all.
+            The bool result, false if none of the tokens is an enum member.
         """
         assert attr.default is not None
 
@@ -198,7 +198,7 @@ class SanitizeAttributesDefaultValue(RelativeHandlerInterface):
 
         tokens = attr.default.split()
         natives = [token for token in tokens if token not in members]
-        if len(natives) == len(tokens):
+        if tokens and len(natives) == len(tokens):
             return False
 
         if not self.is_valid_native_tokens(target, attr, natives):

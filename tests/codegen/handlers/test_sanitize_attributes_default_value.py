@@ -345,6 +345,10 @@ class SanitizeAttributesDefaultValueTests(FactoryTestCase):
         self.assertTrue(self.processor.is_valid_external_value(target, attr))
         self.assertEqual("@enum@{a}first::one 5", attr.default)
 
+        # An empty list
+        attr.default = ""
+        self.assertTrue(self.processor.is_valid_external_value(target, attr))
+
         # No enumeration members
         attr.default = "5 6"
         self.assertFalse(self.processor.is_valid_external_value(target, attr))

@@ -233,17 +233,10 @@ def int_datatype(value: int) -> DataType:
     return DataType.INTEGER
 
 
-def float_datatype(value: float) -> DataType:
-    """Infer the datatype of a float value."""
-    if -1.175494351e-38 <= value <= 3.402823466e38:
-        return DataType.FLOAT
-    return DataType.DOUBLE
-
-
 __DataTypeIndex__ = {
     bool: DataType.BOOLEAN,
     int: DataType.INT,
-    float: DataType.FLOAT,
+    float: DataType.DOUBLE,
     str: DataType.STRING,
     Decimal: DataType.DECIMAL,
     QName: DataType.QNAME,
@@ -258,7 +251,6 @@ __DataTypeIndex__ = {
 }
 __DataTypeInferIndex__: dict[type, Callable] = {
     int: int_datatype,
-    float: float_datatype,
     XmlPeriod: period_datatype,
 }
 __DataTypeQNameIndex__ = {str(dt): dt for dt in DataType}

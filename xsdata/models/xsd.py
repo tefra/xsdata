@@ -498,6 +498,11 @@ class OpenContent(AnnotationBase):
     mode: Mode = attribute(default=Mode.INTERLEAVE)
     any: Any = element()
 
+    def get_restrictions(self) -> dict[str, Anything]:
+        """Return the restrictions dictionary of this element."""
+        name = "o" if self.mode == Mode.INTERLEAVE else "g"
+        return {"path": [(name, self.uid, 0, sys.maxsize)]}
+
 
 @dataclass
 class DefaultOpenContent(OpenContent):

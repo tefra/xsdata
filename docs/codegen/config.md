@@ -186,6 +186,7 @@ schemas:
 - An uneven sequence, like `(a, b, a)`
 - A sequence that repeats with optional or repeating elements, like `(a, b?)*`
 - Branches with the same elements in a different order, like `(a, b) | (b, a)`
+- Open content with the mode `interleave`, that allows other elements between them
 
 Even sequences, like `(a, b)*`, don't need compound fields, they use the
 [`sequence`](../models/fields.md#sequence) metadata.

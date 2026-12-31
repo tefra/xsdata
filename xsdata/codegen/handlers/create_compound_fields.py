@@ -14,6 +14,7 @@ from xsdata.codegen.paths import (
     Tree,
     build_tree,
     is_mixed,
+    is_open,
     occurrences,
     repetitions,
     steps_below,
@@ -234,7 +235,11 @@ class CreateCompoundFields(RelativeHandlerInterface):
         Args:
             target: The target class instance
         """
-        repeated = [x for x in target.attrs if len(x.restrictions.places) > 1]
+        repeated = [
+            x
+            for x in target.attrs
+            if len(x.restrictions.places) > 1 or is_open(x.restrictions.places)
+        ]
         for attr, other in product(repeated, target.attrs):
             first, second = attr.restrictions, other.restrictions
             is_connected = first.choice and first.choice == second.choice

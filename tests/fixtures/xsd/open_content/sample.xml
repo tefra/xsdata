@@ -1,0 +1,8 @@
+<root xmlns="urn:a" xmlns:o="urn:o">
+  <o:x>1</o:x>
+  <a>1</a>
+  <o:x>2</o:x>
+  <o:y/>
+  <b>2</b>
+  <o:x>3</o:x>
+</root>

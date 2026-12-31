@@ -12,6 +12,7 @@ GROUP = "g"
 SEQUENCE = "s"
 CHOICE = "c"
 ELEMENT = "e"
+OPEN = "o"
 ALTERNATIVE = "t"
 
 Step = tuple[str, int, int, int]
@@ -36,6 +37,11 @@ def steps_until(place: Place, container: int | None) -> Place:
 def steps_below(place: Place, container: int | None) -> Place:
     """Return the steps below a container, or the whole place if it's not there."""
     return place[len(steps_until(place, container)) :]
+
+
+def is_open(places: list[Place]) -> bool:
+    """Return whether an attr is open content, that goes between all the others."""
+    return any(step[0] == OPEN for place in places for step in place)
 
 
 def alternative_of(places: list[Place]) -> int | None:
@@ -63,7 +69,11 @@ def is_mixed(first: list[Place], second: list[Place]) -> bool:
     """Return whether two elements can come both before and after each other.
 
     The elements of an even sequence, like (a,b)*, always take turns.
+    Open content goes anywhere between the others.
     """
+    if first and second and is_open([*first, *second]):
+        return True
+
     is_single = len(first) == len(second) == 1
     orders = set()
     for a, b in product(first, second):

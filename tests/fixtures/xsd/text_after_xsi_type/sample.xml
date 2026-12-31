@@ -1,1 +1,1 @@
-<a:root xmlns:a="urn:a" xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">one <b xsi:type="xs:boolean">true</b> three</a:root>
+<a:root xmlns:a="urn:a" xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">one <b xsi:type="xs:boolean">true</b> three <c xsi:type="xs:hexBinary">13</c><d xsi:type="xs:base64Binary">Ew==</d></a:root>

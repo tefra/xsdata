@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" targetNamespace="urn:a" elementFormDefault="qualified">
+  <!-- Nil elements in a wildcard, also nested or with a standard xsi:type: https://github.com/tefra/xsdata/pull/1480 -->
+  <xs:element name="root">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:any processContents="skip" maxOccurs="unbounded"/>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+</xs:schema>

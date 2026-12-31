@@ -709,7 +709,7 @@ class ElementNode(XmlNode):
 
         datatype = DataType.from_qname(xsi_type) if xsi_type else None
         derived = var.is_wildcard
-        if datatype:
+        if datatype and not (derived and xsi_nil):
             self.reject_attrs(attrs, qname)
             return nodes.StandardNode(
                 self.meta,

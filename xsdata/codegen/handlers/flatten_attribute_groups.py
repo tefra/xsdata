@@ -1,8 +1,9 @@
 from xsdata.codegen.exceptions import CodegenError
 from xsdata.codegen.handlers.unnest_inner_classes import UnnestInnerClasses
 from xsdata.codegen.mixins import RelativeHandlerInterface
-from xsdata.codegen.models import Attr, Class, Status
+from xsdata.codegen.models import Attr, Class
 from xsdata.codegen.utils import ClassUtils
+from xsdata.models.enums import DataType
 
 
 class FlattenAttributeGroups(RelativeHandlerInterface):
@@ -20,10 +21,7 @@ class FlattenAttributeGroups(RelativeHandlerInterface):
             target: The target class instance to inspect and process
         """
         if target.is_group:
-            self.promote_enumerations(target)
-            for inner in target.inner:
-                # They can lead back to the group, only their copies are processed
-                inner.status = Status.UNGROUPED
+            self.promote_inner_classes(target)
 
         repeat = False
         for attr in target.attrs.copy():
@@ -34,21 +32,28 @@ class FlattenAttributeGroups(RelativeHandlerInterface):
         if repeat:
             self.process(target)
 
-    def promote_enumerations(self, target: Class) -> None:
-        """Promote the inner enumerations of a group to root classes.
+    def promote_inner_classes(self, target: Class) -> None:
+        """Promote the inner classes of a group to root classes.
 
-        All the classes that use the group share the same enumeration,
-        instead of getting their own copy.
+        All the classes that use the group share them, instead of
+        getting their own copies. The ones without any content of their
+        own stay, their base type replaces them later.
 
         Args:
             target: The group class instance
         """
         for inner in target.inner.copy():
-            if inner.is_enumeration:
-                types = list(ClassUtils.find_forward_types(target, inner.qname))
-                UnnestInnerClasses.update_inner_class(inner)
-                UnnestInnerClasses.update_types(types, inner)
-                self.container.add(inner)
+            if not (
+                inner.attrs
+                or inner.mixed
+                or any(x.type.datatype == DataType.ANY_TYPE for x in inner.extensions)
+            ):
+                continue
+
+            types = list(ClassUtils.find_forward_types(target, inner.qname))
+            UnnestInnerClasses.update_inner_class(inner)
+            UnnestInnerClasses.update_types(types, inner)
+            self.container.add(inner)
 
     def process_attribute(self, target: Class, attr: Attr) -> None:
         """Process a group/attributeGroup attr.

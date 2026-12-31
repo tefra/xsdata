@@ -27,15 +27,20 @@ class FilterClasses(ContainerHandlerInterface):
         """Filter all globals and any referenced types.
 
         This filter is trying to remove unused simple
-        types.
+        types, and the inner classes of unused groups.
 
         Returns:
             The list of classes for generation.
         """
-        occurs = set()
-        for obj in self.container:
-            if obj.is_complex_type:
-                occurs.add(obj.ref)
-                occurs.update(obj.references)
+        unused = {obj.ref: obj for obj in self.container}
+        pending = [
+            obj.ref
+            for obj in self.container
+            if obj.is_complex_type and not obj.local_type
+        ]
+        while pending:
+            obj = unused.pop(pending.pop(), None)
+            if obj:
+                pending.extend(obj.references)
 
-        return [obj for obj in self.container if obj.ref in occurs]
+        return [obj for obj in self.container if obj.ref not in unused]

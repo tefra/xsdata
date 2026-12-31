@@ -138,7 +138,6 @@ class ClassUtils:
         """
         index = target.attrs.index(attr)
         target.attrs.pop(index)
-        available = cls.find_outer_origins(source, target)
 
         for source_attr in source.attrs:
             # Only a restriction can prohibit attributes, not the group it uses
@@ -148,17 +147,8 @@ class ClassUtils:
             clone = cls.clone_attribute(source_attr, attr.restrictions)
             cls.pin_namespace(source, target, clone)
             target.attrs.insert(index, clone)
+            cls.copy_inner_classes(source, target, clone)
             index += 1
-
-            for tp in clone.types:
-                if not tp.forward:
-                    continue
-
-                origin = cls.find_nested(source, tp).origin
-                if origin in available:
-                    tp.origin = origin
-                else:
-                    cls.copy_inner_class(source, target, tp)
 
     @classmethod
     def pin_namespace(cls, source: Class, target: Class, attr: Attr):
@@ -173,29 +163,6 @@ class ClassUtils:
             uri = source.target_namespace or "##local"
             namespace = attr.namespace.replace("##other", f"!{uri}")
             attr.namespace = namespace.replace("##targetNamespace", uri)
-
-    @classmethod
-    def find_outer_origins(cls, source: Class, target: Class) -> set[int]:
-        """Find the inner classes of a group the target can already reference.
-
-        When the target is nested in a copy of an inner class of the same group,
-        the group leads back to itself, and the outer class has the other copies.
-
-        Args:
-            source: The group class instance
-            target: The class instance that uses the group
-
-        Returns:
-            The origins of the inner classes that don't have to be copied.
-        """
-        origins = {inner.origin for inner in source.inner}
-        result: set[int] = set()
-        while target.parent:
-            if target.origin in origins:
-                result.update(inner.origin for inner in target.parent.inner)
-            target = target.parent
-
-        return result
 
     @classmethod
     def copy_extensions(cls, source: Class, target: Class, extension: Extension):
@@ -579,7 +546,7 @@ class ClassUtils:
         while len(queue) > 0:
             item = queue.popleft()
             visited.add(item.ref)
-            if item.qname == qname and attr_type.origin in (0, item.origin):
+            if item.qname == qname:
                 return item
 
             for inner in item.inner:

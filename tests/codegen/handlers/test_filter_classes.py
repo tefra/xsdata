@@ -4,7 +4,7 @@ from xsdata.codegen.container import ClassContainer
 from xsdata.codegen.handlers import FilterClasses
 from xsdata.models.config import GeneratorConfig
 from xsdata.models.enums import Tag
-from xsdata.utils.testing import ClassFactory, FactoryTestCase
+from xsdata.utils.testing import AttrFactory, ClassFactory, FactoryTestCase
 
 
 class FilterClassesTests(FactoryTestCase):
@@ -27,8 +27,15 @@ class FilterClassesTests(FactoryTestCase):
 
         element = ClassFactory.create(tag=Tag.ELEMENT, abstract=True)
 
-        expected = [complex_type, enum_1, element]
+        unused, used, nested = ClassFactory.list(
+            3, tag=Tag.COMPLEX_TYPE, local_type=True
+        )
+        for obj, inner in ((complex_type, used), (used, nested)):
+            obj.attrs.append(AttrFactory.reference(inner.qname, reference=inner.ref))
+
+        expected = [complex_type, enum_1, element, used, nested]
         self.container.extend([complex_type, enum_1, simple_type, enum_2, element])
+        self.container.extend([unused, used, nested])
         self.handler.run()
         self.assertEqual(expected, list(self.container))
 

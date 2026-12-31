@@ -36,7 +36,7 @@ executionEnvironments = [
 The generated classes are as simple as possible. Only elements, complex types and
 enumerations become classes. Simple types are replaced by the python type they are based
 on, with their restrictions in the field metadata, and groups are copied into the
-classes that use them.
+classes that use them. Only the anonymous types inside a group get their own class.
 
 ## Why does generate stop with `Circular Dependencies Found`?
 

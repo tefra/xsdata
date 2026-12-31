@@ -61,6 +61,28 @@ class StandardNodeTests(TestCase):
         self.assertTrue(node.bind("a", None, None, objects))
         self.assertEqual(("a", ""), objects[-1])
 
+        node.var = XmlVarFactory.create(default="b")
+        self.assertTrue(node.bind("a", None, None, objects))
+        self.assertEqual(("a", "b"), objects[-1])
+
+    def test_bind_nil_content_with_default(self) -> None:
+        self.config.fail_on_converter_warnings = True
+        for datatype, init, text, expected in (
+            (DataType.INT, True, "1", 1),
+            (DataType.INT, True, "", None),
+            (DataType.INT, False, None, 5),
+            (DataType.HEX_BINARY, True, None, None),
+        ):
+            with self.subTest(datatype=datatype, init=init, text=text):
+                var = XmlVarFactory.create(default=5, init=init)
+                node = StandardNode(
+                    self.meta, var, datatype, {}, self.config, True, None, "a"
+                )
+                objects = []
+
+                self.assertTrue(node.bind("a", text, None, objects))
+                self.assertEqual([("a", expected)], objects)
+
     def test_bind_mixed_content(self) -> None:
         var = XmlVarFactory.create(xml_type=XmlType.WILDCARD, mixed=True)
         meta = XmlMetaFactory.create(clazz=Artist, wildcards=[var])

@@ -55,6 +55,28 @@ class ProcessAttributeTypesTests(FactoryTestCase):
         self.assertEqual({}, self.processor.get_facets(attr))
         self.assertEqual(3, attr.restrictions.max_occurs)
 
+    def test_process_types_with_boolean_patterns(self) -> None:
+        boolean = AttrTypeFactory.native(DataType.BOOLEAN)
+        integer = AttrTypeFactory.native(DataType.INT)
+        cases = [
+            ("true|false", [boolean], DataType.BOOLEAN, None),
+            ("(false|true)", [boolean], DataType.BOOLEAN, None),
+            (None, [boolean], DataType.BOOLEAN, None),
+            ("true", [boolean], DataType.STRING, "true"),
+            ("1|true|false|0", [boolean], DataType.STRING, "1|true|false|0"),
+            ("true|false", [integer], DataType.STRING, "true|false"),
+            ("true|false", [boolean, integer], DataType.STRING, "true|false"),
+        ]
+        for pattern, types, datatype, expected in cases:
+            with self.subTest(pattern=pattern, types=[tp.name for tp in types]):
+                attr = AttrFactory.create(
+                    types=[tp.clone() for tp in types],
+                    restrictions=Restrictions(pattern=pattern),
+                )
+                self.processor.process_types(ClassFactory.create(), attr)
+                self.assertEqual([datatype], [tp.datatype for tp in attr.types])
+                self.assertEqual(expected, attr.restrictions.pattern)
+
     def test_process_types_merges_the_facets_of_unions(self) -> None:
         def simple(name: str, **facets: str) -> AttrType:
             attr = AttrFactory.native(

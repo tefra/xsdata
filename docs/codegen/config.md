@@ -302,9 +302,9 @@ field metadata: `min_occurs`, `max_occurs`, `min_length`, `max_length`, `length`
 `total_digits`, `fraction_digits`, `white_space` and `explicit_timezone`.
 
 It also changes the type of the fields with a [pattern](../models/fields.md#pattern).
-They are generated as `str` to keep the original text, with this option they get their
-own type, for example `Decimal`. A value like `005` in an integer field is then written
-again as `5`.
+They are generated as `str` to keep the original text, except booleans with the pattern
+`true|false`. With this option they get their own type, for example `Decimal`. A value
+like `005` in an integer field is then written again as `5`.
 
 **Default Value:** `False`
 

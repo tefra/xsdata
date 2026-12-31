@@ -57,6 +57,7 @@ class SanitizeEnumerationClass(RelativeHandlerInterface):
 
         merge = all(isinstance(x, Class) and x.is_enumeration for x in enums)
         if merge:
+            target.tokens = target.attrs[0].is_tokens or any(x.tokens for x in enums)
             target.attrs.clear()
             target.inner.clear()
 

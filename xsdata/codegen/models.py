@@ -533,6 +533,7 @@ class Class(CodegenModel):
         mixed: Specifies whether this class supports mixed content
         abstract: Specifies whether this is an abstract class
         nillable: Specifies whether this class supports nil content
+        tokens: Specifies whether the values of this enumeration can be in a list
         local_type: Specifies if this class was an inner type at some point
         status: The processing status of the class
         container: The xml container of the class, schema, override, redefine
@@ -563,6 +564,7 @@ class Class(CodegenModel):
     mixed: bool = field(default=False)
     abstract: bool = field(default=False)
     nillable: bool = field(default=False)
+    tokens: bool = field(default=False)
     local_type: bool = field(default=False)
     status: Status = field(default=Status.RAW)
     container: str | None = field(default=None)

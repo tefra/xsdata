@@ -309,6 +309,8 @@ class ProcessAttributeTypes(RelativeHandlerInterface):
             attr.restrictions.format = collections.first(
                 x.restrictions.format for x in source.attrs if x.restrictions.format
             )
+            if source.tokens:
+                attr.restrictions.tokens = True
             attr_type.reference = source.ref
         elif not source.is_complex_type:
             self.copy_attribute_properties(source, target, attr, attr_type)

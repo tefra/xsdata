@@ -16,7 +16,7 @@ class MergeUnionEnumerations(HandlerInterface):
         """
         enumerations: dict[str, Class] = {}
         for inner in target.inner.copy():
-            if inner.container != Tag.UNION or not inner.is_enumeration:
+            if inner.container not in (Tag.UNION, Tag.LIST) or not inner.is_enumeration:
                 continue
 
             first = enumerations.setdefault(inner.qname, inner)

@@ -178,6 +178,8 @@ class SimpleType(AnnotationBase):
             return self.restriction.get_restrictions()
         if self.list:
             return self.list.get_restrictions()
+        if self.union:
+            return self.union.get_restrictions()
         return {}
 
 

@@ -74,7 +74,30 @@ class FlattenClassExtensions(RelativeHandlerInterface):
         elif not source.is_complex_type or source.is_enumeration:
             self.process_simple_extension(source, target, extension)
         else:
+            target.attrs = [
+                attr
+                for attr in target.attrs
+                if not attr.needs_content or self.has_content(source)
+            ]
             self.process_complex_extension(source, target, extension)
+
+    def has_content(self, source: Class) -> bool:
+        """Return whether a complex type allows any elements.
+
+        A restriction repeats the elements of its base type, an extension
+        inherits them.
+
+        Args:
+            source: The source class instance
+
+        Returns:
+            The bool result.
+        """
+        return any(attr.tag in (Tag.ELEMENT, Tag.ANY) for attr in source.attrs) or any(
+            self.has_content(self.find_source(source, ext.type))
+            for ext in source.extensions
+            if ext.tag == Tag.EXTENSION
+        )
 
     def process_enum_extension(
         self,

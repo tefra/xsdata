@@ -344,6 +344,7 @@ class Any(AnnotationBase):
     process_contents: ProcessType = attribute(
         default=ProcessType.STRICT, name="processContents"
     )
+    needs_content: bool = field(default=False, init=False, metadata={"type": "Ignore"})
 
     def __post_init__(self):
         """Post initialization validations."""

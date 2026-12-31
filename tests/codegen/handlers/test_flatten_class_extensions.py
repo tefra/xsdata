@@ -191,6 +191,39 @@ class FlattenClassExtensionsTests(FactoryTestCase):
             source, target, extension
         )
 
+    def test_process_dependency_extension_with_default_open_content(self) -> None:
+        full = ClassFactory.elements(1)
+        for tag, attr, base, expected in (
+            (None, AttrFactory.attribute(), None, False),
+            (None, AttrFactory.element(), None, True),
+            (None, AttrFactory.any(), None, True),
+            (Tag.EXTENSION, AttrFactory.attribute(), full, True),
+            (Tag.RESTRICTION, AttrFactory.attribute(), full, False),
+        ):
+            with self.subTest(tag=tag, attr=attr.tag):
+                source = ClassFactory.create(tag=Tag.COMPLEX_TYPE, attrs=[attr])
+                if base:
+                    source.extensions.append(
+                        ExtensionFactory.reference(
+                            base.qname, tag=tag, reference=base.ref
+                        )
+                    )
+
+                extension = ExtensionFactory.reference(source.qname, tag=Tag.EXTENSION)
+                target = ClassFactory.create(
+                    attrs=[
+                        AttrFactory.attribute(name="own"),
+                        AttrFactory.any(name="implied", needs_content=True),
+                    ],
+                    extensions=[extension],
+                )
+                self.processor.container.extend([full, source, target])
+                self.processor.process(target)
+
+                names = ["own", "implied"] if expected else ["own"]
+                self.assertEqual(names, [attr.name for attr in target.attrs])
+                self.assertEqual([extension], target.extensions)
+
     def test_process_simple_extension_with_circular_reference(self) -> None:
         extension = ExtensionFactory.create()
         target = ClassFactory.create(extensions=[extension])

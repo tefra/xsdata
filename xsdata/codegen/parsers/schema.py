@@ -11,6 +11,7 @@ from xsdata.formats.types import T
 from xsdata.models import xsd
 from xsdata.models.enums import FormType, Mode, Namespace
 from xsdata.models.mixins import ElementBase
+from xsdata.utils.namespaces import build_qname
 
 
 @dataclass
@@ -57,8 +58,8 @@ class SchemaParser(UserXmlParser):
     ) -> None:
         """Build and queue the XmlNode for the starting element.
 
-        Override to set the current element index and append it in
-        child element indices.
+        Override to set the current element index, append it in
+        child element indices and store the schema defaults.
 
         Args:
             clazz: The target class type, auto locate if omitted
@@ -71,6 +72,10 @@ class SchemaParser(UserXmlParser):
         self.index += 1
         self.indices.append(self.index)
         super().start(clazz, queue, objects, qname, attrs, ns_map)
+        if qname == build_qname(Namespace.XS.uri, "schema"):
+            self.element_form = attrs.get("elementFormDefault")
+            self.attribute_form = attrs.get("attributeFormDefault")
+            self.default_attributes = attrs.get("defaultAttributes")
 
     def end(
         self,
@@ -102,20 +107,6 @@ class SchemaParser(UserXmlParser):
         self.set_namespace_map(obj, getattr(item, "ns_map", None))
 
         return obj
-
-    def start_schema(self, attrs: dict[str, str]) -> None:
-        """Start schema element entrypoint.
-
-        Store the element/attribute default forms and the
-        default attributes, for later processing.
-
-        Args:
-            attrs: The element attributes
-
-        """
-        self.element_form = attrs.get("elementFormDefault")
-        self.attribute_form = attrs.get("attributeFormDefault")
-        self.default_attributes = attrs.get("defaultAttributes")
 
     def end_schema(self, obj: T) -> None:
         """End schema element entrypoint.

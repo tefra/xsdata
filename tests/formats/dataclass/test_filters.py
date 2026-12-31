@@ -475,11 +475,22 @@ class FiltersTests(FactoryTestCase):
         attr.default = "@enum@{a}foo::bar@thug"
         self.assertEqual("FooBar.BAR_THUG", self.filters.field_default_value(attr))
 
+        attr.default = "@enum@{a}foo::bar 1 @enum@{a}foo::thug"
+        attr.types.append(type_int)
         attr.restrictions.tokens = True
         expected = """lambda: [
             FooBar.BAR,
+            1,
             FooBar.THUG,
         ]"""
+        self.assertEqual(expected, self.filters.field_default_value(attr))
+
+        self.filters.format.frozen = True
+        self.filters.generic_collections = True
+        self.assertEqual(expected, self.filters.field_default_value(attr))
+
+        self.filters.generic_collections = False
+        expected = expected.replace("[", "(").replace("]", ")")
         self.assertEqual(expected, self.filters.field_default_value(attr))
 
         attr.types[0].qname = "nomatch"  # impossible

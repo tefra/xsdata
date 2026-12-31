@@ -101,10 +101,10 @@ class SanitizeAttributesDefaultValue(RelativeHandlerInterface):
             if self.is_valid_inner_type(source, attr, tp):
                 return True
 
-            if self.is_valid_enum_type(source, attr):
+            if not attr.is_tokens and self.is_valid_enum_type(source, attr):
                 return True
 
-        return False
+        return attr.is_tokens and self.is_valid_enum_tokens(target, attr)
 
     def has_complex_type(self, target: Class, attr: Attr) -> bool:
         """Return whether any of the attr types is a complex type."""
@@ -145,18 +145,15 @@ class SanitizeAttributesDefaultValue(RelativeHandlerInterface):
     def is_valid_enum_type(cls, source: Class, attr: Attr) -> bool:
         """Return whether the default value matches an enum member.
 
-        If it does convert the string literal default value to
-        enumeration members placeholders. The placeholder will be
-        converted to proper references from the generator filters,
+        If it does convert the string literal default value to an
+        enumeration member placeholder. The placeholder will be
+        converted to a proper reference from the generator filters,
         because we don't know yet the enumeration class name.
 
-
-        Placeholder examples:
-            Single -> @enum@qname::member_name
-            Multiple -> @enum@qname::first_member@second_member
+        Placeholder example: @enum@qname::member_name
 
         Args:
-            source: The inner source class instance
+            source: The source class instance
             attr: The attr instance
 
         Returns:
@@ -164,22 +161,51 @@ class SanitizeAttributesDefaultValue(RelativeHandlerInterface):
         """
         assert attr.default is not None
 
-        value_members = {x.default: x.name for x in source.attrs}
-        name = value_members.get(attr.default)
+        value_members = {x.default: x.name for x in source.attrs if x.is_enumeration}
+        name = value_members.get(attr.default) or value_members.get(
+            attr.default.strip()
+        )
         if name:
             attr.default = f"@enum@{source.qname}::{name}"
             return True
 
-        names = [
-            value_members[token]
-            for token in attr.default.split()
-            if token in value_members
-        ]
-        if names:
-            attr.default = f"@enum@{source.qname}::{'@'.join(names)}"
-            return True
-
         return False
+
+    def is_valid_enum_tokens(self, target: Class, attr: Attr) -> bool:
+        """Return whether the default tokens match enum members or native types.
+
+        If they do convert the tokens that match enumeration members to
+        placeholders, and leave the rest as they are. The members can
+        come from more than one enumeration.
+
+        Placeholder example: @enum@qname::member_name 1 @enum@other::member_name
+
+        Args:
+            target: The target class instance
+            attr: The attr instance
+
+        Returns:
+            The bool result, false if there are no enum members at all.
+        """
+        assert attr.default is not None
+
+        members: dict[str | None, str] = {}
+        for tp in attr.user_types:
+            source = self.find_source(target, tp)
+            for member in (x for x in source.attrs if x.is_enumeration):
+                placeholder = f"@enum@{source.qname}::{member.name}"
+                members.setdefault(member.default, placeholder)
+
+        tokens = attr.default.split()
+        natives = [token for token in tokens if token not in members]
+        if len(natives) == len(tokens):
+            return False
+
+        if not self.is_valid_native_tokens(target, attr, natives):
+            return False
+
+        attr.default = " ".join(members.get(token, token) for token in tokens)
+        return True
 
     @classmethod
     def is_valid_native_value(cls, target: Class, attr: Attr) -> bool:
@@ -198,8 +224,7 @@ class SanitizeAttributesDefaultValue(RelativeHandlerInterface):
         """
         assert attr.default is not None
 
-        types = converter.sort_types(attr.native_types)
-        if not types:
+        if not attr.native_types:
             return False
 
         tokens = attr.default.split() if attr.restrictions.tokens else [attr.default]
@@ -207,6 +232,23 @@ class SanitizeAttributesDefaultValue(RelativeHandlerInterface):
         if len(tokens) == 1 and attr.is_enumeration and attr.restrictions.tokens:
             attr.restrictions.tokens = False
 
+        return cls.is_valid_native_tokens(target, attr, tokens)
+
+    @classmethod
+    def is_valid_native_tokens(
+        cls, target: Class, attr: Attr, tokens: list[str]
+    ) -> bool:
+        """Return whether all tokens can be converted to the attr native types.
+
+        Args:
+            target: The target class instance
+            attr: The attr instance
+            tokens: The tokens to convert
+
+        Returns:
+            The bool result.
+        """
+        types = converter.sort_types(attr.native_types)
         # Enumerations are also fixed!!!
         strict = attr.fixed
 

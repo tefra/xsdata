@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<root xmlns="urn:a" c="auto width" d="auto 10 thin">
+  <a>auto fit</a>
+  <b base="em">px</b>
+</root>

@@ -185,12 +185,10 @@ class RenameDuplicateClasses(ContainerHandlerInterface):
         """
         for parent, tp in target.types_with_parents():
             if tp.reference in self.renames:
+                old_qname = tp.qname
                 tp.qname = self.renames[tp.reference]
 
-                if (
-                    isinstance(parent, Attr)
-                    and isinstance(parent.default, str)
-                    and parent.default.startswith("@enum@")
-                ):
-                    members = text.suffix(parent.default, "::")
-                    parent.default = f"@enum@{tp.qname}::{members}"
+                if isinstance(parent, Attr) and isinstance(parent.default, str):
+                    parent.default = parent.default.replace(
+                        f"@enum@{old_qname}::", f"@enum@{tp.qname}::"
+                    )

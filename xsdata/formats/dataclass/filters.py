@@ -726,13 +726,13 @@ class Filters:
             return None if attr.is_optional else False
         if not isinstance(attr.default, str):
             return literal_value(attr.default)
-        if attr.default.startswith("@enum@"):
-            return self.field_default_enum(attr)
 
         types = converter.sort_types(attr.native_types)
 
         if attr.is_tokens:
             return self.field_default_tokens(attr, types, ns_map)
+        if attr.default.startswith("@enum@"):
+            return self.field_default_enum(attr, attr.default)
 
         return literal_value(
             converter.deserialize(
@@ -740,23 +740,13 @@ class Filters:
             )
         )
 
-    def field_default_enum(self, attr: Attr) -> str:
-        """Generate the default value for enum fields."""
-        assert attr.default is not None
-
-        qname, reference = attr.default[6:].split("::", 1)
+    def field_default_enum(self, attr: Attr, default: str) -> Code:
+        """Generate the reference of an enum member placeholder."""
+        qname, reference = default[6:].split("::", 1)
         qname = next(x.alias or qname for x in attr.types if x.qname == qname)
         name = namespaces.local_name(qname)
-        class_name = self.class_name(name)
 
-        if attr.is_tokens:
-            members = [
-                Code(f"{class_name}.{self.constant_name(member, name)}")
-                for member in reference.split("@")
-            ]
-            return f"lambda: {self.format_metadata(members, indent=8)}"
-
-        return f"{class_name}.{self.constant_name(reference, name)}"
+        return Code(f"{self.class_name(name)}.{self.constant_name(reference, name)}")
 
     def field_default_tokens(
         self, attr: Attr, types: list[type], ns_map: dict | None
@@ -765,14 +755,19 @@ class Filters:
         assert isinstance(attr.default, str)
 
         fmt = attr.restrictions.format
-        factory = tuple if self.format.frozen else list
-        tokens = factory(
-            converter.deserialize(val, types, ns_map=ns_map, format=fmt)
+        tokens: Any = [
+            self.field_default_enum(attr, val)
+            if val.startswith("@enum@")
+            else converter.deserialize(val, types, ns_map=ns_map, format=fmt)
             for val in attr.default.split()
-        )
+        ]
 
         if attr.is_enumeration:
             return self.format_metadata(tuple(tokens), indent=8)
+
+        # The parsers always create lists for generic collections
+        if self.format.frozen and not self.generic_collections:
+            tokens = tuple(tokens)
 
         return f"lambda: {self.format_metadata(tokens, indent=8)}"
 

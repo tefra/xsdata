@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:a="urn:a" targetNamespace="urn:a" elementFormDefault="qualified">
+  <!-- Defaults that only have an enumeration value as a part of them: https://github.com/tefra/xsdata/pull/1459 -->
+  <xs:element name="root">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="a" type="a:Label" default="auto fit"/>
+        <xs:element name="b" type="a:Unit" default="px"/>
+      </xs:sequence>
+      <xs:attribute name="c" type="a:Label" fixed="auto width"/>
+      <xs:attribute name="d" type="a:Sizes" fixed="auto 10 thin"/>
+    </xs:complexType>
+  </xs:element>
+  <xs:simpleType name="Label">
+    <xs:union memberTypes="a:Fit xs:string"/>
+  </xs:simpleType>
+  <xs:simpleType name="Sizes">
+    <xs:list itemType="a:Size"/>
+  </xs:simpleType>
+  <xs:simpleType name="Size">
+    <xs:union memberTypes="a:Fit xs:int a:Width"/>
+  </xs:simpleType>
+  <xs:simpleType name="Fit">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="auto"/>
+      <xs:enumeration value="fit"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="Width">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="thin"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:complexType name="Unit">
+    <xs:simpleContent>
+      <xs:extension base="xs:string">
+        <xs:attribute name="base" type="xs:string" default="px"/>
+      </xs:extension>
+    </xs:simpleContent>
+  </xs:complexType>
+</xs:schema>

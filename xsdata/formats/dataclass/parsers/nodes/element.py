@@ -668,6 +668,23 @@ class ElementNode(XmlNode):
                 position=position,
             )
 
+        # Most elements have no xsi attributes, skip the checks for them
+        if var.clazz and not (
+            attrs and (QNames.XSI_TYPE in attrs or QNames.XSI_NIL in attrs)
+        ):
+            return ElementNode(
+                self.context.build(
+                    var.clazz, self.meta.namespace, self.config.globalns
+                ),
+                attrs,
+                ns_map,
+                self.config,
+                self.context,
+                position,
+                self.meta.mixed_content,
+                empty_value=var.empty_value,
+            )
+
         xsi_type = ParserUtils.xsi_type(attrs, ns_map)
         xsi_nil = ParserUtils.xsi_nil(attrs)
         derived_factory = self.context.class_type.derived_element

@@ -771,7 +771,7 @@ class ElementNodeTests(FactoryTestCase):
         mock_ctx_fetch.return_value = self.meta
         mock_xsi_type.return_value = xsi_type
 
-        attrs = {"a": "b"}
+        attrs = {QNames.XSI_TYPE: "foo"}
         ns_map = {"ns0": "xsdata"}
         actual = self.node.build_node(var.qname, var, attrs, ns_map, 10)
 
@@ -799,7 +799,7 @@ class ElementNodeTests(FactoryTestCase):
         mock_ctx_fetch.return_value = self.meta
         mock_xsi_type.return_value = xsi_type
 
-        attrs = {"a": "b"}
+        attrs = {QNames.XSI_TYPE: "foo"}
         ns_map = {"ns0": "xsdata"}
         actual = self.node.build_node(var.qname, var, attrs, ns_map, 10)
 

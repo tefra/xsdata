@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://schemas.xmlsoap.org/wsdl/" xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/" xmlns:a="urn:a" xmlns:m="urn:messages" targetNamespace="urn:a">
+  <!-- The messages are in another file, with another prefix: https://github.com/tefra/xsdata/issues/1308 -->
+  <!-- The response element is named after the operation, not after its message: https://github.com/tefra/xsdata/commit/4e41d4c7 -->
+  <!-- A header the binding doesn't describe: https://github.com/tefra/xsdata/commit/9813d8c0 -->
+  <!-- A fault code with a prefix that means something else on the root: https://github.com/tefra/xsdata/commit/bc77fc04 -->
+  <import namespace="urn:messages" location="messages.wsdl"/>
+  <portType name="Items">
+    <operation name="Get">
+      <input message="m:GetRequest"/>
+      <output message="m:GetResult"/>
+    </operation>
+  </portType>
+  <binding name="Items" type="a:Items">
+    <soap:binding transport="http://schemas.xmlsoap.org/soap/http" style="rpc"/>
+    <operation name="Get">
+      <soap:operation soapAction="urn:a/Get"/>
+      <input>
+        <soap:body use="literal" namespace="urn:a"/>
+      </input>
+      <output>
+        <soap:body use="literal" namespace="urn:a"/>
+      </output>
+    </operation>
+  </binding>
+  <service name="Items">
+    <port name="Items" binding="a:Items">
+      <soap:address location="http://localhost/items"/>
+    </port>
+  </service>
+</definitions>

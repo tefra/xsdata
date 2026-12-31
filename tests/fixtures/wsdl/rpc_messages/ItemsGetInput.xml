@@ -1,0 +1,1 @@
+<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Header><b:token xmlns:b="urn:b">x</b:token></soap:Header><soap:Body><a:Get xmlns:a="urn:a"><id>1</id></a:Get></soap:Body></soap:Envelope>

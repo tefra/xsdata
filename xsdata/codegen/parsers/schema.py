@@ -243,11 +243,13 @@ class SchemaParser(UserXmlParser):
         Args:
             obj: The xsd schema instance
         """
-        for child_element in obj.elements:
-            child_element.form = FormType.QUALIFIED
+        containers: list[xsd.Schema | xsd.Override] = [obj, *obj.overrides]
+        for container in containers:
+            for child_element in container.elements:
+                child_element.form = FormType.QUALIFIED
 
-        for child_attribute in obj.attributes:
-            child_attribute.form = FormType.QUALIFIED
+            for child_attribute in container.attributes:
+                child_attribute.form = FormType.QUALIFIED
 
     def set_schema_namespaces(self, obj: xsd.Schema) -> None:
         """Set the schema target namespace.

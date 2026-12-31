@@ -28,12 +28,21 @@ class DictDecoder:
         winners: The best class per object and candidates. The nested objects are
             part of every attempt to bind their parents, without it the attempts
             multiply per level.
+        subclasses: The sorted subclasses per declared types, for one document
+        candidates: The matching classes and their best scores per classes, keys
+            and kinds of values, for one document
     """
 
     config: ParserConfig = field(default_factory=ParserConfig)
     context: XmlContext = field(default_factory=XmlContext)
     winners: dict[tuple[int, tuple[type, ...]], tuple[dict, type | None]] | None = (
         field(init=False, default=None, repr=False, compare=False)
+    )
+    subclasses: dict[tuple[type, ...], tuple[type, ...]] = field(
+        init=False, default_factory=dict, repr=False, compare=False
+    )
+    candidates: dict[tuple, list[tuple[XmlMeta, tuple[float, int], set[str]]]] = field(
+        init=False, default_factory=dict, repr=False, compare=False
     )
 
     def decode(self, data: list | dict, clazz: type[T] | None = None) -> T:
@@ -49,6 +58,9 @@ class DictDecoder:
         Returns:
             An instance of the specified class representing the decoded content.
         """
+        # Models can be imported between two documents, and the candidates pile up
+        self.subclasses = {}
+        self.candidates = {}
         tp = self.verify_type(clazz, data)
         if not isinstance(data, list):
             return self.bind_dataclass(data, tp)
@@ -244,7 +256,7 @@ class DictDecoder:
         )
 
     def find_best_match(
-        self, data: dict, classes: Iterable[type]
+        self, data: dict, classes: tuple[type, ...]
     ) -> tuple[Any, type | None]:
         """Bind the input data to all the given classes and return the best match.
 
@@ -258,46 +270,68 @@ class DictDecoder:
         """
         obj = None
         winner = None
-        keys = set(data.keys())
         max_score = (-1.0, 0)
         bound: set[tuple[type, ...]] = set()
+        for meta, best, names in self.find_candidates(data, classes):
+            # The first class wins a tie, more classes with
+            # the same fields can't beat it
+            owners = meta.get_field_owners()
+            if owners in bound or (winner and best <= max_score):
+                continue
+
+            candidate: Any = None
+            with suppress(Exception):
+                candidate = self.bind_dataclass(data, meta.clazz)
+
+            if candidate is None:
+                continue
+
+            bound.add(owners)
+
+            # A default value says nothing about how well the data fits
+            score = self.context.class_type.score_object(candidate, names), best[1]
+            if score > max_score:
+                max_score = score
+                obj = candidate
+                winner = meta.clazz
+
+        return obj, winner
+
+    def find_candidates(
+        self, data: dict, classes: tuple[type, ...]
+    ) -> list[tuple[XmlMeta, tuple[float, int], set[str]]]:
+        """Find the classes that have all the fields of the data.
+
+        Args:
+            data: The loaded data
+            classes: The target class types to try
+
+        Returns:
+            The metadata of the classes, with the best score they can get, the
+            negative number of fields missing from the data, and the names of
+            the class fields that are in the data.
+        """
+        # The best score only depends on the types of the values, and if they are []
+        kinds = tuple([value != [] and type(value) for value in data.values()])
+        shape = classes, tuple(data), kinds
+        candidates = self.candidates.get(shape)
+        if candidates is not None:
+            return candidates
+
+        keys = set(data)
+        candidates = []
         for clazz in classes:
             if not self.context.class_type.is_model(clazz):
                 continue
 
             if self.context.local_names_match(keys, clazz, self.config.globalns):
-                # The first class wins a tie, more classes with
-                # the same fields can't beat it
                 meta = self.context.build(clazz)
-                owners = meta.get_field_owners()
-                if owners in bound:
-                    continue
-
                 missing = -len(meta.get_field_names() - keys)
-                if winner and (self.best_score(meta, data), missing) <= max_score:
-                    continue
-
-                candidate: Any = None
-                with suppress(Exception):
-                    candidate = self.bind_dataclass(data, clazz)
-
-                if candidate is None:
-                    continue
-
-                bound.add(owners)
-
-                # A default value says nothing about how well the data fits
                 names = {var.name for key in keys for var in meta.find_vars(key)}
-                score = (
-                    self.context.class_type.score_object(candidate, names),
-                    missing,
-                )
-                if score > max_score:
-                    max_score = score
-                    obj = candidate
-                    winner = clazz
+                candidates.append((meta, (self.best_score(meta, data), missing), names))
 
-        return obj, winner
+        self.candidates[shape] = candidates
+        return candidates
 
     @classmethod
     def best_score(cls, meta: XmlMeta, data: dict) -> float:
@@ -477,10 +511,11 @@ class DictDecoder:
             return self.bind_best_dataclass(data, types)
         except ParserError:
             with suppress(ParserError):
-                return self.bind_best_dataclass(data, self.sorted_subclasses(types))
+                subclasses = self.sorted_subclasses(tuple(types))
+                return self.bind_best_dataclass(data, subclasses)
             raise
 
-    def sorted_subclasses(self, types: Sequence[type]) -> Sequence[type]:
+    def sorted_subclasses(self, types: tuple[type, ...]) -> tuple[type, ...]:
         """Return all the subclasses of the given types.
 
         Any class comes before its own subclasses, then later classes
@@ -492,6 +527,10 @@ class DictDecoder:
         Returns:
             The unique subclasses in the order they should be tried.
         """
+        result = self.subclasses.get(types)
+        if result is not None:
+            return result
+
         subclasses = [
             subclass
             for tp in types
@@ -499,7 +538,9 @@ class DictDecoder:
             for subclass in self.context.get_subclasses(tp)
         ]
         ordered = sorted(reversed(subclasses), key=lambda c: len(c.__mro__))
-        return tuple(dict.fromkeys(ordered))
+        result = tuple(dict.fromkeys(ordered))
+        self.subclasses[types] = result
+        return result
 
     def bind_derived_value(self, meta: XmlMeta, var: XmlVar, data: dict) -> Any:
         """Bind derived data entrypoint.

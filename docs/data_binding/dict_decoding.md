@@ -5,6 +5,9 @@ dictionary or a list of dictionaries to data models. It's the backbone of the
 [JsonParser][xsdata.formats.dataclass.parsers.JsonParser] without the loading
 entrypoints.
 
+Call `decode` once per document, `bind_dataclass` doesn't clear the
+[classes it remembers](json_parsing.md#fields-with-more-than-one-class).
+
 ## Single object
 
 ```python

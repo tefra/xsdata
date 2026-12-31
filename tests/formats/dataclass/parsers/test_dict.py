@@ -2,6 +2,7 @@ import json
 from dataclasses import asdict
 from decimal import Decimal
 from enum import Enum, StrEnum
+from unittest import mock
 from xml.etree.ElementTree import QName
 
 from tests import fixtures_dir, make
@@ -511,6 +512,58 @@ class DictDecoderTests(FactoryTestCase):
         actual = decoder.decode({"child": {"child": shared, "other": shared}}, Node)
         self.assertEqual(actual.child.child, actual.child.other)
         self.assertIsNot(actual.child.child, actual.child.other)
+
+    def test_decode_remembers_the_subclasses_per_document(self) -> None:
+        Shape = make.model("Shape", size=make.element(int | None, default=None))
+
+        Circle = make.model(
+            "Circle", Shape, radius=make.element(int | None, default=None)
+        )
+
+        Drawing = make.model("Drawing", shapes=make.element(list[Shape]))
+
+        data = {"shapes": [{"size": 1, "radius": 2}, {"size": 3, "radius": 4}]}
+        with (
+            mock.patch.object(
+                XmlContext, "get_subclasses", side_effect=XmlContext.get_subclasses
+            ) as get_subclasses,
+            mock.patch.object(
+                DictDecoder, "best_score", side_effect=DictDecoder.best_score
+            ) as best_score,
+        ):
+            actual = self.decoder.decode(data, Drawing)
+
+        self.assertEqual([Circle(1, 2), Circle(3, 4)], actual.shapes)
+        self.assertEqual(1, get_subclasses.mock_calls.count(mock.call(Shape)))
+        self.assertEqual(1, best_score.call_count)
+
+        Square = make.model(
+            "Square", Shape, side=make.element(int | None, default=None)
+        )
+        actual = self.decoder.decode({"shapes": [{"side": 1}]}, Drawing)
+        self.assertEqual([Square(side=1)], actual.shapes)
+        self.assertEqual(1, len(self.decoder.candidates))
+
+    def test_decode_compares_candidates_per_type_of_values(self) -> None:
+        items = make.element(list[str], default_factory=list)
+        Label = make.model(
+            "Label",
+            value=make.element(str | None, default=None),
+            items=items,
+            extra=make.element(str | None, default=None),
+        )
+
+        Number = make.model(
+            "Number", value=make.element(int | None, default=None), items=items
+        )
+
+        Report = make.model("Report", values=make.element(list[Label | Number]))
+
+        # Number can only win the second one of each pair with a new best score
+        data = [{"value": None}, {"value": 2}, {"items": []}, {"items": ["a"]}]
+        actual = self.decoder.decode({"values": data}, Report)
+        expected = [Number(), Number(2), Number(), Number(items=["a"])]
+        self.assertEqual(expected, actual.values)
 
     def test_bind_dataclass_subclasses_with_temporary_data(self) -> None:
         Shape = make.model("Shape", x=make.element(int | None, default=None))

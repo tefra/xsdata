@@ -22,6 +22,7 @@ from xsdata.models.datatype import (
     XmlPeriod,
     XmlTime,
 )
+from xsdata.models.enums import Namespace
 from xsdata.utils import collections, namespaces, text
 
 
@@ -618,7 +619,9 @@ class QNameConverter(Converter):
         else:
             prefix, name = text.split(value, ":")
             uri = ns_map.get(prefix) if ns_map else None
-            if prefix and not uri:
+            if prefix == Namespace.XML.prefix:
+                uri = Namespace.XML.uri
+            elif prefix and not uri:
                 raise ConverterError(f"Unknown namespace prefix: `{prefix}`")
 
         if " " in name or not namespaces.is_ncname(name):

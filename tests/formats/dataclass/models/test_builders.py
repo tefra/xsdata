@@ -97,11 +97,17 @@ class XmlMetaBuilderTests(FactoryTestCase):
 
         self.assertIs(Local, actual.choices[0].elements["a"].clazz)
 
+        parent.__annotations__ = {}
         with self.assertRaises(XmlContextError):
-            self.builder.find_declared_class(object, "foo")
+            self.builder.build(child, None)
 
     def test_build_locates_parent_namespace_per_field(self) -> None:
-        TypeNS2 = make.model("TypeNS2", meta={"namespace": "ns2"}, x1=make.element(int))
+        TypeNS2 = make.model(
+            "TypeNS2",
+            meta={"namespace": "ns2"},
+            x1=make.element(int),
+            x2=make.element(int),
+        )
 
         TypeNS1 = make.model(
             "TypeNS1", TypeNS2, meta={"namespace": "ns1"}, x2=make.element(int)

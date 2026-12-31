@@ -5,9 +5,7 @@ model instance to a dictionary and encodes all values to make them safe for
 serialization.
 
 ```python
->>> from xsdata.formats.dataclass.context import XmlContext
->>> from xsdata.formats.dataclass.serializers import DictEncoder
->>> from xsdata.formats.dataclass.serializers.config import SerializerConfig
+>>> from xsdata.bindings import DictEncoder, SerializerConfig, XmlContext
 
 >>> config = SerializerConfig(indent="  ")
 >>> context = XmlContext()

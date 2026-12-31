@@ -22,7 +22,7 @@ from itertools import islice
 import polars as pl
 
 from books import BookForm
-from xsdata.formats.dataclass.parsers import XmlParser
+from xsdata.bindings import XmlParser
 
 
 def to_row(book):

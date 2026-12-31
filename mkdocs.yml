@@ -1,8 +1,8 @@
 site_name: "xsdata"
 site_url: https://xsdata.readthedocs.io/
 site_description: >-
-  xsData is a complete data binding library for python allowing developers to
-  access and use XML and JSON documents as simple objects rather than using DOM.
+  Generate Python dataclasses from XML schemas, and read and write XML and JSON with
+  them.
 repo_name: tefra/xsdata
 repo_url: https://github.com/tefra/xsdata
 edit_uri: edit/main/docs/

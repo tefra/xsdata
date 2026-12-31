@@ -1,9 +1,7 @@
 # XML Serializing
 
 ```python
->>> from xsdata.formats.dataclass.context import XmlContext
->>> from xsdata.formats.dataclass.serializers import XmlSerializer
->>> from xsdata.formats.dataclass.serializers.config import SerializerConfig
+>>> from xsdata.bindings import SerializerConfig, XmlContext, XmlSerializer
 
 >>> config = SerializerConfig(indent="  ")
 >>> context = XmlContext()
@@ -98,7 +96,7 @@ element that needs it. Add all of them to declare each one once, on the root ele
 To write a document with its original prefixes, capture them while parsing.
 
 ```python
->>> from xsdata.formats.dataclass.parsers import XmlParser
+>>> from xsdata.bindings import XmlParser
 ...
 >>> ns_map = {}
 >>> parsed = XmlParser().parse("tests/fixtures/xsd/books/books.xml", Books, ns_map=ns_map)
@@ -154,7 +152,7 @@ Use `ignore_default_attributes` to leave out all the optional attributes that ha
 default value, also the ones that were in the document.
 
 ```python
->>> from xsdata.formats.dataclass.serializers.config import SerializerConfig
+>>> from xsdata.bindings import SerializerConfig
 ...
 >>> serializer = XmlSerializer(config=SerializerConfig(
 ...     indent="  ",
@@ -309,8 +307,7 @@ to generate any custom xml element.
   for type substitution elements eg `<b xsi:type="a">...</b>`
 
 ```python
->>> from xsdata.formats.dataclass.models.generics import AnyElement
->>> from xsdata.formats.dataclass.models.generics import DerivedElement
+>>> from xsdata.bindings import AnyElement, DerivedElement
 ...
 >>> obj = MetadataType(
 ...     any_element=[

@@ -7,11 +7,13 @@ All binding metadata is generated and cached in a
 either reuse the same parser/serializer instance or reuse the context instance.
 
 ```python
->>> from xsdata.formats.dataclass.context import XmlContext
->>> from xsdata.formats.dataclass.parsers import XmlParser
->>> from xsdata.formats.dataclass.parsers import JsonParser
->>> from xsdata.formats.dataclass.serializers import XmlSerializer
->>> from xsdata.formats.dataclass.serializers import JsonSerializer
+>>> from xsdata.bindings import (
+...     JsonParser,
+...     JsonSerializer,
+...     XmlContext,
+...     XmlParser,
+...     XmlSerializer,
+... )
 
 >>> context = XmlContext()
 >>> xml_parser = XmlParser(context=context)
@@ -36,7 +38,7 @@ you want to use a parser/serializer.
 >>> from dataclasses import dataclass, field
 >>> from datetime import date
 >>> from xsdata.utils import text
->>> from xsdata.formats.dataclass.context import XmlContext
+>>> from xsdata.bindings import XmlContext
 ...
 >>> @dataclass
 ... class Person:
@@ -81,7 +83,7 @@ the underlying Python type, just as when calling the `NewType` directly.
 ```python
 >>> from dataclasses import dataclass, field
 >>> from typing import NewType
->>> from xsdata.formats.dataclass.parsers import XmlParser
+>>> from xsdata.bindings import XmlParser
 >>> Speed = NewType("Speed", float)
 >>> @dataclass
 ... class Car:
@@ -156,8 +158,7 @@ incomplete documents, set these fields to `None`:
 
 ```python
 >>> from dataclasses import MISSING, dataclass, fields
->>> from xsdata.formats.dataclass.parsers import XmlParser
->>> from xsdata.formats.dataclass.parsers.config import ParserConfig
+>>> from xsdata.bindings import ParserConfig, XmlParser
 ...
 >>> @dataclass
 ... class Person:
@@ -213,8 +214,7 @@ XML parsing.
 
 ```python
 >>> from dataclasses import dataclass
->>> from xsdata.formats.dataclass.parsers import XmlParser
->>> from xsdata.formats.dataclass.parsers.config import ParserConfig
+>>> from xsdata.bindings import ParserConfig, XmlParser
 ...
 >>> @dataclass
 ... class Person:
@@ -266,8 +266,7 @@ parsing when you pass the target class.
 
 ```pycon
 >>> from dataclasses import dataclass
->>> from xsdata.formats.dataclass.parsers import XmlParser
->>> from xsdata.formats.dataclass.parsers.config import ParserConfig
+>>> from xsdata.bindings import ParserConfig, XmlParser
 ...
 >>> @dataclass
 ... class Person:
@@ -292,8 +291,7 @@ Same as the [globalns](#globalns_1) of the serializer, for parsing models that f
 their imports with [typing.TYPE_CHECKING][].
 
 ```python
->>> from xsdata.formats.dataclass.parsers import XmlParser
->>> from xsdata.formats.dataclass.parsers.config import ParserConfig
+>>> from xsdata.bindings import ParserConfig, XmlParser
 >>> from tests.fixtures.python.typemapping.city import City
 >>> from tests.fixtures.python.typemapping.house import House
 >>> from tests.fixtures.python.typemapping.street import Street
@@ -317,8 +315,7 @@ of raising a `ParserError`. You can lose data without an error, like the `&` her
 
 ```python
 >>> from dataclasses import dataclass
->>> from xsdata.formats.dataclass.parsers import XmlParser
->>> from xsdata.formats.dataclass.parsers.config import ParserConfig
+>>> from xsdata.bindings import ParserConfig, XmlParser
 ...
 >>> @dataclass
 ... class Company:
@@ -463,8 +460,7 @@ types.
     ```
 
 ```python
->>> from xsdata.formats.dataclass.serializers import XmlSerializer
->>> from xsdata.formats.dataclass.serializers.config import SerializerConfig
+>>> from xsdata.bindings import SerializerConfig, XmlSerializer
 >>> from tests.fixtures.python.typemapping.city import City
 >>> from tests.fixtures.python.typemapping.house import House
 >>> from tests.fixtures.python.typemapping.street import Street

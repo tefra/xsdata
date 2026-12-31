@@ -4,7 +4,7 @@ The pycode serializer will render an object tree into python representation code
 
 ```python
 >>> from tests.fixtures.python.books import books
->>> from xsdata.formats.dataclass.serializers import PycodeSerializer
+>>> from xsdata.bindings import PycodeSerializer
 ...
 >>> serializer = PycodeSerializer()
 >>> print(serializer.render(books, var_name="books"))

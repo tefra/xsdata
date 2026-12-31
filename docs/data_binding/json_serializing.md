@@ -1,9 +1,7 @@
 # JSON Serializing
 
 ```python
->>> from xsdata.formats.dataclass.context import XmlContext
->>> from xsdata.formats.dataclass.serializers import JsonSerializer
->>> from xsdata.formats.dataclass.serializers.config import SerializerConfig
+>>> from xsdata.bindings import JsonSerializer, SerializerConfig, XmlContext
 
 >>> config = SerializerConfig(indent="  ")
 >>> context = XmlContext()

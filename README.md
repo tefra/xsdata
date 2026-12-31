@@ -1,55 +1,28 @@
-[![image](https://github.com/tefra/xsdata/raw/main/docs/logo.svg)](https://xsdata.readthedocs.io/)
+# xsData: typed Python classes for your XML
 
-# Naive XML Bindings for python
+[![Tests](https://github.com/tefra/xsdata/workflows/tests/badge.svg)](https://github.com/tefra/xsdata/actions)
+[![Coverage](https://codecov.io/gh/tefra/xsdata/branch/main/graph/badge.svg)](https://codecov.io/gh/tefra/xsdata)
+[![PyPI](https://img.shields.io/pypi/v/xsdata.svg)](https://pypi.org/project/xsdata/)
+[![Python versions](https://img.shields.io/pypi/pyversions/xsdata.svg)](https://pypi.org/project/xsdata/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/tefra/xsdata/blob/main/LICENSE)
 
-[![image](https://github.com/tefra/xsdata/workflows/tests/badge.svg)](https://github.com/tefra/xsdata/actions)
-[![image](https://readthedocs.org/projects/xsdata/badge)](https://xsdata.readthedocs.io/)
-[![image](https://codecov.io/gh/tefra/xsdata/branch/main/graph/badge.svg)](https://codecov.io/gh/tefra/xsdata)
-[![image](https://www.codefactor.io/repository/github/tefra/xsdata/badge)](https://www.codefactor.io/repository/github/tefra/xsdata)
-[![image](https://img.shields.io/pypi/pyversions/xsdata.svg)](https://pypi.org/pypi/xsdata/)
-[![image](https://img.shields.io/pypi/v/xsdata.svg)](https://pypi.org/pypi/xsdata/)
+xsData generates Python dataclasses from XML schemas, and reads and writes XML and JSON
+with them. You work with typed objects that your editor understands, not with elements
+and strings.
 
----
-
-xsData turns XML schemas into python dataclasses, and reads and writes XML and JSON with
-them. You work with typed objects that your editor understands, not with elements and
-strings.
-
-It also generates the classes from WSDL and DTD definitions, or straight from XML and
-JSON documents.
-
-xsData puts correctness first. Every commit is checked against the
-[W3C XML Schema 1.1 test suite](https://github.com/tefra/xsdata-w3c-tests) and against
-real-world standards like NeTEx, UBL and AUTOSAR in the
-[samples](https://github.com/tefra/xsdata-samples) repository.
+It also generates the classes from WSDL and DTD files. Without a schema, it makes them
+from your XML or JSON documents.
 
 ## Getting started
 
 Install xsdata and generate the classes of a schema, from a file or a URL:
 
 ```console
-$ pip install "xsdata[cli,lxml,soap]"
+$ pip install "xsdata[cli,lxml]"
 $ xsdata generate https://raw.githubusercontent.com/tefra/xsdata/main/tests/fixtures/xsd/books/schema.xsd --package books
 ```
 
-The books in this schema:
-
-```xml
-<xsd:complexType name="BookForm">
-  <xsd:sequence>
-    <xsd:element name="author" type="xsd:string" />
-    <xsd:element name="title" type="xsd:string" />
-    <xsd:element name="genre" type="xsd:string" />
-    <xsd:element name="price" type="xsd:float" />
-    <xsd:element name="pub_date" type="xsd:date" />
-    <xsd:element name="review" type="xsd:string" />
-  </xsd:sequence>
-  <xsd:attribute name="id" type="xsd:string" />
-  <xsd:attribute name="lang" type="xsd:string" fixed="en" />
-</xsd:complexType>
-```
-
-become plain dataclasses, shortened here:
+You get plain dataclasses, shortened here:
 
 ```python
 @dataclass(kw_only=True)
@@ -68,8 +41,7 @@ Read a document, change it and write it again:
 
 ```python
 from books import Books
-from xsdata.formats.dataclass.parsers import XmlParser
-from xsdata.formats.dataclass.serializers import XmlSerializer
+from xsdata.bindings import XmlParser, XmlSerializer
 
 xml = """
 <b:books xmlns:b="urn:books">
@@ -91,44 +63,40 @@ books.book[0].price = 39.95
 print(XmlSerializer().render(books, ns_map={"b": "urn:books"}))
 ```
 
-Next steps:
+## What you can do with it
 
-- [Add `Books.from_xml(...)` and `books.to_json()` to the models](https://xsdata.readthedocs.io/en/latest/guides/model_methods/)
-- [All the ways to generate classes](https://xsdata.readthedocs.io/en/latest/codegen/intro/)
-- [Call SOAP services](https://xsdata.readthedocs.io/en/latest/codegen/wsdl_modeling/)
-- Coming from [zeep](https://xsdata.readthedocs.io/en/latest/guides/zeep/),
-  [PyXB](https://xsdata.readthedocs.io/en/latest/guides/pyxb/),
-  [generateDS](https://xsdata.readthedocs.io/en/latest/guides/generateds/) or
-  [xmltodict](https://xsdata.readthedocs.io/en/latest/guides/xmltodict/)?
-- Convert XML to [JSON](https://xsdata.readthedocs.io/en/latest/guides/xml_to_json/) or
-  [Parquet](https://xsdata.readthedocs.io/en/latest/guides/xml_to_parquet/)
+- **Generate** from
+  [XML Schema 1.0 and 1.1, WSDL 1.1, DTD](https://xsdata.readthedocs.io/en/latest/codegen/intro/),
+  or from
+  [XML and JSON samples](https://xsdata.readthedocs.io/en/latest/codegen/samples_modeling/)
+- **Convert** XML to [JSON](https://xsdata.readthedocs.io/en/latest/guides/xml_to_json/)
+  or [Parquet](https://xsdata.readthedocs.io/en/latest/guides/xml_to_parquet/), also
+  from
+  [files that don't fit in memory](https://xsdata.readthedocs.io/en/latest/data_binding/xml_parsing/#big-documents)
+- **Call**
+  [SOAP services](https://xsdata.readthedocs.io/en/latest/codegen/wsdl_modeling/) with
+  typed requests and responses
+- **Choose** the
+  [names, packages and docstrings](https://xsdata.readthedocs.io/en/latest/codegen/config/)
+  of the generated code
+- **Use** [pydantic](https://github.com/tefra/xsdata-pydantic) or
+  [attrs](https://github.com/tefra/xsdata-attrs) in place of dataclasses
+- **Add**
+  [`Books.from_xml(...)` and `books.to_json()`](https://xsdata.readthedocs.io/en/latest/guides/model_methods/)
+  to the models
 
-## Features
+Coming from [zeep](https://xsdata.readthedocs.io/en/latest/guides/zeep/),
+[PyXB](https://xsdata.readthedocs.io/en/latest/guides/pyxb/),
+[generateDS](https://xsdata.readthedocs.io/en/latest/guides/generateds/) or
+[xmltodict](https://xsdata.readthedocs.io/en/latest/guides/xmltodict/)? There is a guide
+for each.
 
-**Code Generator**
+## Fast is nice, correct is better
 
-- XML Schemas 1.0 & 1.1
-- WSDL 1.1 definitions with SOAP 1.1 and 1.2 bindings
-- DTD external definitions
-- Directly from XML and JSON Documents
-- Extensive configuration to customize output
-- Pluggable code writer for custom output formats
-
-**Default Output**
-
-- Pure python dataclasses with metadata
-- Type hints with support for forward references and unions
-- Enumerations and inner classes
-- Support namespace qualified elements and attributes
-
-**Data Binding**
-
-- XML and JSON parser, serializer
-- PyCode serializer
-- Handlers and Writers based on lxml and native xml python
-- Support wildcard elements and attributes
-- Support xinclude statements and unknown properties
-- Customize behaviour through config
+Every commit is checked against the
+[W3C XML Schema 1.1 test suite](https://github.com/tefra/xsdata-w3c-tests) and against
+[real-world standards](https://xsdata.readthedocs.io/en/latest/samples/) like NeTEx,
+SIRI, UBL, HL7 CDA, AUTOSAR and BPMN.
 
 ## Sponsoring
 

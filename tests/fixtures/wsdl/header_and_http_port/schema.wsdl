@@ -2,6 +2,7 @@
 <definitions xmlns="http://schemas.xmlsoap.org/wsdl/" xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/" xmlns:http="http://schemas.xmlsoap.org/wsdl/http/" xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:a="urn:a" targetNamespace="urn:a" name="Items">
   <!-- The header is written before the body, also if the binding has it last: https://github.com/tefra/xsdata/pull/1294 -->
   <!-- A port with a plain http binding is skipped: https://github.com/tefra/xsdata/pull/1356 -->
+  <!-- The message has a header that the binding doesn't describe, next to one it does -->
   <types>
     <xs:schema targetNamespace="urn:a" elementFormDefault="qualified">
       <xs:element name="token" type="xs:string"/>

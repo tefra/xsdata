@@ -436,7 +436,8 @@ class DefinitionsMapperTests(FactoryTestCase):
             namespace="xsdata",
         )
         self.assertEqual(2, len(result.inner))
-        self.assertEqual(2, len(result.inner[0].attrs))
+        self.assertEqual(3, len(result.inner[0].attrs))
+        self.assertTrue(result.inner[0].attrs[2].is_wildcard)
         self.assertEqual(1, len(result.inner[1].attrs))
         self.assertEqual(0, mock_map_port_type_message.call_count)
         mock_map_binding_message_parts.assert_has_calls(
@@ -521,7 +522,7 @@ class DefinitionsMapperTests(FactoryTestCase):
             namespace="xsdata",
         )
         self.assertEqual(2, len(result.inner))
-        self.assertEqual(2, len(result.inner[0].attrs))
+        self.assertEqual(3, len(result.inner[0].attrs))
         self.assertEqual(1, len(result.inner[1].attrs))
         self.maxDiff = None
         mock_map_port_type_message.assert_called_once_with(
@@ -560,11 +561,17 @@ class DefinitionsMapperTests(FactoryTestCase):
 
         DefinitionsMapper.build_optional_header(target)
         header, body = target.attrs
-        wildcard = target.inner[0].attrs[0]
 
         self.assertEqual("Header", header.name)
         self.assertTrue(header.is_optional)
         self.assertEqual("Body", body.name)
+
+    def test_add_wildcard(self) -> None:
+        target = ClassFactory.create()
+
+        DefinitionsMapper.add_wildcard(target)
+        wildcard = target.attrs[0]
+
         self.assertTrue(wildcard.is_wildcard)
         self.assertTrue(wildcard.is_list)
         self.assertEqual("##any", wildcard.namespace)
@@ -591,6 +598,8 @@ class DefinitionsMapperTests(FactoryTestCase):
         self.assertEqual(expected_fault_attr, body.attrs[0])
         self.assertEqual(expected_fault_attrs, body.inner[0].attrs)
         self.assertEqual(str(DataType.QNAME), body.inner[0].attrs[0].types[0].qname)
+        self.assertEqual(str(DataType.ANY_TYPE), body.inner[0].attrs[3].types[0].qname)
+        self.assertTrue(body.inner[0].attrs[3].is_optional)
 
         for attr in body.attrs:
             self.assertTrue(attr.is_optional)
@@ -634,7 +643,9 @@ class DefinitionsMapperTests(FactoryTestCase):
         self.assertEqual(1, len(body.attrs))
         self.assertEqual(expected_fault_attr, body.attrs[0])
         self.assertEqual(expected_fault_attrs, body.inner[0].attrs)
-        self.assertEqual(expected_fault_detail_attrs, body.inner[0].inner[0].attrs)
+        *detail_attrs, wildcard = body.inner[0].inner[0].attrs
+        self.assertEqual(expected_fault_detail_attrs, detail_attrs)
+        self.assertTrue(wildcard.is_wildcard)
 
     def test_build_envelope_fault_with_soap12(self) -> None:
         body = ClassFactory.create(qname="Body")
@@ -656,6 +667,7 @@ class DefinitionsMapperTests(FactoryTestCase):
             [attr.is_optional for attr in fault.attrs],
         )
         self.assertEqual({None}, {attr.namespace for attr in fault.attrs})
+        self.assertEqual(str(DataType.ANY_TYPE), fault.attrs[4].types[0].qname)
         self.assertEqual(["Value", "Subcode"], [attr.name for attr in code.attrs])
         self.assertTrue(code.attrs[1].is_optional)
         self.assertEqual(["Value"], [attr.name for attr in code.inner[0].attrs])
@@ -683,8 +695,9 @@ class DefinitionsMapperTests(FactoryTestCase):
         self.assertEqual("Detail", fault.attrs[-1].name)
         self.assertTrue(fault.attrs[-1].types[0].forward)
         self.assertTrue(fault.attrs[-1].is_optional)
-        self.assertEqual(["fooEl"], [attr.name for attr in detail.attrs])
+        self.assertEqual(["fooEl", "any_element"], [attr.name for attr in detail.attrs])
         self.assertTrue(detail.attrs[0].is_optional)
+        self.assertTrue(detail.attrs[1].is_wildcard)
 
     def test_build_envelope_fault_raises_error_if_missing_inner_body(self) -> None:
         target = ClassFactory.create()

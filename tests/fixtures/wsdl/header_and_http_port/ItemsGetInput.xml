@@ -1,1 +1,1 @@
-<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/" xmlns="urn:a"><soap:Header><token>x</token></soap:Header><soap:Body><id>1</id></soap:Body></soap:Envelope>
+<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/" xmlns="urn:a"><soap:Header><token>x</token><b:trace xmlns:b="urn:b" soap:mustUnderstand="1">y</b:trace></soap:Header><soap:Body><id>1</id></soap:Body></soap:Envelope>

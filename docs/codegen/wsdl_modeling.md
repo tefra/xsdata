@@ -27,8 +27,12 @@ structure of the `Envelope` wrapper.
 --8<-- "tests/fixtures/wsdl/calculator/schema.py:791:829"
 ```
 
-If the binding doesn't describe a `Header`, the envelope gets an optional one that
-accepts any content.
+Services can send headers and fault details that the WSDL doesn't describe. They are in
+the `any_element` list of the `Header` and `Detail` classes. If the binding doesn't
+describe a `Header`, the envelope gets an optional one. If the operation has no faults,
+the detail is a string, or an
+[AnyElement][xsdata.formats.dataclass.models.generics.AnyElement] when it has elements
+or attributes.
 
 For messages with attachments (`mime:multipartRelated`), only the envelope is generated.
 The client doesn't send or read the attachments.

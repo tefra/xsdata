@@ -241,7 +241,7 @@ class CalculatorSoap12AddOutput:
                     "type": "Element",
                 },
             )
-            detail: str | None = field(
+            detail: object | None = field(
                 default=None,
                 metadata={
                     "name": "Detail",
@@ -404,7 +404,7 @@ class CalculatorSoap12DivideOutput:
                     "type": "Element",
                 },
             )
-            detail: str | None = field(
+            detail: object | None = field(
                 default=None,
                 metadata={
                     "name": "Detail",
@@ -567,7 +567,7 @@ class CalculatorSoap12MultiplyOutput:
                     "type": "Element",
                 },
             )
-            detail: str | None = field(
+            detail: object | None = field(
                 default=None,
                 metadata={
                     "name": "Detail",
@@ -731,7 +731,7 @@ class CalculatorSoap12SubtractOutput:
                     "type": "Element",
                 },
             )
-            detail: str | None = field(
+            detail: object | None = field(
                 default=None,
                 metadata={
                     "name": "Detail",
@@ -888,7 +888,7 @@ class CalculatorSoapAddOutput:
                     "namespace": "",
                 },
             )
-            detail: str | None = field(
+            detail: object | None = field(
                 default=None,
                 metadata={
                     "type": "Element",
@@ -1007,7 +1007,7 @@ class CalculatorSoapDivideOutput:
                     "namespace": "",
                 },
             )
-            detail: str | None = field(
+            detail: object | None = field(
                 default=None,
                 metadata={
                     "type": "Element",
@@ -1126,7 +1126,7 @@ class CalculatorSoapMultiplyOutput:
                     "namespace": "",
                 },
             )
-            detail: str | None = field(
+            detail: object | None = field(
                 default=None,
                 metadata={
                     "type": "Element",
@@ -1245,7 +1245,7 @@ class CalculatorSoapSubtractOutput:
                     "namespace": "",
                 },
             )
-            detail: str | None = field(
+            detail: object | None = field(
                 default=None,
                 metadata={
                     "type": "Element",

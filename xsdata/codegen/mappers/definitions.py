@@ -323,34 +323,16 @@ class DefinitionsMapper:
             detail_attrs: The fault detail attrs from the operation fault messages
         """
         # faultcode and faultstring are required, faultactor and detail are optional
-        optional_fields = ["faultactor"]
-        if detail_attrs:
-            detail = cls.build_inner_class(fault_class, "detail", namespace="")
-            detail.attrs.extend(detail_attrs)
-            # Make detail attr optional
-            detail_attr = fault_class.attrs[
-                -1
-            ]  # Last added attr is the detail forward ref
-            detail_attr.restrictions.min_occurs = 0
-            # Make detail attributes optional since SOAP faults contain one fault type
-            for attr in detail_attrs:
-                attr.restrictions.min_occurs = 0
-        else:
-            optional_fields.append("detail")
-
-        optional_attrs = [
-            cls.build_attr(f, str(DataType.STRING), native=True, namespace="")
-            for f in optional_fields
-        ]
-        for attr in optional_attrs:
-            attr.restrictions.min_occurs = 0
-
-        collections.prepend(fault_class.attrs, *optional_attrs)
-        collections.prepend(
-            fault_class.attrs,
-            cls.build_attr("faultcode", str(DataType.QNAME), native=True),
-            cls.build_attr("faultstring", str(DataType.STRING), native=True),
+        faultactor = cls.build_attr("faultactor", str(DataType.STRING), native=True)
+        faultactor.restrictions.min_occurs = 0
+        fault_class.attrs.extend(
+            [
+                cls.build_attr("faultcode", str(DataType.QNAME), native=True),
+                cls.build_attr("faultstring", str(DataType.STRING), native=True),
+                faultactor,
+            ]
         )
+        cls.build_fault_detail(fault_class, "detail", "", detail_attrs)
 
     @classmethod
     def build_soap12_fault(cls, fault_class: Class, detail_attrs: list[Attr]):
@@ -377,14 +359,37 @@ class DefinitionsMapper:
         for name in ("Node", "Role"):
             fault_class.attrs.append(cls.build_soap12_attr(name, optional=True))
 
+        cls.build_fault_detail(fault_class, "Detail", None, detail_attrs)
+
+    @classmethod
+    def build_fault_detail(
+        cls,
+        fault_class: Class,
+        name: str,
+        namespace: str | None,
+        detail_attrs: list[Attr],
+    ) -> None:
+        """Add the optional fault detail, it can have any content.
+
+        Args:
+            fault_class: The fault class instance
+            name: The detail element name
+            namespace: The detail element namespace
+            detail_attrs: The fault detail attrs from the operation fault messages
+        """
         if detail_attrs:
-            detail = cls.build_inner_class(fault_class, "Detail")
+            detail = cls.build_inner_class(fault_class, name, namespace)
             detail.attrs.extend(detail_attrs)
-            fault_class.attrs[-1].restrictions.min_occurs = 0
+            cls.add_wildcard(detail)
+            # SOAP faults contain one fault type
             for attr in detail_attrs:
                 attr.restrictions.min_occurs = 0
         else:
-            fault_class.attrs.append(cls.build_soap12_attr("Detail", optional=True))
+            detail_attr = cls.build_attr(name, str(DataType.ANY_TYPE), native=True)
+            detail_attr.namespace = namespace
+            fault_class.attrs.append(detail_attr)
+
+        fault_class.attrs[-1].restrictions.min_occurs = 0
 
     @classmethod
     def build_soap12_attr(
@@ -470,8 +475,9 @@ class DefinitionsMapper:
 
             inner.attrs.extend(attrs)
 
-        if target.namespace and not any(x.name == "Header" for x in target.inner):
-            cls.build_optional_header(target)
+        if target.namespace:
+            header = collections.first(x for x in target.inner if x.name == "Header")
+            cls.add_wildcard(header or cls.build_optional_header(target))
 
         return target
 
@@ -492,24 +498,39 @@ class DefinitionsMapper:
                 yield from cls.soap_elements(element.children)
 
     @classmethod
-    def build_optional_header(cls, target: Class) -> None:
-        """Add an optional header with a wildcard to an envelope class.
+    def build_optional_header(cls, target: Class) -> Class:
+        """Add an optional header to an envelope class.
 
-        The soap envelope Header is optional with any content, even
-        when the binding doesn't describe it.
+        The soap envelope Header is optional, even when the binding
+        doesn't describe it.
 
         Args:
             target: The envelope class instance
+
+        Returns:
+            The header class instance.
         """
         header = cls.build_inner_class(target, "Header")
+        target.attrs[-1].restrictions.min_occurs = 0
+        target.attrs.insert(0, target.attrs.pop())
+
+        return header
+
+    @classmethod
+    def add_wildcard(cls, target: Class) -> None:
+        """Add a wildcard for the content the definitions don't describe.
+
+        Messages can have more headers and fault details than their binding,
+        https://www.ws-i.org/Profiles/BasicProfile-1.1.html R2739 and R2742.
+
+        Args:
+            target: The header or fault detail class instance
+        """
         wildcard = cls.build_attr("any_element", str(DataType.ANY_TYPE), native=True)
         wildcard.tag = Tag.ANY
         wildcard.namespace = NamespaceType.ANY_NS
         wildcard.restrictions = Restrictions(min_occurs=0, max_occurs=sys.maxsize)
-        header.attrs.append(wildcard)
-
-        target.attrs[-1].restrictions.min_occurs = 0
-        target.attrs.insert(0, target.attrs.pop())
+        target.attrs.append(wildcard)
 
     @classmethod
     def build_message_class(

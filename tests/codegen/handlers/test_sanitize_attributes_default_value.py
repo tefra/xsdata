@@ -218,12 +218,12 @@ class SanitizeAttributesDefaultValueTests(FactoryTestCase):
         attr.types.append(AttrTypeFactory.native(DataType.STRING))
         self.assertTrue(self.processor.is_valid_native_value(target, attr))
 
-        # Successful: not strict
-        attr = AttrFactory.native(DataType.FLOAT, default="2.00")
+        # Successful: another spelling of the same value
+        attr = AttrFactory.native(DataType.FLOAT, default="2.00", fixed=True)
         self.assertTrue(self.processor.is_valid_native_value(target, attr))
 
-        # Failed: strict
-        attr.fixed = True
+        # Failed: the text decides the type of a union
+        attr.types.append(AttrTypeFactory.native(DataType.INT))
         self.assertFalse(self.processor.is_valid_native_value(target, attr))
 
         # Successful qname
@@ -300,10 +300,20 @@ class SanitizeAttributesDefaultValueTests(FactoryTestCase):
         self.assertTrue(self.processor.is_valid_enum_type(enumeration, attr))
         self.assertEqual("@enum@{a}root::one", attr.default)
 
+        enumeration.attrs[0].types = [AttrTypeFactory.native(DataType.BYTE)]
+        attr = AttrFactory.create(default="01")
+        self.assertTrue(self.processor.is_valid_enum_type(enumeration, attr))
+        self.assertEqual("@enum@{a}root::one", attr.default)
+
         for default in ("3", "1 2", "1 a"):
             attr = AttrFactory.create(default=default)
             self.assertFalse(self.processor.is_valid_enum_type(enumeration, attr))
             self.assertEqual(default, attr.default)
+
+        # The text decides the type of a union
+        enumeration.attrs[0].types.append(AttrTypeFactory.native(DataType.BOOLEAN))
+        attr = AttrFactory.create(default="01")
+        self.assertFalse(self.processor.is_valid_enum_type(enumeration, attr))
 
         complex_type = ClassFactory.create(attrs=[AttrFactory.attribute(default="1")])
         attr = AttrFactory.create(default="1")

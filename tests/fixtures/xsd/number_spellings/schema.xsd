@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+  <!-- 2 and 02 are the same number, in enumerations, defaults and fixed values: https://github.com/tefra/xsdata/pull/1488 -->
+  <xs:simpleType name="pitch">
+    <xs:restriction base="xs:byte">
+      <xs:enumeration value="00"/>
+      <xs:enumeration value="02"/>
+      <xs:enumeration value="16"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:element name="root">
+    <xs:complexType>
+      <xs:attribute name="pitch" type="pitch" default="0"/>
+      <xs:attribute name="pitches" default="2 16">
+        <xs:simpleType>
+          <xs:list itemType="pitch"/>
+        </xs:simpleType>
+      </xs:attribute>
+      <xs:attribute name="version" type="xs:int" fixed="007"/>
+    </xs:complexType>
+  </xs:element>
+</xs:schema>

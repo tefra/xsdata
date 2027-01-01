@@ -1,5 +1,5 @@
 site_name: "xsdata"
-site_url: https://xsdata.readthedocs.io/
+site_url: https://xsdata.readthedocs.io/en/latest/
 site_description: >-
   Generate Python dataclasses from XML schemas, and read and write XML and JSON with
   them.

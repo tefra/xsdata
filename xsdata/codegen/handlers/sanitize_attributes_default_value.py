@@ -1,8 +1,10 @@
 from xsdata.codegen.mixins import RelativeHandlerInterface
 from xsdata.codegen.models import Attr, AttrType, Class
+from xsdata.exceptions import ConverterError
 from xsdata.formats.converter import converter
 from xsdata.logger import logger
 from xsdata.models.enums import DataType
+from xsdata.utils import collections
 
 
 class SanitizeAttributesDefaultValue(RelativeHandlerInterface):
@@ -161,15 +163,49 @@ class SanitizeAttributesDefaultValue(RelativeHandlerInterface):
         """
         assert attr.default is not None
 
-        value_members = {x.default: x.name for x in source.attrs if x.is_enumeration}
-        name = value_members.get(attr.default) or value_members.get(
-            attr.default.strip()
-        )
-        if name:
-            attr.default = f"@enum@{source.qname}::{name}"
+        member = cls.find_member(source, attr.default)
+        if member:
+            attr.default = member
             return True
 
         return False
+
+    @classmethod
+    def find_member(cls, source: Class, value: str) -> str | None:
+        """Find the enum member with the same text, or else the same value.
+
+        Placeholder example: @enum@qname::member_name
+
+        Args:
+            source: The source class instance
+            value: The text to look up, 2 finds the xs:byte member 02
+
+        Returns:
+            The member placeholder or None if there is no match.
+        """
+        members = {x.default: x for x in source.attrs if x.is_enumeration}
+        member = (
+            members.get(value)
+            or members.get(value.strip())
+            or collections.first(
+                x for x in members.values() if cls.is_same_value(x, value)
+            )
+        )
+        return f"@enum@{source.qname}::{member.name}" if member else None
+
+    @classmethod
+    def is_same_value(cls, member: Attr, value: str) -> bool:
+        """Return whether the value is another spelling of the enum member."""
+        types = member.native_types
+        if len(types) > 1:
+            return False
+
+        try:
+            return converter.deserialize(value, types) == converter.deserialize(
+                member.default, types
+            )
+        except ConverterError:
+            return False
 
     def is_valid_enum_tokens(self, target: Class, attr: Attr) -> bool:
         """Return whether the default tokens match enum members or native types.
@@ -189,14 +225,15 @@ class SanitizeAttributesDefaultValue(RelativeHandlerInterface):
         """
         assert attr.default is not None
 
-        members: dict[str | None, str] = {}
+        tokens = attr.default.split()
+        members: dict[str, str] = {}
         for tp in attr.user_types:
             source = self.find_source(target, tp)
-            for member in (x for x in source.attrs if x.is_enumeration):
-                placeholder = f"@enum@{source.qname}::{member.name}"
-                members.setdefault(member.default, placeholder)
+            for token in tokens:
+                member = self.find_member(source, token)
+                if member:
+                    members.setdefault(token, member)
 
-        tokens = attr.default.split()
         natives = [token for token in tokens if token not in members]
         if tokens and len(natives) == len(tokens):
             return False
@@ -211,9 +248,8 @@ class SanitizeAttributesDefaultValue(RelativeHandlerInterface):
     def is_valid_native_value(cls, target: Class, attr: Attr) -> bool:
         """Return whether the default value can be converted successfully.
 
-        The test process for enumerations and fixed value fields are
-        strict, meaning the textual representation also needs to match
-        the original.
+        The values of enumerations and fixed fields with more than one
+        type also need to match the original text, it decides the type.
 
         Args:
             target: The target class instance
@@ -250,7 +286,7 @@ class SanitizeAttributesDefaultValue(RelativeHandlerInterface):
         """
         types = converter.sort_types(attr.native_types)
         # Enumerations are also fixed!!!
-        strict = attr.fixed
+        strict = attr.fixed and len(types) > 1
 
         return all(
             converter.test(

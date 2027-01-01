@@ -289,7 +289,8 @@ The timezone is written only if the python object has one.
 **XML Type:**: [enumeration](https://www.w3.org/TR/xmlschema11-2/#rf-enumeration)
 
 The code generator uses `StrEnum` when every member value is a string, `IntEnum` when
-every member value is an integer, and `Enum` for everything else.
+every member value is an integer, and `Enum` for everything else. Numbers are compared
+by value, a member `02` of an `xs:byte` is the integer `2` and is written as `2`.
 
 ## User Types
 

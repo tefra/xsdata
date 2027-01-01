@@ -130,6 +130,7 @@ nav:
   - Convert XML to JSON: guides/xml_to_json.md
   - Big XML Files to Parquet: guides/xml_to_parquet.md
 - FAQ: faq.md
+- Limitations: limitations.md
 - API: api/
 - Plugins:
     - How-to: plugins/how_to.md

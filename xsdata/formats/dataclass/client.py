@@ -148,12 +148,21 @@ class Client(Generic[T]):
         Is equivalent with:
 
         ```py
-        req = CalculatorSoapAddInput(body=CalculatorSoapAddInput.Body(add=Add(3, 4)))
+        body = CalculatorSoapAddInput.Body(add=Add(int_a=3, int_b=4))
+        req = CalculatorSoapAddInput(body=body)
         res = client.send(req)
         ```
 
+        The content of the soap body is enough, when the envelope
+        has no required headers:
+
+        ```py
+        res = client.send(Add(int_a=3, int_b=4))
+        ```
+
         Args:
-            obj: The request model instance or a pure dictionary
+            obj: The request model instance, the content of its soap body
+                or a pure dictionary
             headers: Additional headers to pass to the transport
 
         Returns:
@@ -195,11 +204,12 @@ class Client(Generic[T]):
     def prepare_payload(self, obj: Any) -> str | bytes:
         """Prepare and serialize the payload to be sent.
 
-        If the obj is a pure dictionary, it will be converted
-        first to a request model instance.
+        If the obj is a pure dictionary or the content of the soap body,
+        it will be converted first to a request model instance.
 
         Args:
-            obj: The request model instance or a pure dictionary
+            obj: The request model instance, the content of its soap body
+                or a pure dictionary
 
         Returns:
             The serialized request body content as string or bytes.
@@ -210,16 +220,38 @@ class Client(Generic[T]):
         if isinstance(obj, dict):
             decoder = DictDecoder(context=self.serializer.context)
             obj = decoder.decode(obj, self.config.input)
-
-        if not isinstance(obj, self.config.input):
-            raise ClientValueError(
-                f"Invalid input service type, "
-                f"expected `{self.config.input.__name__}` "
-                f"got `{type(obj).__name__}`"
-            )
+        elif not isinstance(obj, self.config.input):
+            obj = self.wrap_body(obj)
 
         result = self.serializer.render(obj)
         if self.config.encoding:
             return result.encode(self.config.encoding)
 
         return result
+
+    def wrap_body(self, obj: Any) -> Any:
+        """Wrap the content of the soap body in a request model instance.
+
+        Args:
+            obj: The content of the soap body
+
+        Returns:
+            The request model instance.
+
+        Raises:
+            ClientValueError: If the object doesn't fit in the body.
+        """
+        build = self.serializer.context.build
+        meta = build(self.config.input)
+        # The soap header always precedes the body
+        body = meta.get_element_vars()[-1]
+        part = build(body.types[0], meta.namespace).get_element_vars()[0]
+        if not isinstance(obj, tuple(part.types)):
+            raise ClientValueError(
+                f"Invalid input service type, "
+                f"expected `{self.config.input.__name__}` "
+                f"got `{type(obj).__name__}`"
+            )
+
+        content = body.types[0](**{part.name: obj})
+        return self.config.input(**{body.name: content})

@@ -37,20 +37,18 @@ $ xsdata generate --package calculator http://www.dneonline.com/calculator.asmx?
 There is one class per operation, with the name of the port type first:
 
 ```python
-from calculator import Add, CalculatorSoapAdd, CalculatorSoapAddInput
+from calculator import Add, CalculatorSoapAdd
 from xsdata.formats.dataclass.client import Client
 
 client = Client.from_service(CalculatorSoapAdd)
-request = CalculatorSoapAddInput(
-    body=CalculatorSoapAddInput.Body(add=Add(int_a=3, int_b=4))
-)
-response = client.send(request)
+response = client.send(Add(int_a=3, int_b=4))
 response.body.add_response.add_result
 # 7
 ```
 
-`response` is a `CalculatorSoapAddOutput`, also for your editor. You build and get the
-whole SOAP envelope, zeep hides it.
+`response` is a `CalculatorSoapAddOutput`, also for your editor. It's the whole SOAP
+envelope, zeep hides it. You only build the envelope of the request to
+[send SOAP headers](#soap-headers-and-ws-security).
 
 A dictionary with the names of the WSDL works too, without the type checks:
 
@@ -80,7 +78,7 @@ To call another server, e.g. for tests, use
 zeep raises a `Fault`. xsdata returns it in the body:
 
 ```python
-response = client.send(request)
+response = client.send(Add(int_a=3, int_b=4))
 if response.body.fault:
     raise RuntimeError(response.body.fault.faultstring)
 ```
@@ -93,6 +91,7 @@ header accepts any other element in `any_element`. For
 [`username_token`][xsdata.formats.dataclass.wsse.username_token]:
 
 ```python
+from calculator import Add, CalculatorSoapAddInput
 from xsdata.formats.dataclass.wsse import username_token
 
 request = CalculatorSoapAddInput(
@@ -101,6 +100,7 @@ request = CalculatorSoapAddInput(
     ),
     body=CalculatorSoapAddInput.Body(add=Add(int_a=3, int_b=4)),
 )
+client.send(request)
 ```
 
 The password is sent as plain text, so only use it with `https`.

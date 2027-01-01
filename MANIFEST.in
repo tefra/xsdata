@@ -1,11 +1,6 @@
-include LICENSE README.md LICENSE CHANGES.md THIRD_PARTY_LICENSES.md
+include LICENSE README.md CHANGES.md THIRD_PARTY_LICENSES.md
 recursive-include docs *
 recursive-include tests *
 recursive-include xsdata *
-
-
-exclude .readthedocs.yml
-exclude .mkdocs.yml
-exclude .pre-commit-config.yaml
 
 global-exclude .DS_Store *.pyc

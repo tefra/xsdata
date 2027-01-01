@@ -37,20 +37,21 @@ class DtdResolver(etree.Resolver):
         parser.resolvers.add(self)
         document = f'<!DOCTYPE root SYSTEM "{self.location}"><root/>'
         tree = etree.parse(io.BytesIO(document.encode()), parser)
-        if tree.getroot() is None:
-            raise ParserError(f"Invalid dtd: {parser.error_log.last_error}")
-
         for entry in parser.error_log:
+            if entry.level == etree.ErrorLevels.FATAL:
+                raise ParserError(f"Invalid dtd: {entry}")
+
             logger.warning(entry.message)
 
         return tree.docinfo.externalDTD
 
     def resolve(self, system_url: str, public_id: str, context: Any) -> Any:
-        """Return the content of the file, or an empty one if it can't be loaded."""
+        """Return the content of the file, or a comment if it's missing or empty."""
         if system_url not in self.files:
             self.fetch(system_url)
 
-        content = self.files.get(system_url, b"")
+        # libxml2 2.15 fails for empty files in conditional sections
+        content = self.files.get(system_url) or b"<!-- -->"
         return self.resolve_string(content, context, base_url=system_url)
 
     def fetch(self, uri: str) -> None:

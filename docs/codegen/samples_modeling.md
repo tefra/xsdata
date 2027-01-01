@@ -1,9 +1,8 @@
 # Samples Modeling
 
-The code generator supports processing xml/json documents directly. That means even
-without a schema you can easily create at the very least an initial draft of your models
-just from samples. If you use a directory with multiple samples the transformer will
-merge and flatten duplicate classes, fields and field types.
+Without a schema, you can generate a first draft of the models from XML or JSON samples.
+If you use a directory with several samples, their classes, fields and field types are
+merged.
 
 A field is a `str` if one of the samples needs it, like `02368` next to `10001`, so no
 leading zeros are lost. In JSON, the `10001` is then also written as a string.

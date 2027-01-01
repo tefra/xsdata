@@ -2,16 +2,12 @@
 
 ## Important
 
-Dataclasses don't validate values when creating a new instances or assigning values to
-fields. Automatic conversion of values to appropriate python data types occurs only
-during the parsing process.
+Dataclasses don't validate values when you create an object or assign a value to a
+field. Only the parsers convert values to the type of the field.
 
-The parser handles value/type discrepancies leniently, potentially ignoring the defined
-field type hint. When such an error arises, the converter issues a `ConverterWarning`.
-
-If you prefer to treat conversion warnings as exceptions you need to activate the
-[ParserConfig.fail_on_converter_warnings](../data_binding/basics.md#fail_on_converter_warnings)
-option.
+If a value can't be converted, the parser keeps the text and shows a `ConverterWarning`.
+To raise an error instead, turn on
+[`fail_on_converter_warnings`](../data_binding/basics.md#fail_on_converter_warnings).
 
 ## Collections
 
@@ -294,7 +290,7 @@ by value, a member `02` of an `xs:byte` is the integer `2` and is written as `2`
 
 ## User Types
 
-You can register your own custom types as well as long as they are not dataclasses.
+You can register a converter for your own types, except dataclasses.
 
 ```python
 >>> from dataclasses import dataclass, field
@@ -315,7 +311,7 @@ You can register your own custom types as well as long as they are not dataclass
 ...
 >>> class TheGoodFloatConverter(Converter):
 ...    def deserialize(self, value: str, **kwargs) -> TheGoodFloat:
-...        return round(TheGoodFloat(value), 1)  # Even nicer
+...        return round(TheGoodFloat(value), 1)
 ...
 ...    def serialize(self, value: TheGoodFloat, **kwargs) -> str:
 ...        if kwargs["format"]:

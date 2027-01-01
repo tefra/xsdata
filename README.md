@@ -91,7 +91,7 @@ Coming from [zeep](https://xsdata.readthedocs.io/en/latest/guides/zeep/),
 [xmltodict](https://xsdata.readthedocs.io/en/latest/guides/xmltodict/)? There is a guide
 for each.
 
-## Fast is nice, correct is better
+## Tested with real standards
 
 Every commit is checked against the
 [W3C XML Schema 1.1 test suite](https://github.com/tefra/xsdata-w3c-tests) and against

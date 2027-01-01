@@ -28,7 +28,7 @@ FACETS = (
 class TypeRef(NamedTuple):
     """A reference to a type by name.
 
-    Args:
+    Attributes:
         name: The prefixed name of the type
         facets: The facets of the type, if it's an anonymous member of a union
     """

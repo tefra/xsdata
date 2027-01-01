@@ -1,9 +1,9 @@
 # How to extend xsdata
 
-There are two main entrypoints that developers can leverage to add support a new
-generator output or/and a new class type for data bindings.
+A plugin can add an output format for the code generator, a class type for the parsers
+and serializers, or both. There is an entry point for each.
 
-xsdata imports the modules that your package lists under these entrypoints in its
+xsdata imports the modules that your package lists under these entry points in its
 `pyproject.toml`. Install the package in the same environment as xsdata.
 
 ```toml
@@ -16,8 +16,7 @@ awesome = "awesome.class_type"
 
 ## `xsdata.plugins.cli`
 
-This entrypoint allows developers to register a new
-[xsdata.formats.mixins.AbstractGenerator][].
+Register a new [xsdata.formats.mixins.AbstractGenerator][].
 
 ```python
 from xsdata.codegen.writer import CodeWriter
@@ -29,7 +28,7 @@ class AwesomeGenerator(AbstractGenerator):
 CodeWriter.register_generator("awesome", AwesomeGenerator)
 ```
 
-Which can be used during code generation.
+Then use it to generate code:
 
 ```console
 $ xsdata generate --output awesome
@@ -37,8 +36,7 @@ $ xsdata generate --output awesome
 
 ## `xsdata.plugins.class_types`
 
-This entrypoint can be used to register a new
-[xsdata.formats.dataclass.compat.ClassType][] for binding operations.
+Register a new [xsdata.formats.dataclass.compat.ClassType][].
 
 ```python
 from xsdata.formats.dataclass.compat import class_types
@@ -50,7 +48,7 @@ class AwesomeType(ClassType):
 class_types.register("awesome", AwesomeType())
 ```
 
-Which then can be used like this:
+Then use it to read and write documents:
 
 ```python
 from xsdata.bindings import XmlContext, XmlParser

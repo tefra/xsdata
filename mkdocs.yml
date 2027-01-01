@@ -120,6 +120,7 @@ nav:
   - Dict Encoding: data_binding/dict_encoding.md
   - ID References: data_binding/id_references.md
 - Guides:
+  - Upgrading xsdata: guides/upgrade.md
   - Add from_xml and to_json: guides/model_methods.md
   - Moving from zeep: guides/zeep.md
   - Moving from PyXB: guides/pyxb.md

@@ -44,6 +44,9 @@ theme:
   logo: 'logo-small.svg'
   favicon: 'favicon.png'
 
+extra:
+  rtd_version: !ENV [READTHEDOCS_VERSION, ""]
+
 watch:
   - xsdata
 

@@ -1,8 +1,6 @@
 # Fields
 
-The [dataclasses][] fields come with a useful metadata mapping that is provided as a
-third-party extension mechanism. This mechanism is used by xsdata to support advance xml
-features.
+The `metadata` of the [dataclasses][] fields tells xsdata how to read and write them.
 
 ## Metadata
 
@@ -44,7 +42,7 @@ The local name of the XML/JSON field.
 
 ### `namespace`
 
-The namespace name of the XML element or attribute.
+The namespace of the XML element or attribute.
 
 ```python
 >>> @dataclass
@@ -87,9 +85,8 @@ Root(first=1, second=None)
 
 ### `nillable`
 
-Specify if the field has to be present in the serialized result even when it doesn't
-have any meaningful content. The serializer skips the field, if its default value is
-`None` and it's not marked as `required`.
+Write the element with `xsi:nil="true"` when the value is `None`. If the field has the
+default `None` and isn't marked as `required`, the element is left out.
 
 ```python
 >>> @dataclass
@@ -139,8 +136,10 @@ optional elements, so both are written with `xsi:nil="true"`.
 
 ### `required`
 
-Specify if an attribute has to always be present in the serialized result, in all other
-XML Types this attribute is ignored.
+Always write an attribute, also when it has its default value and
+[`ignore_default_attributes`](../data_binding/basics.md#ignore_default_attributes) is
+on. A required [nillable](#nillable) element without a value is written with
+`xsi:nil="true"`.
 
 ```python
 >>> @dataclass
@@ -158,7 +157,7 @@ XML Types this attribute is ignored.
 
 ### `sequence`
 
-Fields with the same sequence number are rendered sequentially.
+Fields with the same sequence number are written in turns, one value of each at a time.
 
 ```python
 >>> @dataclass
@@ -187,7 +186,7 @@ Fields with the same sequence number are rendered sequentially.
 
 ### `tokens`
 
-Specify if the field value is a whitespace concatenated sequence.
+The value is a list, written as one text with spaces between the items.
 
 ```python
 >>> @dataclass
@@ -208,7 +207,7 @@ Specify if the field value is a whitespace concatenated sequence.
 
 ### `id`
 
-Specify if the field value is an `xs:ID`. The parser and the serializer ignore it, see
+The field value is an `xs:ID`. The parser and the serializer ignore it, see
 [ID References](../data_binding/id_references.md) for how to use it.
 
 **Type:** `bool`
@@ -217,9 +216,9 @@ Specify if the field value is an `xs:ID`. The parser and the serializer ignore i
 
 ### `idref`
 
-Specify if the field value is an `xs:IDREF`, or an `xs:IDREFS` together with `tokens`.
-The parser and the serializer ignore it, see
-[ID References](../data_binding/id_references.md) for how to use it.
+The field value is an `xs:IDREF`, or an `xs:IDREFS` together with `tokens`. The parser
+and the serializer ignore it, see [ID References](../data_binding/id_references.md) for
+how to use it.
 
 **Type:** `bool`
 
@@ -227,7 +226,7 @@ The parser and the serializer ignore it, see
 
 ### `format`
 
-The field format option for types like datetime, or bytes.
+The format of the value, for types like `datetime` and `bytes`.
 
 ```python
 >>> import datetime
@@ -258,11 +257,11 @@ The field format option for types like datetime, or bytes.
 
 ### `type`
 
-The type property changes how a field should behave during data binding.
+Which part of the XML the field is.
 
 #### Text
 
-Represents a xml value node.
+The text of the element.
 
 ```python
 >>> @dataclass
@@ -276,7 +275,7 @@ Represents a xml value node.
 
 #### Element
 
-Represents a xml element node.
+A child element.
 
 ```python
 >>> @dataclass
@@ -292,7 +291,7 @@ Represents a xml element node.
 
 #### Attribute
 
-Represents a xml attribute.
+An attribute.
 
 ```python
 >>> @dataclass
@@ -306,8 +305,8 @@ Represents a xml attribute.
 
 #### Elements
 
-Elements type represents repeatable choice elements. It's more commonly referred as
-`Compound Fields`.
+One field for several elements, in the order of the document. The docs call it a
+compound field.
 
 ```python
 >>> @dataclass
@@ -337,29 +336,26 @@ Elements type represents repeatable choice elements. It's more commonly referred
 
 **Choice elements properties**
 
-| Property        | Type | Description                                                        |
-| --------------- | ---- | ------------------------------------------------------------------ |
-| name            | str  | The local name of the XML/JSON field.                              |
-| type            | type | The type hint.                                                     |
-| nillable        | bool | Specify if the choice has to be serialized when it has no content. |
-| empty_value     | str  | The value of the element when its content is empty.                |
-| wildcard        | bool | Wildcard element to match any xml string.                          |
-| tokens          | bool | Specify if the choice value is a whitespace concatenated sequence. |
-| id              | bool | Specify if the choice value is an `xs:ID`.                         |
-| idref           | bool | Specify if the choice value is an `xs:IDREF` or `xs:IDREFS`.       |
-| namespace       | str  | The namespace name of the XML element.                             |
-| format          | str  | The value format for types like datetime, or bytes.                |
-| default         | Any  | Default value.                                                     |
-| default_factory | Any  | Default value factory.                                             |
+| Property        | Type | Description                                                       |
+| --------------- | ---- | ----------------------------------------------------------------- |
+| name            | str  | The local name of the XML/JSON field.                             |
+| type            | type | The type hint.                                                    |
+| nillable        | bool | Write the element with `xsi:nil="true"` when the value is `None`. |
+| empty_value     | str  | The value of the element when its content is empty.               |
+| wildcard        | bool | Match any element.                                                |
+| tokens          | bool | The value is a list, written with spaces between the items.       |
+| id              | bool | The value is an `xs:ID`.                                          |
+| idref           | bool | The value is an `xs:IDREF` or `xs:IDREFS`.                        |
+| namespace       | str  | The namespace of the XML element.                                 |
+| format          | str  | The format of the value, for types like `datetime` and `bytes`.   |
+| default         | Any  | Default value.                                                    |
+| default_factory | Any  | Default value factory.                                            |
 
 !!! Warning
 
-    A compound field can not contain ambiguous types because it's impossible to infer the
-    element from the actual value.
-
-    The xml context will raise an error. The solution is to introduce intermediate
-    simple types or subclasses per element. This will resolve xml roundtrips but
-    it will not work for certain json roundtrips.
+    Two choices can't have the same type, the value doesn't say which element it is. The
+    context raises an error for them. Give each element its own simple type or subclass.
+    XML then keeps the elements, JSON can still mix up some of them.
 
     The value of an untyped choice, e.g. `object`, that looks like the value of another
     choice is parsed as an `AnyElement` or a `DerivedElement`, to keep the element name.
@@ -369,19 +365,19 @@ Elements type represents repeatable choice elements. It's more commonly referred
 
 #### Wildcard
 
-This type represents `xs:any` elements or elements with type `xs:AnyType`.
+Any element, for `xs:any` and for elements with the type `xs:anyType`.
 
-This type optionally can have a list of acceptable choices similar to compound fields,
-otherwise during binding the parsers will try to find a suitable model automatically, if
-everything fails, the parser will use the generic `AnyElement`.
+The parser looks for a class with the name of the element, and uses the generic
+`AnyElement` if there is none. A wildcard can also have `choices`, like a compound
+field, they are tried first.
 
-Wildcards can have a normal uri namespace or use one of xml schema generics.
+The `namespace` is a normal URI or one of these:
 
-- `##any`: element from any namespace is allowed
-- `##other`: element from any namespace other than the target namespace
-- `##local`: element must come from no namespace
-- `##targetNamespace`: element from the target namespace can be present
-- `!uri`: element from any namespace other than the given one
+- `##any`: elements of any namespace
+- `##other`: elements of any namespace except the target namespace
+- `##local`: elements without a namespace
+- `##targetNamespace`: elements of the target namespace
+- `!uri`: elements of any namespace except this one
 
 An element without a namespace doesn't match `##other` or `!uri`, combine them with
 `##local` to allow it, e.g. `##other ##local`.
@@ -406,17 +402,16 @@ Root(any=AnyElement(qname='child', text='foo', tail=None, children=[], attribute
 
 #### Attributes
 
-This type represents `xs:anyAttribute` elements and can practically absorb any attribute
-that it is not defined in the class, but it has to be defined as a dictionary.
+All the attributes that don't have their own field, for `xs:anyAttribute`. The field has
+to be a dictionary.
 
-Similar to Wildcard, this type can have a normal uri namespace or use one of xml schema
-generics.
+The `namespace` is a normal URI or one of these:
 
-- `##any`: attributes from any namespace is allowed
-- `##other`: attributes from any namespace other than the target namespace
-- `##local`: attributes must come from no namespace
-- `##targetNamespace`: attributes from the target namespace can be present
-- `!uri`: attributes from any namespace other than the given one
+- `##any`: attributes of any namespace
+- `##other`: attributes of any namespace except the target namespace
+- `##local`: attributes without a namespace
+- `##targetNamespace`: attributes of the target namespace
+- `!uri`: attributes of any namespace except this one
 
 An attribute without a namespace doesn't match `##other` or `!uri` either.
 
@@ -427,7 +422,6 @@ An attribute without a namespace doesn't match `##other` or `!uri` either.
 ...     attrs: dict = field(metadata={"type": "Attributes"})
 ...
 >>> xml = '<Root known="1" unknown="2" />'
->>> xml = '<Root known="1" unknown="2" />'
 >>> parser.from_string(xml, clazz=Root)
 Root(known=1, attrs={'unknown': '2'})
 
@@ -435,8 +429,8 @@ Root(known=1, attrs={'unknown': '2'})
 
 #### Ignore
 
-This type will force the binding context to ignore the field. Make sure your field is
-declared with `init=False` or with a default value otherwise data binding will fail.
+xsdata skips the field. It needs `init=False` or a default value, otherwise the parsers
+can't create the object.
 
 ```python
 >>> @dataclass
@@ -450,8 +444,7 @@ declared with `init=False` or with a default value otherwise data binding will f
 
 ### `wrapper`
 
-The element name to wrap a single or a collection of elements or primitives, in order to
-avoid having a dedicated wrapper class.
+The name of an element around the values, so it doesn't need its own class.
 
 ```python
 >>> @dataclass
@@ -487,9 +480,7 @@ avoid having a dedicated wrapper class.
 
 ### `mixed`
 
-Specifies whether the field supports mixed content. The flag is indented for `Wildcard`
-types and indicates that the parser should attempt to grab any text/tail content from
-the xml element.
+Keep the text between the elements too. It's for `Wildcard` fields.
 
 ```python
 >>> @dataclass
@@ -527,10 +518,9 @@ A pattern that isn't valid in XSD is left out with a warning.
 
 ### `process_contents`
 
-Specifies how `Wildcard` fields should behave, when they don't have a predefined list of
-choices. If `strict` is enabled, binding context will try to auto-locate a class that
-matches the qualified name, of the xml element, before trying using the
-[`AnyElement`][xsdata.formats.dataclass.models.generics.AnyElement] generic.
+How the parser reads the elements of a `Wildcard` field without `choices`. With `strict`
+it looks for a class with the name of the element first, with `skip` it always uses the
+generic [`AnyElement`][xsdata.formats.dataclass.models.generics.AnyElement].
 
 **Type:** `strict | skip`
 

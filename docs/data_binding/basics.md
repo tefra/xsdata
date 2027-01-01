@@ -2,9 +2,9 @@
 
 ## Context
 
-All binding metadata is generated and cached in a
-[XmlContext][xsdata.formats.dataclass.context.XmlContext] instance. It's recommended to
-either reuse the same parser/serializer instance or reuse the context instance.
+The [XmlContext][xsdata.formats.dataclass.context.XmlContext] builds the metadata of
+your models once and keeps it. Reuse the same parser and serializer, or share one
+context between them, so that work isn't repeated.
 
 ```python
 >>> from xsdata.bindings import (
@@ -29,10 +29,9 @@ imported.
 
 ### Global Property Names
 
-Through the [XmlContext][xsdata.formats.dataclass.context.XmlContext] instance you can
-provide callables to apply a naming scheme for all models and their fields. This way you
-can avoid declaring them for every model, but you have to use the same context whenever
-you want to use a parser/serializer.
+The context can also create the names of all the elements and attributes, so you don't
+have to set them in every model. Use the same context for all the parsers and
+serializers.
 
 ```python
 >>> from dataclasses import dataclass, field
@@ -75,10 +74,9 @@ you want to use a parser/serializer.
 
 ## NewType Annotations
 
-Fields annotated with `typing.NewType` use their underlying runtime type for XML and
-JSON binding. This also applies to nested nominal aliases, unions and supported
-collections of aliases. The model's annotations are left unchanged; parsed values have
-the underlying Python type, just as when calling the `NewType` directly.
+Fields with a `typing.NewType` are read and written like the type it's based on, also in
+unions, in collections and when a `NewType` is based on another one. The parsed values
+have the original type, as if you had called the `NewType` yourself.
 
 ```python
 >>> from dataclasses import dataclass, field
@@ -96,12 +94,11 @@ True
 
 ```
 
-The underlying type must still be supported for that XML field kind. A nominal alias
-does not make an unsupported container annotation valid.
+The field has to support the original type.
 
-Aliases with the same supertype cannot be distinguished at runtime. For example, `Speed`
-and `Weight` over `float` both resolve to `float` in a union. Using them as separate
-choices of a compound field raises `Compound field contains ambiguous types`.
+Two `NewType`s of the same type are the same for xsdata. If `Speed` and `Weight` are
+both a `float`, a union of them is a `float`, and a compound field with one choice for
+each raises `Compound field contains ambiguous types`.
 
 ## Parser Config
 
@@ -109,8 +106,8 @@ API: [ParserConfig][xsdata.formats.dataclass.parsers.config.ParserConfig]
 
 ### `base_url`
 
-Specifies a base URL when parsing from memory and the parser has to import included
-documents. e.g. [XML Inclusions](xml_parsing.md#xml-inclusions)
+The base URL for the files that a document includes, when you parse it from memory. See
+[XML Inclusions](xml_parsing.md#xml-inclusions).
 
 **Type:** `str | None`
 
@@ -118,8 +115,7 @@ documents. e.g. [XML Inclusions](xml_parsing.md#xml-inclusions)
 
 ### `process_xinclude`
 
-Enable [XML Inclusions](xml_parsing.md#xml-inclusions) processing. The parser will
-follow and retrieve the remote documents.
+Load the documents of [XML Inclusions](xml_parsing.md#xml-inclusions), also remote ones.
 
 **Type:** `bool`
 
@@ -127,7 +123,7 @@ follow and retrieve the remote documents.
 
 ### `load_dtd`
 
-Enable loading external dtd with
+Load external DTDs with
 [LxmlEventHandler][xsdata.formats.dataclass.parsers.handlers.LxmlEventHandler].
 
 **Type:** `bool`
@@ -136,10 +132,9 @@ Enable loading external dtd with
 
 ### `resolve_entities`
 
-Enable loading of external reference within XML documents with
-[LxmlEventHandler][xsdata.formats.dataclass.parsers.handlers.LxmlEventHandler]. Enabling
-this option has security implications: the code becomes vulnerable for External Entity
-Injection (XXE).
+Load the external entities of a document with
+[LxmlEventHandler][xsdata.formats.dataclass.parsers.handlers.LxmlEventHandler]. Leave it
+off for documents you don't trust, they can read your local files (XXE).
 
 When it's off, a document that uses an external entity raises a `ParserError`. Entities
 with their text in the document, like `<!ENTITY name "text">`, always work.
@@ -189,7 +184,7 @@ Person(first_name='Chris', last_name=None)
 
 ### `fail_on_unknown_properties`
 
-Fail if the document includes properties not defined in the model. If it's off, the
+Fail if the document has elements or properties that the model doesn't. If it's off, the
 parser skips them. In an element with text, like `<help>a <i>b</i> c</help>`, only the
 text before the first skipped element is kept.
 
@@ -199,8 +194,7 @@ text before the first skipped element is kept.
 
 ### `fail_on_unknown_attributes`
 
-Fail if the document includes attributes not defined in the model, except the `xsi`
-ones.
+Fail if the document has attributes that the model doesn't, except the `xsi` ones.
 
 **Type:** `bool`
 
@@ -253,7 +247,7 @@ Person(first_name='Bob', last_name='Smith')
 
 ### `fail_on_converter_warnings`
 
-Fail if a document value can't be correctly converted to python.
+Fail if a value can't be converted to the type of its field.
 
 **Type:** `bool`
 
@@ -357,7 +351,7 @@ API: [SerializerConfig][xsdata.formats.dataclass.serializers.config.SerializerCo
 
 ### `encoding`
 
-The text encoding for the XML header.
+The encoding of the document, also in its XML declaration.
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
@@ -369,7 +363,7 @@ The text encoding for the XML header.
 
 ### `xml_version`
 
-The XML version number to render `(1.0|1.1)`.
+The version in the XML declaration, `1.0` or `1.1`.
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
@@ -381,7 +375,7 @@ The XML version number to render `(1.0|1.1)`.
 
 ### `xml_declaration`
 
-Renders the XML declaration header.
+Write the XML declaration.
 
 **Type**: `bool`
 
@@ -389,7 +383,7 @@ Renders the XML declaration header.
 
 ### `indent`
 
-Indent output by the given string.
+The string to indent each level with, e.g. two spaces.
 
 **Type**: `str | None`
 
@@ -406,7 +400,7 @@ Leave out optional attributes that have their default value, see
 
 ### `schema_location`
 
-Render a `xsi:schemaLocation` attribute on the root element.
+Write an `xsi:schemaLocation` attribute on the root element.
 
 ```xml
 <root xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://xsdtesting elemS002.xsd"
@@ -418,7 +412,7 @@ Render a `xsi:schemaLocation` attribute on the root element.
 
 ### `no_namespace_schema_location`
 
-Render a `xsi:noNamespaceSchemaLocation` attribute on the root element.
+Write an `xsi:noNamespaceSchemaLocation` attribute on the root element.
 
 ```xml
 <doc xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="groupB003.xsd">
@@ -430,16 +424,10 @@ Render a `xsi:noNamespaceSchemaLocation` attribute on the root element.
 
 ### `globalns`
 
-Dictionary containing global variables to extend or overwrite for typing.
+The classes that the type hints of your models name, but their modules can't import.
 
-When managing a big collection of models, it is sometimes tricky to split them into
-multiple python modules. Even more so if they depend on each other. For the models to be
-serializable by xsdata, they need to be able to import all other referenced models,
-which might not be possible due to circular imports.
-
-One solution to get around this problem is to fence the imports within the python
-modules by using [typing.TYPE_CHECKING][] and use this option to manually define the
-types.
+Models in different modules that use each other can't all import each other. Put these
+imports behind [typing.TYPE_CHECKING][] and pass the classes with this option.
 
 === "city.py"
 

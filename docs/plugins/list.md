@@ -1,6 +1,6 @@
 # Plugin List
 
-If you have built a plugin to extend xsdata, please reach out!
+To list your plugin here, open a pull request.
 
 | Name                                                         | Description                                                             |
 | ------------------------------------------------------------ | ----------------------------------------------------------------------- |

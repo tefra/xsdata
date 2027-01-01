@@ -10,7 +10,7 @@ pip install "xsdata[cli,lxml,soap]"
 
     - Install the cli requirements for the code generator
     - Install the soap requirements for the builtin wsdl client
-    - Install lxml for enhanced performance and advanced features
+    - Install lxml for faster parsing and the lxml-only options
 
 ## From repository
 
@@ -61,11 +61,11 @@ your shell to its startup file:
 
 ## Requirements
 
-!!! Note "xsData relies on these awesome libraries and supports `python >= 3.11`"
+xsData needs Python 3.11 or newer and uses these libraries:
 
-    - [lxml](https://lxml.de/) - XML advanced features
-    - [requests](https://requests.readthedocs.io/) - Webservice Default Transport
-    - [click](https://click.palletsprojects.com/) - CLI entry point
-    - [toposort](https://pypi.org/project/toposort/) - Resolve class ordering
-    - [jinja2](https://jinja.palletsprojects.com/) - Code generation
-    - [ruff](https://pypi.org/project/ruff/) - Code formatting
+- [lxml](https://lxml.de/) - XML advanced features
+- [requests](https://requests.readthedocs.io/) - Webservice Default Transport
+- [click](https://click.palletsprojects.com/) - CLI entry point
+- [toposort](https://pypi.org/project/toposort/) - Resolve class ordering
+- [jinja2](https://jinja.palletsprojects.com/) - Code generation
+- [ruff](https://pypi.org/project/ruff/) - Code formatting

@@ -1,7 +1,7 @@
 # Classes
 
-xsdata is using python's [dataclasses][] as representation models for document entities.
-Plugins can extend support for output formats.
+The models are python [dataclasses][]. [Plugins](../plugins/list.md) add other formats,
+like pydantic models.
 
 ## Basic Example
 
@@ -22,8 +22,7 @@ print(serializer.render(book))
 
 ## Metadata
 
-Additional class metadata are required in order to access some of the more advance
-features.
+The options of the inner `Meta` class change how a class is read and written.
 
 ### `name`
 
@@ -52,7 +51,7 @@ The local name of the XML/JSON element.
 
 ### `namespace`
 
-The namespace name of the XML element
+The namespace of the XML element.
 
 ```python
 >>> @dataclass
@@ -71,9 +70,8 @@ The namespace name of the XML element
 
 ### `nillable`
 
-Specify if the attribute `xsi:nil="true"` is needed when the class is serialized and it
-doesn't have any meaningful content. It's ignored for classes without text or element
-fields, because they never have any content.
+Write `xsi:nil="true"` when the object has no content. It's ignored for classes without
+text or element fields, they never have any content.
 
 ```python
 >>> @dataclass
@@ -101,9 +99,9 @@ fields, because they never have any content.
 
 ### `target_namespace`
 
-The namespace name, the XML element was defined under. Used during auto-type discovery
-when the element form is `unqualified`, and to resolve the `##other` and
-`##targetNamespace` wildcards.
+The target namespace of the schema that declares the element. The parsers use it to find
+the class of an element when the element form is `unqualified`, and to resolve the
+`##other` and `##targetNamespace` wildcards.
 
 **Type:** `str | None`
 
@@ -111,9 +109,8 @@ when the element form is `unqualified`, and to resolve the `##other` and
 
 ### `global_type`
 
-Specify if the class represents an element that can appear in the document root. When
-false the class can be used only another class dependency, and it's excluded from
-auto-type discovery.
+If the element can be the root of a document. When it's `False`, the parsers don't find
+the class on their own, you have to pass it.
 
 **Type:** `bool`
 
@@ -121,7 +118,7 @@ auto-type discovery.
 
 ### `element_name_generator`
 
-A callable to convert element names when no explicit names are defined.
+A function that creates the names of elements without an explicit name.
 
 ```python
 >>> from xsdata.utils.text import camel_case
@@ -142,7 +139,7 @@ A callable to convert element names when no explicit names are defined.
 
 ### `attribute_name_generator`
 
-A callable to convert attribute names when no explicit names are defined.
+A function that creates the names of attributes without an explicit name.
 
 ```python
 >>> @dataclass

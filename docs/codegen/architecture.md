@@ -96,11 +96,10 @@ API: [xsdata.codegen.validator.ClassValidator][]
 ### Analyze Classes
 
 The classes are wrapped in a [ClassContainer][xsdata.codegen.container.ClassContainer]
-instance. It includes some easy finder methods and orchestrates flattening/filtering
-processes.
+instance. It finds classes by name and runs the handlers.
 
-The process is divided into multiple steps and handlers per step. All classes have to
-pass through each step before next one starts. The order of the steps is very important!
+The process has several steps, each with its own handlers. All classes pass through a
+step before the next one starts, because the steps depend on their order.
 
 ### Step: Ungroup
 

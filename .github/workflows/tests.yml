@@ -135,11 +135,9 @@ jobs:
           persist-credentials: false
           # The root files are always included
           sparse-checkout: ${{ matrix.suite }}
-      # Only the suite's own submodule; some .gitmodules urls use ssh
+      # Only the suite's own submodule
       - name: Checkout suite submodules
-        run: >-
-          git -C samples -c url.https://github.com/.insteadOf=git@github.com:
-          submodule update --init --recursive --depth 1 -- "$SUITE"
+        run: git -C samples submodule update --init --recursive --depth 1 -- "$SUITE"
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           python-version: '3.11'

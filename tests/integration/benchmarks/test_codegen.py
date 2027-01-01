@@ -24,14 +24,33 @@ def uris(request) -> list[str]:
     return [schema.as_uri() for schema in sorted(schemas.glob("*.xsd"))]
 
 
+@pytest.fixture(scope="module")
+def dump(uris) -> bytes:
+    # The analysis updates the classes in place, every round needs new ones
+    return pickle.dumps(parse(uris))
+
+
+def make_schema() -> str:
+    """Return a schema with a choice of sequences, that all have the same elements."""
+    items = "".join(f'<xs:element name="item{i}" type="xs:string"/>' for i in range(20))
+    choice = f"<xs:sequence>{items}</xs:sequence>" * 5
+    return (
+        '<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">'
+        f'<xs:complexType name="root"><xs:choice>{choice}</xs:choice></xs:complexType>'
+        "</xs:schema>"
+    )
+
+
 def parse(uris: list[str]) -> list[Class]:
     transformer = ResourceTransformer(config=GeneratorConfig())
     transformer.process_sources(uris)
     return transformer.classes
 
 
-def analyze(classes: list[Class]) -> list[Class]:
-    return ResourceTransformer(config=GeneratorConfig()).analyze_classes(classes)
+def analyze(classes: list[Class], compound: bool = False) -> list[Class]:
+    config = GeneratorConfig()
+    config.output.compound_fields.enabled = compound
+    return ResourceTransformer(config=config).analyze_classes(classes)
 
 
 class TestCodegen:
@@ -40,19 +59,30 @@ class TestCodegen:
         assert benchmark(parse, uris)
 
     @pytest.mark.benchmark(group="Codegen: analyze")
-    def test_analyze(self, benchmark, uris) -> None:
-        # The analysis updates the classes in place, every round needs new ones
-        dump = pickle.dumps(parse(uris))
+    def test_analyze(self, benchmark, dump) -> None:
+        assert benchmark.pedantic(analyze, setup=lambda: ((pickle.loads(dump),), {}))
 
-        def setup() -> tuple[tuple[list[Class]], dict]:
-            return (pickle.loads(dump),), {}
+    @pytest.mark.benchmark(group="Codegen: analyze with compound fields")
+    @pytest.mark.parametrize("uris", ["bpmn"], indirect=True)
+    def test_analyze_compound(self, benchmark, dump) -> None:
+        assert benchmark.pedantic(
+            analyze, setup=lambda: ((pickle.loads(dump), True), {})
+        )
 
-        assert benchmark.pedantic(analyze, setup=setup)
+    @pytest.mark.benchmark(group="Codegen: analyze repeated elements")
+    @pytest.mark.parametrize("compound", [False, True], ids=["default", "compound"])
+    def test_analyze_repeated(self, benchmark, tmp_path: Path, compound) -> None:
+        schema = tmp_path.joinpath("schema.xsd")
+        schema.write_text(make_schema())
+        dump = pickle.dumps(parse([schema.as_uri()]))
+        assert benchmark.pedantic(
+            analyze, setup=lambda: ((pickle.loads(dump), compound), {})
+        )
 
     @pytest.mark.benchmark(group="Codegen: render")
-    def test_render(self, benchmark, uris, tmp_path: Path, monkeypatch) -> None:
+    def test_render(self, benchmark, dump, tmp_path: Path, monkeypatch) -> None:
         monkeypatch.chdir(tmp_path)
-        classes = analyze(parse(uris))
+        classes = analyze(pickle.loads(dump))
         generator = SourceGenerator(GeneratorConfig())
         generator.normalize_packages(classes)
 

@@ -2,6 +2,7 @@ import os
 import re
 from html import unescape
 from pathlib import Path
+from urllib.error import URLError
 from urllib.parse import urljoin, urlparse
 
 from xsdata.codegen import opener
@@ -74,7 +75,10 @@ class Downloader:
         for included in definition.included():
             if included.location:
                 schema_location = getattr(included, "schema_location", None)
-                self.wget(included.location, schema_location)
+                try:
+                    self.wget(included.location, schema_location)
+                except URLError:
+                    logger.warning("Resource not found %s", included.location)
 
     def wget_dtd(self, uri: str, content: bytes) -> None:
         """Download the dtd and all the files it includes."""

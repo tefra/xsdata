@@ -6,6 +6,8 @@ mirrors the host and path of each one under the output directory. Query strings 
 part of the file name, `service.svc?wsdl=wsdl0` is saved as `service_wsdl_wsdl0.svc`.
 DTDs require `lxml`.
 
+Included files that can't be found are skipped with a warning.
+
 A DTD with a syntax error is saved with a warning, so you can correct your copy. Files
 it includes after the mistake may be missing.
 

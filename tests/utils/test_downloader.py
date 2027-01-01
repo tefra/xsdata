@@ -2,6 +2,7 @@ import io
 import tempfile
 from pathlib import Path
 from unittest import TestCase, mock
+from urllib.error import URLError
 
 from tests import fixtures_dir
 from xsdata.codegen.exceptions import CodegenError
@@ -71,6 +72,29 @@ class DownloaderTests(TestCase):
             two = Path(dir).joinpath("b.com/x/two.xsd").read_text()
             self.assertEqual(template.format("../b.com/x/two.xsd"), one)
             self.assertEqual(template.format("../../a.com/one.xsd"), two)
+
+    @mock.patch("xsdata.utils.downloader.logger.warning")
+    @mock.patch("xsdata.codegen.opener.open")
+    def test_wget_with_missing_files(self, mock_open, mock_warning) -> None:
+        content = (
+            b'<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">'
+            b'<xs:include schemaLocation="missing.xsd"/></xs:schema>'
+        )
+        missing = URLError("Not Found")
+        mock_open.side_effect = [io.BytesIO(content), missing, missing]
+
+        with tempfile.TemporaryDirectory() as dir:
+            self.downloader.output = Path(dir)
+            self.downloader.wget("http://a.com/main.xsd")
+
+            main = Path(dir).joinpath("a.com/main.xsd")
+            self.assertEqual(content, main.read_bytes())
+
+        mock_warning.assert_called_once_with(
+            "Resource not found %s", "http://a.com/missing.xsd"
+        )
+        with self.assertRaises(URLError):
+            self.downloader.wget("http://a.com/other.xsd")
 
     @mock.patch("xsdata.codegen.opener.open")
     def test_wget_with_query_strings(self, mock_open) -> None:

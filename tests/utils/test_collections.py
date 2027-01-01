@@ -38,22 +38,7 @@ class CollectionsTests(TestCase):
         self.assertTrue(collections.is_array(foo()))
 
     def test_connected_components(self) -> None:
-        lists = [[1, 2, 3], [4], [3, 4], [6]]
+        lists = [[64, 2, 1], [4], [10], [1, 4]]
         actual = collections.connected_components(lists)
 
-        self.assertEqual([[1, 2, 3, 4], [6]], list(actual))
-
-    def test_find_connected_component(self) -> None:
-        groups = [[1, 2, 3], [4, 5, 6]]
-
-        actual = collections.find_connected_component(groups, 1)
-        self.assertEqual(0, actual)
-
-        actual = collections.find_connected_component(groups, 2)
-        self.assertEqual(0, actual)
-
-        actual = collections.find_connected_component(groups, 4)
-        self.assertEqual(1, actual)
-
-        actual = collections.find_connected_component(groups, 100)
-        self.assertEqual(-1, actual)
+        self.assertEqual([[1, 2, 4, 64], [10]], list(actual))

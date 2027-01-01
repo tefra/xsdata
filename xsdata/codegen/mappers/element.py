@@ -162,7 +162,11 @@ class ElementMapper(RawDocumentMapper):
             element: The AnyElement containing children.
             namespace: The namespace.
         """
-        sequences = cls.sequential_groups(element)
+        sequences = {
+            index: number
+            for number, group in enumerate(cls.sequential_groups(element), start=1)
+            for index in group
+        }
         for index, child in enumerate(element.children):
             if isinstance(child, AnyElement) and child.qname:
                 if child.tail:
@@ -176,14 +180,13 @@ class ElementMapper(RawDocumentMapper):
                 else:
                     attr_type = cls.build_attr_type(child.qname, child.text)
 
-                sequence = collections.find_connected_component(sequences, index)
                 cls.build_attr(
                     target,
                     child.qname,
                     attr_type,
                     namespace,
                     Tag.ELEMENT,
-                    sequence + 1,
+                    sequences.get(index, 0),
                 )
 
     @classmethod

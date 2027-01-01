@@ -199,6 +199,10 @@ class ElementMapperTests(FactoryTestCase):
             ],
         )
         self.assertEqual(expected, actual)
+        self.assertEqual(
+            [attr.restrictions.path for attr in expected.attrs],
+            [attr.restrictions.path for attr in actual.attrs],
+        )
 
     def test_build_class_mixed_content(self) -> None:
         element = AnyElement(

@@ -32,6 +32,40 @@ enumerations become classes. Simple types are replaced by the python type they a
 on, with their restrictions in the field metadata, and groups are copied into the
 classes that use them. Only the anonymous types inside a group get their own class.
 
+## Why is a field a list when the schema allows one value?
+
+The generator warns about these fields, but the models work and there is nothing to fix.
+It happens when a type restricts an element of its parent type from many to one:
+
+```xml
+<xs:complexType name="Base">
+  <xs:sequence>
+    <xs:element name="stamp" type="xs:string" maxOccurs="unbounded"/>
+  </xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="Single">
+  <xs:complexContent>
+    <xs:restriction base="Base">
+      <xs:sequence>
+        <xs:element name="stamp" type="xs:string"/>
+      </xs:sequence>
+    </xs:restriction>
+  </xs:complexContent>
+</xs:complexType>
+```
+
+`Single` becomes a subclass of `Base`, where `stamp` is a `list[str]`. In Python a
+subclass shouldn't change that to a `str`. Type checkers reject it, mypy with
+`Incompatible types in assignment`, and code that loops over the `stamp` of any `Base`
+would loop over the letters of the text. That's why xsdata keeps the list.
+
+It also happens the other way around. When a type extends its parent and repeats one of
+its elements, the field of the parent becomes a list too.
+
+Put one value in it, `Single(stamp=["now"])`. xsdata doesn't check how many there are,
+and with more than one the document is invalid.
+
 ## Why does generate stop with `Circular Dependencies Found`?
 
 The schemas use each other's types, and the default style creates a module for each

@@ -125,19 +125,28 @@ client = Client(config=config, transport=transport)
 
 ### Performing Requests
 
-The send method requires either an object that matches the config input type or a
-dictionary with raw values that matches the XML names and structure of the input. Type
+The send method accepts the content of the SOAP body, and adds the envelope. Type
 checkers and editors know the type of the response when the client is created from an
 operation class.
 
 ```python
-request = CalculatorSoapAddInput(body=CalculatorSoapAddInput.Body(add=Add(int_a=10, int_b=2)))
-client.send(request)
+client = Client.from_service(CalculatorSoapAdd)
+client.send(Add(int_a=10, int_b=2))
 # CalculatorSoapAddOutput(body=CalculatorSoapAddOutput.Body(add_response=AddResponse(add_result=12)))
 ```
 
+To send SOAP headers, or when the WSDL requires them, build the whole envelope, an
+instance of the config input type:
+
 ```python
-client = Client.from_service(CalculatorSoapAdd)
+request = CalculatorSoapAddInput(body=CalculatorSoapAddInput.Body(add=Add(int_a=10, int_b=2)))
+client.send(request)
+```
+
+A dictionary with raw values works too, when it matches the XML names and structure of
+the envelope:
+
+```python
 params = {"Body": {"Add": {"intA": 3, "intB": 4}}}
 client.send(params)
 # CalculatorSoapAddOutput(body=CalculatorSoapAddOutput.Body(add_response=AddResponse(add_result=7)))

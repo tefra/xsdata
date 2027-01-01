@@ -120,19 +120,36 @@ class ClientTests(TestCase):
         )
         self.assertIn("Χριστόδουλος".encode(), result)
 
+    def test_prepare_payload_with_body_content(self) -> None:
+        class CustomAdd(Add):
+            pass
+
+        client = Client.from_service(CalculatorSoapAdd)
+        for clazz in (Add, CustomAdd):
+            with self.subTest(clazz=clazz):
+                add = clazz(int_a=3, int_b=4)
+                envelope = CalculatorSoapAddInput(
+                    body=CalculatorSoapAddInput.Body(add=add)
+                )
+
+                self.assertEqual(
+                    client.prepare_payload(envelope), client.prepare_payload(add)
+                )
+
     def test_prepare_payload_raises_error_with_type_mismatch(self) -> None:
         client = Client.from_service(CalculatorSoapAdd)
 
-        with self.assertRaises(ClientValueError) as cm:
-            client.prepare_payload(
-                CalculatorSoapAddOutput(body=CalculatorSoapAddOutput.Body())
-            )
+        output = CalculatorSoapAddOutput(body=CalculatorSoapAddOutput.Body())
+        for obj in (output, "x", None):
+            with self.subTest(obj=obj):
+                with self.assertRaises(ClientValueError) as cm:
+                    client.prepare_payload(obj)
 
-        self.assertEqual(
-            "Invalid input service type, expected "
-            "`CalculatorSoapAddInput` got `CalculatorSoapAddOutput`",
-            str(cm.exception),
-        )
+                self.assertEqual(
+                    "Invalid input service type, expected "
+                    f"`CalculatorSoapAddInput` got `{type(obj).__name__}`",
+                    str(cm.exception),
+                )
 
     def test_prepare_headers(self) -> None:
         config = Config(

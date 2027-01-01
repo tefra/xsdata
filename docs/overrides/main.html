@@ -3,3 +3,9 @@
   <meta name="google-site-verification" content="VSyrlSSIOrwnZhhAo3dS6hf1efs-8FxF3KezQ-bH_js" />
   {{ super() }}
 {% endblock %}
+{% block announce -%}
+  {%- if config.extra.rtd_version == "latest" %}
+    These docs follow the main branch and may describe unreleased changes.
+    Pick your version in the menu at the bottom right.
+  {%- endif -%}
+{% endblock %}

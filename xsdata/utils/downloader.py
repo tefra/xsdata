@@ -7,6 +7,7 @@ from urllib.parse import urljoin, urlparse
 from xsdata.codegen import opener
 from xsdata.codegen.parsers import DefinitionsParser, SchemaParser
 from xsdata.codegen.transformer import TYPE_DEFINITION, ResourceTransformer
+from xsdata.exceptions import ParserError
 from xsdata.logger import logger
 from xsdata.models.wsdl import Definitions
 from xsdata.models.xsd import Schema
@@ -80,7 +81,10 @@ class Downloader:
         from xsdata.codegen.dtd_resolver import DtdResolver
 
         resolver = DtdResolver(uri, content)
-        resolver.load()
+        try:
+            resolver.load()
+        except ParserError as e:
+            logger.warning("%s, included files may be missing", e)
 
         paths = {
             location: self.build_path(location, None) for location in resolver.files

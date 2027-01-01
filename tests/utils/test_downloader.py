@@ -133,6 +133,25 @@ class DownloaderTests(TestCase):
             two = Path(dir).joinpath("b.com/two.mod").read_text()
             self.assertIn('"../a.com/dtd/three.mod"', two)
 
+    @mock.patch("xsdata.utils.downloader.logger.warning")
+    @mock.patch("xsdata.codegen.opener.open")
+    def test_wget_with_broken_dtd(self, mock_open, mock_warning) -> None:
+        files = {
+            "http://a.com/main.dtd": b'<!ENTITY % one SYSTEM "one.mod">%one;',
+            "http://a.com/one.mod": b"<!ELEMENT one>",
+        }
+        mock_open.side_effect = lambda uri: io.BytesIO(files[uri])
+
+        with tempfile.TemporaryDirectory() as dir:
+            self.downloader.output = Path(dir)
+            self.downloader.wget("http://a.com/main.dtd")
+
+            for uri, content in files.items():
+                path = self.downloader.downloaded[uri]
+                self.assertEqual(content, path.read_bytes())
+
+        mock_warning.assert_called_once()
+
     @mock.patch.object(Downloader, "wget")
     def test_wget_included(self, mock_wget) -> None:
         schema = Schema(

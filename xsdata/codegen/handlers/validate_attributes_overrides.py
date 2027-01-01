@@ -222,28 +222,21 @@ class ValidateAttributesOverrides(RelativeHandlerInterface):
             and parent_attr.is_list
         ):
             # Hack much??? idk but Optional[str] can't override List[str]
-            msg = "Converting {} field `{}::{}` to a list to match {} class `{}`"
             assert parent_attr.parent is not None
 
             if child_attr.is_list:
                 parent_attr.restrictions.max_occurs = sys.maxsize
-                log_message = msg.format(
-                    "parent",
-                    parent_attr.parent,
-                    parent_attr.name,
-                    "child",
-                    target.qname,
-                )
+                names = parent_attr.parent, parent_attr.name, "child", target.qname
             else:
                 child_attr.restrictions.max_occurs = parent_attr.restrictions.max_occurs
-                log_message = msg.format(
-                    "child",
-                    target.name,
-                    child_attr.name,
-                    "parent",
-                    parent_attr.parent,
-                )
-            logger.warning(log_message)
+                names = target.name, child_attr.name, "parent", parent_attr.parent
+
+            logger.warning(
+                "Field `%s::%s` is a list because its %s `%s` allows many values, "
+                "the schema allows only one here.\n"
+                "See https://xsdata.readthedocs.io/en/latest/faq/#why-is-a-field-a-list-when-the-schema-allows-one-value",
+                *names,
+            )
 
         if (
             child_attr.default == parent_attr.default

@@ -4,6 +4,7 @@ from unittest import mock
 from xsdata.codegen.container import ClassContainer
 from xsdata.codegen.handlers import ValidateAttributesOverrides
 from xsdata.codegen.models import Status
+from xsdata.logger import logger
 from xsdata.models.config import GeneratorConfig
 from xsdata.models.enums import DataType, Tag
 from xsdata.utils.testing import (
@@ -238,8 +239,14 @@ class ValidateAttributesOverridesTests(FactoryTestCase):
         attr_a.restrictions.max_occurs = 10
         attr_b.restrictions.min_occurs = None
         attr_b.restrictions.max_occurs = None
-        self.processor.validate_override(target, attr_a, attr_b)
+        with self.assertLogs(logger, "WARNING") as logs:
+            self.processor.validate_override(target, attr_a, attr_b)
         self.assertEqual(sys.maxsize, attr_b.restrictions.max_occurs)
+        self.assertIn(
+            f"Field `{attr_b.parent}::{attr_b.name}` is a list because its child "
+            f"`{target.qname}` allows many values",
+            logs.output[0],
+        )
 
         # Parent is list, source is not
         target.attrs = [attr_a]
@@ -247,8 +254,14 @@ class ValidateAttributesOverridesTests(FactoryTestCase):
         attr_a.restrictions.max_occurs = 1
         attr_b.restrictions.min_occurs = 0
         attr_b.restrictions.max_occurs = 2
-        self.processor.validate_override(target, attr_a, attr_b)
-        self.assertEqual(2, attr_b.restrictions.max_occurs)
+        with self.assertLogs(logger, "WARNING") as logs:
+            self.processor.validate_override(target, attr_a, attr_b)
+        self.assertEqual(2, attr_a.restrictions.max_occurs)
+        self.assertIn(
+            f"Field `{target.name}::{attr_a.name}` is a list because its parent "
+            f"`{attr_b.parent}` allows many values",
+            logs.output[0],
+        )
 
         # Source is list, parent is prohibited
         target.attrs = [attr_a]

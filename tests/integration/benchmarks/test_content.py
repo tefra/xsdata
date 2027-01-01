@@ -102,7 +102,38 @@ def make_xsi_type() -> Any:
     return Bases(base=bases)
 
 
-@pytest.fixture(params=[make_wildcard, make_compound, make_mixed, make_xsi_type])
+def make_union() -> Any:
+    types, obj = int, 1
+    for _ in range(5):
+        First = make.model("First", item=types)
+        Second = make.model("Second", item=types, y=str)
+        types, obj = First | Second, Second(item=obj, y="a")
+
+    Unions = make.model("Unions", item=make.element(list[types], default_factory=list))
+    return Unions(item=[obj] * 20)
+
+
+def make_namespaces() -> Any:
+    """Return an object of a class, that is used in many namespaces."""
+    Shared = make.model(
+        "Shared",
+        meta={"namespace": "urn:shared"},
+        **{f"field{index}": str for index in range(20)},
+    )
+    parents = {
+        f"parent{index}": make.model(
+            "Parent", meta={"namespace": f"urn:{index}"}, shared=Shared
+        )
+        for index in range(20)
+    }
+    Root = make.model("Root", **parents)
+    shared = Shared(*["abc"] * 20)
+    return Root(*[parent(shared=shared) for parent in parents.values()])
+
+
+@pytest.fixture(
+    params=[make_wildcard, make_compound, make_mixed, make_xsi_type, make_union]
+)
 def obj(request) -> Any:
     return request.param()
 
@@ -122,3 +153,13 @@ class TestContent:
         serializer = XmlSerializer(context=XmlContext())
         expected = serializer.render(obj)
         assert benchmark(serializer.render, obj) == expected
+
+    @pytest.mark.benchmark(group="Content: first parse")
+    def test_first_parse(self, benchmark) -> None:
+        obj = make_namespaces()
+        source = XmlSerializer().render(obj).encode()
+
+        def parse() -> Any:
+            return XmlParser(context=XmlContext()).from_bytes(source, type(obj))
+
+        assert benchmark(parse) == obj

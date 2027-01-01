@@ -41,6 +41,19 @@ def make_schema() -> str:
     )
 
 
+def make_restriction() -> str:
+    """Return a schema with a type, that repeats all the choices of its base type."""
+    items = "".join(f'<xs:element name="item{i}" type="xs:string"/>' for i in range(60))
+    choice = f'<xs:choice maxOccurs="unbounded">{items}</xs:choice>'
+    return (
+        '<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">'
+        f'<xs:complexType name="base">{choice}</xs:complexType>'
+        '<xs:complexType name="root"><xs:complexContent>'
+        f'<xs:restriction base="base">{choice}</xs:restriction>'
+        "</xs:complexContent></xs:complexType></xs:schema>"
+    )
+
+
 def parse(uris: list[str]) -> list[Class]:
     transformer = ResourceTransformer(config=GeneratorConfig())
     transformer.process_sources(uris)
@@ -70,14 +83,24 @@ class TestCodegen:
         )
 
     @pytest.mark.benchmark(group="Codegen: analyze repeated elements")
-    @pytest.mark.parametrize("compound", [False, True], ids=["default", "compound"])
-    def test_analyze_repeated(self, benchmark, tmp_path: Path, compound) -> None:
+    @pytest.mark.parametrize(
+        ("make", "compound"),
+        [(make_schema, False), (make_schema, True), (make_restriction, True)],
+        ids=["default", "compound", "restriction"],
+    )
+    def test_analyze_repeated(self, benchmark, tmp_path: Path, make, compound) -> None:
         schema = tmp_path.joinpath("schema.xsd")
-        schema.write_text(make_schema())
+        schema.write_text(make())
         dump = pickle.dumps(parse([schema.as_uri()]))
         assert benchmark.pedantic(
             analyze, setup=lambda: ((pickle.loads(dump), compound), {})
         )
+
+    @pytest.mark.benchmark(group="Codegen: parse document")
+    def test_parse_document(self, benchmark, tmp_path: Path) -> None:
+        document = tmp_path.joinpath("document.xml")
+        document.write_text(f"<root><name/>{'<item>1</item>' * 500}</root>")
+        assert benchmark(parse, [document.as_uri()])
 
     @pytest.mark.benchmark(group="Codegen: render")
     def test_render(self, benchmark, dump, tmp_path: Path, monkeypatch) -> None:

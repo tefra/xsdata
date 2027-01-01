@@ -6,9 +6,9 @@ import pytest
 
 from tests import make
 from xsdata.formats.dataclass.context import XmlContext
-from xsdata.formats.dataclass.models.generics import AnyElement
-from xsdata.formats.dataclass.parsers import XmlParser
-from xsdata.formats.dataclass.serializers import XmlSerializer
+from xsdata.formats.dataclass.models.generics import AnyElement, DerivedElement
+from xsdata.formats.dataclass.parsers import JsonParser, XmlParser
+from xsdata.formats.dataclass.serializers import JsonSerializer, XmlSerializer
 
 __NAMESPACE__ = "xsdata"
 
@@ -113,6 +113,28 @@ def make_union() -> Any:
     return Unions(item=[obj] * 20)
 
 
+def make_lists() -> Any:
+    Lists = make.model(
+        "Lists",
+        wrapped=make.element(list[int], default_factory=list, wrapper="items"),
+        tokens=make.element(list[list[int]], default_factory=list, tokens=True),
+        first=make.element(list[int], default_factory=list, sequence=1),
+        second=make.element(list[str], default_factory=list, sequence=1),
+        choice=make.elements(
+            list[object],
+            default_factory=list,
+            choices=({"name": "a", "type": int}, {"name": "b", "type": object}),
+        ),
+    )
+    return Lists(
+        wrapped=[1] * 100,
+        tokens=[[1, 2, 3]] * 100,
+        first=[1] * 100,
+        second=["abc"] * 100,
+        choice=[DerivedElement(qname="b", value=1)] * 100,
+    )
+
+
 def make_namespaces() -> Any:
     """Return an object of a class, that is used in many namespaces."""
     Shared = make.model(
@@ -132,7 +154,14 @@ def make_namespaces() -> Any:
 
 
 @pytest.fixture(
-    params=[make_wildcard, make_compound, make_mixed, make_xsi_type, make_union]
+    params=[
+        make_wildcard,
+        make_compound,
+        make_mixed,
+        make_xsi_type,
+        make_union,
+        make_lists,
+    ]
 )
 def obj(request) -> Any:
     return request.param()
@@ -151,6 +180,20 @@ class TestContent:
     @pytest.mark.benchmark(group="Content: write xml")
     def test_write_xml(self, benchmark, obj) -> None:
         serializer = XmlSerializer(context=XmlContext())
+        expected = serializer.render(obj)
+        assert benchmark(serializer.render, obj) == expected
+
+    @pytest.mark.benchmark(group="Content: parse json")
+    def test_parse_json(self, benchmark, obj) -> None:
+        context = XmlContext()
+        source = JsonSerializer(context=context).render(obj)
+        parser = JsonParser(context=context)
+        parser.from_string(source, type(obj))
+        assert benchmark(parser.from_string, source, type(obj)) == obj
+
+    @pytest.mark.benchmark(group="Content: write json")
+    def test_write_json(self, benchmark, obj) -> None:
+        serializer = JsonSerializer(context=XmlContext())
         expected = serializer.render(obj)
         assert benchmark(serializer.render, obj) == expected
 

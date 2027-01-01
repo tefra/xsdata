@@ -94,29 +94,16 @@ def prepend(target: list, *args: Any) -> None:
 
 def connected_components(lists: list[list[Any]]) -> Iterator[list[Any]]:
     """Merge lists of lists that share common elements."""
-    neighbors = defaultdict(set)
+    groups: list[set[Any]] = []
     for each in lists:
-        for item in each:
-            neighbors[item].update(each)
+        merged = set(each)
+        separate = []
+        for group in groups:
+            if merged.isdisjoint(group):
+                separate.append(group)
+            else:
+                merged |= group
 
-    def component(node: Any, neigh: dict[Any, set], see: set[Any]) -> Iterator[Any]:
-        nodes = {node}
-        while nodes:
-            next_node = nodes.pop()
-            see.add(next_node)
-            nodes |= neigh[next_node] - see
-            yield next_node
+        groups = [*separate, merged]
 
-    seen: set[Any] = set()
-    for item in neighbors:
-        if item not in seen:
-            yield sorted(component(item, neighbors, seen))
-
-
-def find_connected_component(groups: list[list[Any]], value: Any) -> int:
-    """Find the list index that contains the given value."""
-    for index, group in enumerate(groups):
-        if value in group:
-            return index
-
-    return -1
+    yield from sorted(map(sorted, groups))

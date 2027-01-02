@@ -285,6 +285,40 @@ class ElementMapperTests(FactoryTestCase):
         classes = ElementMapper.map(root, "tests")
         self.assertEqual([], ElementMapper.build_simple_classes(classes))
 
+    def test_build_simple_classes_and_nil_values_with_empty_elements(self) -> None:
+        text = AnyElement(qname="b", text="1")
+        empty = AnyElement(qname="b", text="")
+        nil = AnyElement(qname="b", attributes={QNames.XSI_NIL: "true"})
+        attribute = AnyElement(qname="b", attributes={"c": "1"}, text="1")
+        blank = AnyElement(qname="b", attributes={"c": ""})
+        parent = AnyElement(qname="b", children=[AnyElement(qname="c", text="1")])
+        for elements, expected in (
+            ([text, empty], {"a.b": "string"}),
+            ([empty, empty], {"a.b": "anySimpleType"}),
+            ([blank], {"a.b": "b", "b.c": "anySimpleType"}),
+            ([text, nil], {"a.b": "b", "b.value": "int?"}),
+            ([text, nil, empty], {"a.b": "b", "b.value": "string?"}),
+            ([nil, empty], {"a.b": "b", "b.value": "anySimpleType?"}),
+            ([attribute, empty], {"a.b": "b", "b.c": "int?", "b.value": "string"}),
+            ([parent, nil, empty], {"a.b": "b", "b.c": "int?"}),
+            ([parent, text, empty], {"a.b": "b", "b.c": "int?", "b.value": "int?"}),
+        ):
+            with self.subTest(expected=expected, count=len(elements)):
+                classes = []
+                for element in elements:
+                    root = AnyElement(qname="a", children=[element])
+                    classes.extend(ElementMapper.map(root, "tests"))
+
+                classes.extend(ElementMapper.build_simple_classes(classes))
+                ElementMapper.build_nil_values(classes)
+                actual = {
+                    f"{obj.name}.{attr.name}": "|".join(tp.name for tp in attr.types)
+                    + "?" * attr.is_optional
+                    for obj in ClassUtils.reduce_classes(classes)
+                    for attr in obj.attrs
+                }
+                self.assertEqual(expected, actual)
+
     def test_sequential_groups(self) -> None:
         a = AnyElement(qname="a")
         b = AnyElement(qname="b")

@@ -806,7 +806,7 @@ class Filters:
             result = iterable_fmt.format(result)
 
         if attr.is_list:
-            if attr.is_nillable:
+            if attr.is_nillable or attr.accepts_none:
                 result = f"{result} | None"
 
             return iterable_fmt.format(result)

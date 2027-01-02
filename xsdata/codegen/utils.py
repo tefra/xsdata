@@ -392,6 +392,7 @@ class ClassUtils:
             source: The source attr instance
         """
         target.types.extend(tp for tp in source.types if tp not in target.types)
+        target.accepts_none = target.accepts_none or source.accepts_none
 
         target.restrictions.min_occurs = min(
             target.restrictions.min_occurs or 0,

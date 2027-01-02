@@ -16,7 +16,7 @@ class RawDocumentMapperTests(FactoryTestCase):
         self.assertTrue(actual.native)
 
         actual = RawDocumentMapper.build_attr_type("name", "")
-        self.assertEqual(str(DataType.ANY_SIMPLE_TYPE), actual.qname)
+        self.assertEqual(str(DataType.STRING), actual.qname)
         self.assertTrue(actual.native)
 
         actual = RawDocumentMapper.build_attr_type("name", None)

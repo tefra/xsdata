@@ -41,6 +41,9 @@ class ElementMapper(RawDocumentMapper):
         of a class and a simple type. Fields that are always empty also use the
         class of the same element in another parent, the parser does too.
 
+        Fields without a class, that are only sometimes empty, are strings. The
+        parser reads them as an empty string.
+
         Args:
             classes: The flat classes of all the documents
 
@@ -50,19 +53,20 @@ class ElementMapper(RawDocumentMapper):
         fields = defaultdict(list)
         for target in classes:
             for attr in target.attrs:
-                if attr.tag == Tag.ELEMENT:
-                    qname = build_qname(attr.namespace, attr.name)
-                    fields[target.qname, qname].append(attr)
+                qname = build_qname(attr.namespace, attr.name)
+                fields[target.qname, attr.tag, qname].append(attr)
 
         known = {target.qname for target in classes}
         result = []
-        for (_, qname), attrs in fields.items():
+        for (_, tag, qname), attrs in fields.items():
             types = [tp for attr in attrs for tp in attr.types]
             reference = collections.first(tp for tp in types if not tp.native)
-            if qname in known and all(
-                tp.datatype == DataType.ANY_SIMPLE_TYPE for tp in types
-            ):
+            empty = [tp for tp in types if tp.datatype == DataType.ANY_SIMPLE_TYPE]
+            if tag == Tag.ELEMENT and qname in known and len(empty) == len(types):
                 reference = AttrType(qname=qname)
+            elif not reference and len(empty) < len(types):
+                for tp in empty:
+                    tp.qname = str(DataType.STRING)
 
             if not reference:
                 continue
@@ -81,22 +85,29 @@ class ElementMapper(RawDocumentMapper):
 
     @classmethod
     def build_nil_values(cls, classes: list[Class]) -> None:
-        """Add an optional value to the nil classes without any content.
+        """Add a value to the nil and empty classes without any content.
 
         An object is only written as nil, if it has a content field without a value.
+        The value of the empty ones is a string, unless the class has elements.
 
         Args:
             classes: The flat classes of all the documents
         """
-        with_content = {
-            obj.qname
-            for obj in classes
-            if any(attr.tag != Tag.ATTRIBUTE for attr in obj.attrs)
-        }
+        tags: dict[str, set[str]] = defaultdict(set)
         for obj in classes:
-            if obj.nillable and obj.qname not in with_content:
+            tags[obj.qname].update(attr.tag for attr in obj.attrs)
+
+        for obj in classes:
+            if obj.nillable and tags[obj.qname] <= {Tag.ATTRIBUTE}:
                 tp = cls.build_attr_type("value", None)
                 cls.build_attr(obj, "value", tp, None, Tag.SIMPLE_TYPE, value=None)
+            elif (
+                not obj.nillable
+                and tags[obj.qname] - {Tag.ATTRIBUTE} == {Tag.SIMPLE_TYPE}
+                and all(attr.tag == Tag.ATTRIBUTE for attr in obj.attrs)
+            ):
+                tp = cls.build_attr_type("value", "")
+                cls.build_attr(obj, "value", tp, None, Tag.SIMPLE_TYPE)
 
     @classmethod
     def build_class(cls, element: AnyElement, parent_namespace: str | None) -> Class:
@@ -145,7 +156,7 @@ class ElementMapper(RawDocumentMapper):
             if key == QNames.XSI_NIL:
                 target.nillable = value.strip() in ("true", "1")
             else:
-                attr_type = cls.build_attr_type(key, value)
+                attr_type = cls.build_attr_type(key, value or None)
                 cls.build_attr(target, key, attr_type, namespace, Tag.ATTRIBUTE)
 
     @classmethod
@@ -178,7 +189,7 @@ class ElementMapper(RawDocumentMapper):
                     attr_type = AttrType(qname=inner.qname, forward=True)
                     target.inner.append(inner)
                 else:
-                    attr_type = cls.build_attr_type(child.qname, child.text)
+                    attr_type = cls.build_attr_type(child.qname, child.text or None)
 
                 cls.build_attr(
                     target,

@@ -231,6 +231,7 @@ class ValidateAttributesOverrides(RelativeHandlerInterface):
                 child_attr.restrictions.max_occurs = parent_attr.restrictions.max_occurs
                 names = target.name, child_attr.name, "parent", parent_attr.parent
 
+            child_attr.accepts_none = parent_attr.accepts_none = False
             logger.warning(
                 "Field `%s::%s` is a list because its %s `%s` allows many values, "
                 "the schema allows only one here.\n"

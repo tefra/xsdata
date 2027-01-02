@@ -720,6 +720,42 @@ class ElementNodeTests(FactoryTestCase):
         self.node.reject_attrs([QNames.XSI_TYPE, "b"])
         self.assertEqual([(clazz, "foobar"), (clazz, "@b")], skipped)
 
+    def test_child_with_ignored_element(self) -> None:
+        Base = make.model(
+            "Base",
+            meta={"namespace": "b"},
+            skip=make.ignored(object, default=None, name="Skip"),
+            code=make.ignored(object, default=None, namespace=""),
+            index=make.ignored(int, default=0),
+        )
+        Root = make.model(
+            "Root",
+            Base,
+            meta={"namespace": "a"},
+            skips=make.element(
+                list[int],
+                default_factory=list,
+                name="Skip",
+                namespace="b",
+                wrapper="Skips",
+            ),
+            other=make.wildcard(object, namespace="b", default=None),
+        )
+        self.node.meta = self.context.build(Root)
+        for qname in ("{b}Skip", "code"):
+            self.assertIsInstance(self.node.child(qname, {}, {}, 0), SkipNode)
+
+        actual = self.node.child("{b}Skip", {}, {}, 0, wrapper="{b}Skips")
+        self.assertIsInstance(actual, PrimitiveNode)
+
+        for qname, wrapper in (
+            ("{a}Skip", None),
+            ("index", None),
+            ("code", "{b}Skips"),
+        ):
+            with self.assertRaises(ParserError):
+                self.node.child(qname, {}, {}, 0, wrapper=wrapper)
+
     def test_build_node_with_fail_on_unknown_attributes(self) -> None:
         self.node.config.fail_on_unknown_attributes = True
         element = XmlVarFactory.create(xml_type=XmlType.ELEMENT, types=(int,))

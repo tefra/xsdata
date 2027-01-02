@@ -4,7 +4,7 @@ import inspect
 import itertools
 import operator
 import sys
-from collections.abc import Callable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterator, Mapping, Sequence
 from enum import Enum
 from typing import Any
 
@@ -241,7 +241,7 @@ class XmlVar(MetaMixin):
             self.is_attributes = True
         elif xml_type == XmlType.WILDCARD:
             self.is_wildcard = True
-        else:
+        elif xml_type != XmlType.IGNORE:
             self.is_text = True
 
     @property
@@ -495,6 +495,7 @@ class XmlMeta(MetaMixin):
         attributes: A mapping of qualified name to attribute variable
         any_attributes: A list of wildcard variables
         wrappers: a mapping of wrapper names to sequences of wrapped variables
+        ignored: The qualified names of the elements the parser skips
 
     Attributes:
         namespace: The target namespace extracted from the qualified name
@@ -515,6 +516,7 @@ class XmlMeta(MetaMixin):
         "choices",
         "clazz",
         "elements",
+        "ignored",
         "mixed_content",
         # Calculated
         "namespace",
@@ -547,6 +549,7 @@ class XmlMeta(MetaMixin):
         attributes: Mapping[str, XmlVar],
         any_attributes: Sequence[XmlVar],
         wrappers: Mapping[str, str],
+        ignored: Collection[str],
     ):
         """Initialize the xml meta."""
         self.clazz = clazz
@@ -562,6 +565,7 @@ class XmlMeta(MetaMixin):
         self.any_attributes = any_attributes
         self.mixed_content = any(wildcard.mixed for wildcard in self.wildcards)
         self.wrappers = wrappers
+        self.ignored = ignored
 
     @property
     def element_types(self) -> tuple[type, ...]:
@@ -721,6 +725,9 @@ class XmlMeta(MetaMixin):
                 self.elements, *(choice.elements for choice in self.choices)
             )
             self._children = {name: tuple(self.match_children(name)) for name in qnames}
+            for name in self.ignored:
+                matches = self._children.get(name, ())
+                self._children[name] = tuple(x for x in matches if not x.is_wildcard)
             children = self._children.get(qname)
         if children is None:
             return self.match_children(qname)

@@ -627,14 +627,15 @@ class ElementNode(XmlNode):
 
                     return node
 
-        if self.config.fail_on_unknown_properties:
-            raise ParserError(f"Unknown property {self.meta.qname}:{qname}")
+        if wrapper or qname not in self.meta.ignored:
+            if self.config.fail_on_unknown_properties:
+                raise ParserError(f"Unknown property {self.meta.qname}:{qname}")
 
-        if self.config.on_skip:
-            path = f"{wrapper}/{qname}" if wrapper else qname
-            self.config.on_skip(self.meta.clazz, path)
+            if self.config.on_skip:
+                path = f"{wrapper}/{qname}" if wrapper else qname
+                self.config.on_skip(self.meta.clazz, path)
 
-        return nodes.SkipNode()
+        return nodes.SkipNode(self.meta.mixed_content)
 
     def build_node(
         self,

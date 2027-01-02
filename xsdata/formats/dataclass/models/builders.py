@@ -14,6 +14,7 @@ from xsdata.formats.converter import converter
 from xsdata.formats.dataclass.compat import ClassType
 from xsdata.formats.dataclass.models.elements import XmlMeta, XmlType, XmlVar
 from xsdata.formats.dataclass.typing import (
+    Result,
     evaluate,
     evaluate_attributes,
     evaluate_element,
@@ -34,6 +35,7 @@ evaluations: dict[str, Callable] = {
     XmlType.WILDCARD: evaluate_wildcard,
     XmlType.ATTRIBUTE: evaluate_text,
     XmlType.ATTRIBUTES: evaluate_attributes,
+    XmlType.IGNORE: lambda _, **kwargs: Result(types=(object,)),
 }
 
 
@@ -136,6 +138,7 @@ class XmlMetaBuilder:
         choices = []
         any_attributes = []
         wildcards = []
+        ignored = set()
         text = None
 
         for var in class_vars:
@@ -151,8 +154,10 @@ class XmlMetaBuilder:
                 any_attributes.append(var)
             elif var.is_wildcard:
                 wildcards.append(var)
-            else:  # var.is_text
+            elif var.is_text:
                 text = var
+            else:  # An element the parser skips
+                ignored.add(var.qname)
 
         return XmlMeta(
             clazz=clazz,
@@ -166,6 +171,7 @@ class XmlMetaBuilder:
             any_attributes=any_attributes,
             wildcards=wildcards,
             wrappers=wrappers,
+            ignored=ignored,
         )
 
     def build_vars(
@@ -380,10 +386,13 @@ class XmlVarBuilder:
             target_namespace: The namespace of the schema that declares the field
 
         Returns:
-            The field binding metadata instance.
+            The field binding metadata instance, or None if the field is ignored
+            and isn't for an element the parser has to skip.
         """
         xml_type = metadata.get("type", self.default_xml_type)
-        if xml_type == XmlType.IGNORE:
+        if xml_type == XmlType.IGNORE and not (
+            "name" in metadata or "namespace" in metadata
+        ):
             return None
 
         tokens = metadata.get("tokens", False)
@@ -579,7 +588,10 @@ class XmlVarBuilder:
         Returns:
             A tuple of supported namespaces.
         """
-        if xml_type in (XmlType.ELEMENT, XmlType.WILDCARD) and namespace is None:
+        if (
+            xml_type in (XmlType.ELEMENT, XmlType.WILDCARD, XmlType.IGNORE)
+            and namespace is None
+        ):
             namespace = parent_namespace
 
         if not namespace:

@@ -442,6 +442,20 @@ can't create the object.
 
 ```
 
+Add a `name`, a `namespace` or both to skip an element of an XML document. The parser
+fails on all the other unknown elements, and the skipped ones aren't written again.
+
+```python
+>>> @dataclass
+... class Root:
+...     known: int = field(metadata={"type": "Element"})
+...     big: None = field(default=None, metadata={"type": "Ignore", "name": "big"})
+...
+>>> parser.from_string("<Root><known>1</known><big><a>2</a></big></Root>", Root)
+Root(known=1, big=None)
+
+```
+
 ### `wrapper`
 
 The name of an element around the values, so it doesn't need its own class.

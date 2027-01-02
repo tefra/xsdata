@@ -5,9 +5,10 @@ from xsdata.codegen.mixins import RelativeHandlerInterface
 from xsdata.codegen.models import Attr, AttrType, Class
 from xsdata.codegen.utils import ClassUtils
 from xsdata.logger import logger
-from xsdata.models.enums import DataType, Tag
+from xsdata.models.enums import DataType, NamespaceType, Tag
 from xsdata.models.mixins import FACETS
 from xsdata.utils import collections
+from xsdata.utils.namespaces import clean_uri
 
 
 class ProcessAttributeTypes(RelativeHandlerInterface):
@@ -291,7 +292,8 @@ class ProcessAttributeTypes(RelativeHandlerInterface):
             1. Reset absent types with a warning
             3. Copy format restriction from an enumeration
             2. Copy attribute properties from a simple type
-            4. Set circular flag for the rest
+            4. Accept any content for the types the config filters leave out
+            5. Set circular flag for the rest
 
         Args:
             target: The target class instance
@@ -314,6 +316,8 @@ class ProcessAttributeTypes(RelativeHandlerInterface):
             attr_type.reference = source.ref
         elif not source.is_complex_type:
             self.copy_attribute_properties(source, target, attr, attr_type)
+        elif source.is_filtered:
+            self.filter_type(source, attr, attr_type)
         elif source.is_element and source.abstract:
             # Substitution groups with abstract elements are used like
             # placeholders and shouldn't be added as standalone fields.
@@ -323,6 +327,30 @@ class ProcessAttributeTypes(RelativeHandlerInterface):
                 attr.restrictions.nillable = True
 
             attr_type.reference = source.ref
+
+    @classmethod
+    def filter_type(cls, source: Class, attr: Attr, attr_type: AttrType) -> None:
+        """Accept any content for a class the config filters leave out.
+
+        A reference to an element becomes a wildcard of its namespace,
+        and a field with a complex type keeps its name.
+
+        Args:
+            source: The filtered class instance
+            attr: The attr instance
+            attr_type: The attr type instance
+        """
+        if attr_type.declaration or source.is_element:
+            namespace = source.target_namespace or NamespaceType.LOCAL_NS
+            attr.tag = Tag.ANY
+            attr.name = attr.local_name = f"@{clean_uri(namespace)}_element"
+            attr.namespace = namespace
+
+        attr.default = None
+        attr.fixed = False
+        for tp in attr.types:
+            cls.reset_attribute_type(tp)
+            tp.qname = str(DataType.ANY_TYPE)
 
     @classmethod
     def copy_attribute_properties(

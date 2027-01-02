@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" targetNamespace="urn:a" xmlns="urn:a" xmlns:geo="urn:geo" elementFormDefault="qualified">
+  <!-- The config filters leave out a namespace, the document stays complete: https://github.com/tefra/xsdata/pull/1502 -->
+  <xs:import namespace="urn:geo" schemaLocation="geo.xsd"/>
+  <xs:element name="unused" type="xs:string"/>
+  <xs:element name="root">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="place" type="place" maxOccurs="3"/>
+        <xs:element name="text" type="text"/>
+        <xs:element name="center" type="geo:pointType"/>
+        <xs:element name="area" type="area"/>
+        <xs:element name="legend">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element ref="geo:label"/>
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+      </xs:sequence>
+      <xs:attribute name="unit" type="geo:unit"/>
+    </xs:complexType>
+  </xs:element>
+  <xs:complexType name="place">
+    <xs:choice>
+      <xs:element name="name" type="xs:string"/>
+      <xs:element ref="geo:shape"/>
+    </xs:choice>
+  </xs:complexType>
+  <xs:complexType name="city">
+    <xs:complexContent>
+      <xs:extension base="place">
+        <xs:sequence>
+          <xs:element name="country" type="xs:string"/>
+        </xs:sequence>
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+  <xs:complexType name="text" mixed="true">
+    <xs:sequence>
+      <xs:element name="b" type="xs:string"/>
+      <xs:element ref="geo:label"/>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="area">
+    <xs:complexContent>
+      <xs:extension base="geo:shapeType">
+        <xs:sequence>
+          <xs:element name="size" type="xs:int"/>
+        </xs:sequence>
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+</xs:schema>

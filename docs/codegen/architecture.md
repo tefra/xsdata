@@ -93,6 +93,10 @@ graph LR
 
 API: [xsdata.codegen.validator.ClassValidator][]
 
+Then [MatchFilters][xsdata.codegen.handlers.MatchFilters] finds the classes the
+[filters](config.md#filter-settings) of the config refer to, while they still have the
+names of the schema.
+
 ### Analyze Classes
 
 The classes are wrapped in a [ClassContainer][xsdata.codegen.container.ClassContainer]

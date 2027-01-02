@@ -87,9 +87,10 @@ print(XmlSerializer().render(books, ns_map={"b": "urn:books"}))
 
 Coming from [zeep](https://xsdata.readthedocs.io/en/latest/guides/zeep/),
 [PyXB](https://xsdata.readthedocs.io/en/latest/guides/pyxb/),
-[generateDS](https://xsdata.readthedocs.io/en/latest/guides/generateds/) or
-[xmltodict](https://xsdata.readthedocs.io/en/latest/guides/xmltodict/)? There is a guide
-for each.
+[generateDS](https://xsdata.readthedocs.io/en/latest/guides/generateds/),
+[xmltodict](https://xsdata.readthedocs.io/en/latest/guides/xmltodict/) or
+[lxml.objectify](https://xsdata.readthedocs.io/en/latest/guides/lxml_objectify/)? There
+is a guide for each.
 
 ## Tested with real standards
 

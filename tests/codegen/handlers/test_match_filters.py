@@ -50,10 +50,21 @@ class MatchFiltersTests(FactoryTestCase):
         name = {"type": FilterType.CLASS, "name": "{b}Foo"}
         include = GeneratorFilter(action=FilterAction.INCLUDE, **name)
         exclude = GeneratorFilter(action=FilterAction.EXCLUDE, **name)
-        for filters in permutations((include, exclude, exclude)):
-            with self.subTest(actions=[x.action for x in filters]):
-                actions = self.run_filters(*filters)
-                self.assertEqual([None, None, exclude.action, None, None], actions)
+        ignore = GeneratorFilter(action=FilterAction.IGNORE, **name)
+        for other in (exclude, ignore):
+            for filters in permutations((include, other, other)):
+                with self.subTest(actions=[x.action for x in filters]):
+                    actions = self.run_filters(*filters)
+                    self.assertEqual([None, None, other.action, None, None], actions)
+
+        for filters in permutations((exclude, ignore)):
+            with self.assertRaises(CodegenError) as cm:
+                self.run_filters(*filters)
+
+            self.assertEqual(
+                "The filters exclude and ignore the same class", str(cm.exception)
+            )
+            self.assertEqual({"type": "{b}Foo"}, cm.exception.meta)
 
     def test_run_with_unknown_name(self) -> None:
         cases = {

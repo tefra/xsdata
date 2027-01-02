@@ -357,6 +357,24 @@ class FiltersTests(FactoryTestCase):
         )
         self.assertEqual(expected, result)
 
+    def test_field_definition_with_ignored_attr(self) -> None:
+        attr = AttrFactory.native(
+            DataType.ANY_TYPE, tag=Tag.IGNORED, name="a", namespace="foo"
+        )
+        attr.restrictions.min_occurs = 0
+        expected = (
+            "field(\n"
+            "        default=None,\n"
+            "        metadata={\n"
+            '            "type": "Ignore",\n'
+            '            "name": "a",\n'
+            '            "namespace": "foo",\n'
+            "        }\n"
+            "    )"
+        )
+        self.assertEqual(expected, self.filters.field_definition(self.obj, attr, "foo"))
+        self.assertEqual("None", self.filters.field_type(self.obj, attr))
+
     def test_field_metadata_with_required_tokens(self) -> None:
         attr = AttrFactory.element(
             restrictions=Restrictions(min_occurs=1, max_occurs=1, tokens=True)

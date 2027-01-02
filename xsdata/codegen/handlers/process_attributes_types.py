@@ -5,6 +5,7 @@ from xsdata.codegen.mixins import RelativeHandlerInterface
 from xsdata.codegen.models import Attr, AttrType, Class
 from xsdata.codegen.utils import ClassUtils
 from xsdata.logger import logger
+from xsdata.models.config import FilterAction
 from xsdata.models.enums import DataType, NamespaceType, Tag
 from xsdata.models.mixins import FACETS
 from xsdata.utils import collections
@@ -332,7 +333,9 @@ class ProcessAttributeTypes(RelativeHandlerInterface):
     def filter_type(cls, source: Class, attr: Attr, attr_type: AttrType) -> None:
         """Accept any content for a class the config filters leave out.
 
-        A reference to an element becomes a wildcard of its namespace,
+        If the class is ignored, the field only tells the parser what to skip,
+        unless it has more types, from an xs:alternative.
+        Otherwise, a reference to an element becomes a wildcard of its namespace,
         and a field with a complex type keeps its name.
 
         Args:
@@ -340,7 +343,9 @@ class ProcessAttributeTypes(RelativeHandlerInterface):
             attr: The attr instance
             attr_type: The attr type instance
         """
-        if attr_type.declaration or source.is_element:
+        if source.action is FilterAction.IGNORE and len(attr.types) == 1:
+            attr.tag = Tag.IGNORED
+        elif attr_type.declaration or source.is_element:
             namespace = source.target_namespace or NamespaceType.LOCAL_NS
             attr.tag = Tag.ANY
             attr.name = attr.local_name = f"@{clean_uri(namespace)}_element"

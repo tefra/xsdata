@@ -484,6 +484,15 @@ class Filters:
         if attr.is_prohibited:
             return {"type": XmlType.IGNORE}
 
+        if attr.is_ignored:
+            return self.filter_metadata(
+                {
+                    "type": XmlType.IGNORE,
+                    "name": attr.local_name,
+                    "namespace": attr.namespace,
+                }
+            )
+
         name = namespace = None
 
         if not attr.is_nameless and attr.local_name != self.field_name(
@@ -795,6 +804,9 @@ class Filters:
         """Generate type hints for the given attr."""
         if attr.is_prohibited:
             return self.imported("Any")
+
+        if attr.is_ignored:
+            return "None"
 
         if attr.tag == Tag.CHOICE:
             return self.compound_field_types(obj, attr)

@@ -456,6 +456,9 @@ Root(known=1, big=None)
 
 ```
 
+The generator writes these fields for the
+[filters](../codegen/config.md#filter-settings) with the action `ignore`.
+
 ### `wrapper`
 
 The name of an element around the values, so it doesn't need its own class.

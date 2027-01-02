@@ -399,12 +399,13 @@ class ProcessAttributeTypesTests(FactoryTestCase):
         self.assertEqual(0, len(target.attrs))
 
     def test_process_dependency_type_with_filtered_type(self) -> None:
-        exclude = FilterAction.EXCLUDE
+        exclude, ignore = FilterAction.EXCLUDE, FilterAction.IGNORE
         cases = (
             ("{a}b", Tag.ELEMENT, False, exclude, Tag.ANY, "@a_element", "a"),
             ("b", Tag.ELEMENT, False, exclude, Tag.ANY, "@local_element", "##local"),
             ("{a}b", Tag.COMPLEX_TYPE, True, exclude, Tag.ANY, "@a_element", "a"),
             ("{a}b", Tag.COMPLEX_TYPE, False, exclude, Tag.ELEMENT, "foo", "x"),
+            ("{a}b", Tag.ELEMENT, True, ignore, Tag.IGNORED, "foo", "x"),
         )
         for qname, tag, declaration, action, *expected in cases:
             with self.subTest(qname=qname, tag=tag, action=action):
@@ -433,7 +434,7 @@ class ProcessAttributeTypesTests(FactoryTestCase):
                 self.assertFalse(attr.fixed)
 
     def test_process_types_with_filtered_alternative(self) -> None:
-        for action in (FilterAction.EXCLUDE,):
+        for action in (FilterAction.EXCLUDE, FilterAction.IGNORE):
             with self.subTest(action=action):
                 kept, filtered = ClassFactory.list(
                     2, tag=Tag.COMPLEX_TYPE, status=Status.FLATTENED

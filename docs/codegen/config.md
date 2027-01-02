@@ -497,7 +497,7 @@ For example, this starts from the LIDO namespace and leaves out GML. It generate
 **Attributes**
 
 - `type`: What the name refers to `[class|namespace]`
-- `action`: What to do with it `[include|exclude]`
+- `action`: What to do with it `[include|exclude|ignore]`
 - `name`: The exact name in the schema, not the python one. If two namespaces have a
   class with the same name, pick one with `{namespace}name`
 
@@ -506,7 +506,8 @@ An operation has the name of its port type in front, like `InquiryService_AcctSr
 element and a type with the same name both match. A name that isn't in the schemas stops
 the generator.
 
-The order of the filters doesn't matter. `exclude` wins over `include`.
+The order of the filters doesn't matter. `exclude` and `ignore` win over `include`, and
+a class can't have both.
 
 ### `include`
 
@@ -547,8 +548,32 @@ together. Use [compound fields](#compoundfields) if their order matters.
 - An excluded class stays if another class extends it.
 - Attributes and simple types stay, like `xlink:href`.
 
-If one type of an `xs:alternative` is excluded, the whole field becomes `object` and
-keeps its content.
+If one type of an `xs:alternative` is excluded or ignored, the whole field becomes
+`object` and keeps its content.
 
 An `xsi:type` with the name of an excluded class fails with `Unknown property`, if the
 field has the type of a class that stays.
+
+### `ignore`
+
+Leave these classes out, and skip their elements in XML documents. It has the same rules
+as `exclude`, but the field only tells the parser what to skip, its value is always
+`None`:
+
+```python
+point: None = field(
+    default=None,
+    metadata={
+        "type": "Ignore",
+        "name": "Point",
+        "namespace": "http://www.opengis.net/gml",
+    },
+)
+```
+
+Other unknown elements still fail.
+
+!!! Warning
+
+    Use `ignore` only to read documents. The skipped elements aren't written again, so
+    the result is incomplete, and invalid if the schema requires them.

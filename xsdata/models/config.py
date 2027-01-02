@@ -155,10 +155,12 @@ class FilterAction(Enum):
     Attributes:
         INCLUDE: include: start from the class, and generate what it needs
         EXCLUDE: exclude: leave the class out, its fields accept any content
+        IGNORE: ignore: leave the class out, the parser skips its elements
     """
 
     INCLUDE = "include"
     EXCLUDE = "exclude"
+    IGNORE = "ignore"
 
 
 @dataclass

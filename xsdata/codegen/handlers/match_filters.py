@@ -3,7 +3,7 @@ from collections import defaultdict
 from xsdata.codegen.exceptions import CodegenError
 from xsdata.codegen.mixins import ContainerHandlerInterface
 from xsdata.codegen.models import Class
-from xsdata.models.config import FilterType
+from xsdata.models.config import FilterAction, FilterType
 from xsdata.utils import text
 
 
@@ -17,10 +17,11 @@ class MatchFilters(ContainerHandlerInterface):
     __slots__ = ()
 
     def run(self) -> None:
-        """Match every filter, exclude wins over include in any order.
+        """Match every filter, the other actions win over include in any order.
 
         Raises:
-            CodegenError: If a filter matches nothing.
+            CodegenError: If a filter matches nothing, or if a class is both
+                excluded and ignored.
         """
         names: dict[str, list[Class]] = defaultdict(list)
         namespaces: dict[str, list[Class]] = defaultdict(list)
@@ -43,3 +44,7 @@ class MatchFilters(ContainerHandlerInterface):
             for obj in classes[item.name]:
                 if not obj.is_filtered:
                     obj.action = item.action
+                elif item.action not in (FilterAction.INCLUDE, obj.action):
+                    raise CodegenError(
+                        "The filters exclude and ignore the same class", type=obj.qname
+                    )

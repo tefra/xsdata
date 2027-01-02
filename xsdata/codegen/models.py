@@ -25,6 +25,7 @@ xml_type_map = {
     Tag.ATTRIBUTE: XmlType.ATTRIBUTE,
     Tag.CHOICE: XmlType.ELEMENTS,
     Tag.ELEMENT: XmlType.ELEMENT,
+    Tag.IGNORED: XmlType.IGNORE,
 }
 
 GLOBAL_TYPES = (
@@ -440,6 +441,11 @@ class Attr(CodegenModel):
         return self.restrictions.tokens is True
 
     @property
+    def is_ignored(self) -> bool:
+        """Return whether the parser skips this attr."""
+        return self.tag == Tag.IGNORED
+
+    @property
     def is_wildcard(self) -> bool:
         """Return whether this attr supports any content."""
         return self.tag in (Tag.ANY_ATTRIBUTE, Tag.ANY)
@@ -608,7 +614,7 @@ class Class(CodegenModel):
     @property
     def is_filtered(self) -> bool:
         """Return whether the filters of the config leave this class out."""
-        return self.action is FilterAction.EXCLUDE
+        return self.action in (FilterAction.EXCLUDE, FilterAction.IGNORE)
 
     @property
     def target_namespace(self) -> str | None:

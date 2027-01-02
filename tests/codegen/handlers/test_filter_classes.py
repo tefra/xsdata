@@ -79,7 +79,7 @@ class FilterClassesTests(FactoryTestCase):
         grandchild.action = FilterAction.EXCLUDE
         self.assertEqual([base, child, used], self.handler.filter_all_globals())
 
-        base.action = FilterAction.EXCLUDE
+        base.action = FilterAction.IGNORE
         with self.assertRaises(CodegenError) as cm:
             self.handler.run()
 

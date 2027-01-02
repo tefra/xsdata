@@ -81,6 +81,19 @@ xsdata generate schemas --recursive
 Pin the versions of xsdata and ruff, other versions can write different code. If you
 change the schemas or the models by hand, add those steps to the script too.
 
+To notice in CI when the models are out of date, run the script and compare the result
+with the commit. Here the script is `generate.sh` and the models are in `shop`:
+
+```console
+$ sh generate.sh
+$ git add shop
+$ git diff --cached --exit-code -- shop
+```
+
+The last command prints the differences and fails if there are any. To notice models
+that are no longer generated, delete the folder at the start of the script, unless it
+has code you wrote by hand.
+
 ## Cache and debug
 
 The `--cache` flag saves the parsed sources in `~/.cache/xsdata` and loads them from

@@ -239,9 +239,11 @@ class ValidateAttributesOverridesTests(FactoryTestCase):
         attr_a.restrictions.max_occurs = 10
         attr_b.restrictions.min_occurs = None
         attr_b.restrictions.max_occurs = None
+        attr_b.accepts_none = True
         with self.assertLogs(logger, "WARNING") as logs:
             self.processor.validate_override(target, attr_a, attr_b)
         self.assertEqual(sys.maxsize, attr_b.restrictions.max_occurs)
+        self.assertFalse(attr_b.accepts_none)
         self.assertIn(
             f"Field `{attr_b.parent}::{attr_b.name}` is a list because its child "
             f"`{target.qname}` allows many values",
@@ -254,9 +256,11 @@ class ValidateAttributesOverridesTests(FactoryTestCase):
         attr_a.restrictions.max_occurs = 1
         attr_b.restrictions.min_occurs = 0
         attr_b.restrictions.max_occurs = 2
+        attr_a.accepts_none = True
         with self.assertLogs(logger, "WARNING") as logs:
             self.processor.validate_override(target, attr_a, attr_b)
         self.assertEqual(2, attr_a.restrictions.max_occurs)
+        self.assertFalse(attr_a.accepts_none)
         self.assertIn(
             f"Field `{target.name}::{attr_a.name}` is a list because its parent "
             f"`{attr_b.parent}` allows many values",

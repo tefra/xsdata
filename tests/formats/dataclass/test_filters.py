@@ -413,6 +413,9 @@ class FiltersTests(FactoryTestCase):
         attr.restrictions.min_occurs = 0
         self.assertEqual(None, self.filters.field_default_value(attr))
 
+        attr.restrictions.max_occurs = 2
+        self.assertEqual("list[str | None]", self.filters.field_type(self.obj, attr))
+
     def test_field_default_value_with_type_str(self) -> None:
         attr = AttrFactory.create(types=[type_str], default="foo")
         self.assertEqual("'foo'", self.filters.field_default_value(attr))

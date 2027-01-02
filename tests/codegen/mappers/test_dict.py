@@ -93,6 +93,23 @@ class DictMapperTests(FactoryTestCase):
         self.assertEqual(expected, target.attrs[0])
         self.assertEqual(restrictions, target.attrs[0].restrictions)
 
+    def test_build_class_with_empty_strings_and_none(self) -> None:
+        for values, expected, optional, accepts_none in (
+            ([1, ""], "string", False, False),
+            ([""], "string", False, False),
+            ([1, None], "short", True, False),
+            ([[1], None], "short", True, False),
+            ([[1, None]], "short", False, True),
+            ([[1], [None]], "short", True, True),
+            ([[{"b": 1}, None]], "a", False, True),
+        ):
+            with self.subTest(values=values):
+                classes = [DictMapper.build_class({"a": x}, "root") for x in values]
+                attr = ClassUtils.reduce_classes(classes)[0].attrs[0]
+                self.assertEqual([expected], [tp.name for tp in attr.types])
+                self.assertEqual(optional, attr.is_optional)
+                self.assertEqual(accepts_none, attr.accepts_none)
+
     def test_build_class_attribute_from_dict(self) -> None:
         target = ClassFactory.create()
         data = {"sub1": 1, "sub2": "value", "sub3": None}

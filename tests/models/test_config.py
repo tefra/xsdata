@@ -64,6 +64,7 @@ class GeneratorConfigTests(TestCase):
             '    <Substitution type="class" search="(.*)Class$" replace="\\1Type"/>\n'
             "  </Substitutions>\n"
             "  <Extensions/>\n"
+            "  <Filters/>\n"
             "</Config>\n"
         )
         self.assertEqual(expected, file_path.read_text())
@@ -112,6 +113,7 @@ class GeneratorConfigTests(TestCase):
             "  </Conventions>\n"
             "  <Substitutions/>\n"
             "  <Extensions/>\n"
+            "  <Filters/>\n"
             "</Config>\n"
         )
         self.assertEqual(expected, file_path.read_text())
@@ -141,6 +143,11 @@ class GeneratorConfigTests(TestCase):
                 "mismatched tag: line 1",
             ),
             "no namespace": ("<Config/>", "Root element `Config` doesn't match"),
+            "filter without a name": (
+                f"<Config {namespace}><Filters>"
+                '<Filter type="class" action="include"/></Filters></Config>',
+                "name",
+            ),
         }
         file_path = Path(self.enterContext(tempfile.TemporaryDirectory()), "file")
         for name, (source, message) in cases.items():

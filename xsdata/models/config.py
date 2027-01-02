@@ -137,6 +137,32 @@ class ExtensionType(Enum):
     DECORATOR = "decorator"
 
 
+class FilterType(Enum):
+    """Filter type enumeration.
+
+    Attributes:
+        CLASS: class
+        NAMESPACE: namespace
+    """
+
+    CLASS = "class"
+    NAMESPACE = "namespace"
+
+
+class FilterAction(Enum):
+    """Filter action enumeration.
+
+    Attributes:
+        INCLUDE: include: start from the class, and generate what it needs
+        EXCLUDE: exclude: leave the class out, its fields accept any content
+        IGNORE: ignore: leave the class out, the parser skips its elements
+    """
+
+    INCLUDE = "include"
+    EXCLUDE = "exclude"
+    IGNORE = "ignore"
+
+
 @dataclass
 class OutputFormat:
     """Output format model representation.
@@ -437,6 +463,21 @@ class GeneratorExtension:
 
 
 @dataclass
+class GeneratorFilter:
+    """Generator filter model representation.
+
+    Args:
+        type: Whether the name is from a class or a namespace
+        action: What to do with the classes that match
+        name: The name in the schema, with an optional `{namespace}` for classes
+    """
+
+    type: FilterType = field(metadata={"type": "Attribute", "required": True})
+    action: FilterAction = field(metadata={"type": "Attribute", "required": True})
+    name: str = field(metadata={"type": "Attribute", "required": True})
+
+
+@dataclass
 class GeneratorSubstitutions:
     """Generator substitutions model representation.
 
@@ -471,6 +512,22 @@ class GeneratorExtensions:
 
 
 @dataclass
+class GeneratorFilters:
+    """Generator filters model representation.
+
+    Choose the classes to generate. The order of the filters
+    doesn't matter.
+
+    Args:
+        filter: The list of filter instances
+    """
+
+    filter: list[GeneratorFilter] = field(
+        default_factory=list, metadata={"type": "Element"}
+    )
+
+
+@dataclass
 class GeneratorConfig:
     """Generator configuration model representation.
 
@@ -480,6 +537,7 @@ class GeneratorConfig:
         substitutions: Search and replace substitutions for
             classes, fields, packages and modules names.
         extensions: Generator custom base classes and decorators for classes.
+        filters: The classes and namespaces to generate or leave out
 
     Attributes:
         version: The xsdata version number the config was created/updated
@@ -503,6 +561,9 @@ class GeneratorConfig:
     )
     extensions: GeneratorExtensions = field(
         default_factory=GeneratorExtensions, metadata={"type": "Element"}
+    )
+    filters: GeneratorFilters = field(
+        default_factory=GeneratorFilters, metadata={"type": "Element"}
     )
 
     @classmethod

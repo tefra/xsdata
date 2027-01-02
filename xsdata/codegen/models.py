@@ -13,6 +13,7 @@ from xsdata.codegen.patterns import translate
 from xsdata.formats.converter import converter
 from xsdata.formats.dataclass.models.elements import XmlType
 from xsdata.logger import logger
+from xsdata.models.config import FilterAction
 from xsdata.models.enums import DataType, Namespace, Tag
 from xsdata.models.mixins import FACETS, ElementBase
 from xsdata.utils import namespaces, text
@@ -24,6 +25,7 @@ xml_type_map = {
     Tag.ATTRIBUTE: XmlType.ATTRIBUTE,
     Tag.CHOICE: XmlType.ELEMENTS,
     Tag.ELEMENT: XmlType.ELEMENT,
+    Tag.IGNORED: XmlType.IGNORE,
 }
 
 GLOBAL_TYPES = (
@@ -439,6 +441,11 @@ class Attr(CodegenModel):
         return self.restrictions.tokens is True
 
     @property
+    def is_ignored(self) -> bool:
+        """Return whether the parser skips this attr."""
+        return self.tag == Tag.IGNORED
+
+    @property
     def is_wildcard(self) -> bool:
         """Return whether this attr supports any content."""
         return self.tag in (Tag.ANY_ATTRIBUTE, Tag.ANY)
@@ -550,6 +557,7 @@ class Class(CodegenModel):
         parent: The parent outer class
         content: The places of all the elements in the class content by attr key
         accepts_nil: Specifies whether a nillable element uses this class
+        action: The action of the config filters that match this class
 
     Attributes:
         ref: The number the types use to reference this class
@@ -580,6 +588,7 @@ class Class(CodegenModel):
     parent: Optional["Class"] = field(default=None, compare=False)
     content: dict[str, list[Place]] = field(default_factory=dict, compare=False)
     accepts_nil: bool = field(default=False, compare=False)
+    action: FilterAction | None = field(default=None, compare=False)
     ref: int = field(default_factory=unique_id, init=False, compare=False, repr=False)
 
     def clone_nested(self) -> None:
@@ -601,6 +610,11 @@ class Class(CodegenModel):
     def slug(self) -> str:
         """Return a slugified version of the class name."""
         return text.alnum(self.name)
+
+    @property
+    def is_filtered(self) -> bool:
+        """Return whether the filters of the config leave this class out."""
+        return self.action in (FilterAction.EXCLUDE, FilterAction.IGNORE)
 
     @property
     def target_namespace(self) -> str | None:

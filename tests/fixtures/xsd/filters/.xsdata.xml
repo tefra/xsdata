@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Config xmlns="http://pypi.org/project/xsdata">
+  <Filters>
+    <Filter type="class" action="include" name="root"/>
+    <Filter type="namespace" action="exclude" name="urn:geo"/>
+  </Filters>
+</Config>

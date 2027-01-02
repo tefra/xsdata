@@ -1,10 +1,21 @@
 from unittest import mock
 
 from xsdata.codegen.container import ClassContainer
+from xsdata.codegen.exceptions import CodegenError
 from xsdata.codegen.handlers import FilterClasses
-from xsdata.models.config import GeneratorConfig
+from xsdata.models.config import (
+    FilterAction,
+    FilterType,
+    GeneratorConfig,
+    GeneratorFilter,
+)
 from xsdata.models.enums import Tag
-from xsdata.utils.testing import AttrFactory, ClassFactory, FactoryTestCase
+from xsdata.utils.testing import (
+    AttrFactory,
+    ClassFactory,
+    ExtensionFactory,
+    FactoryTestCase,
+)
 
 
 class FilterClassesTests(FactoryTestCase):
@@ -38,6 +49,41 @@ class FilterClassesTests(FactoryTestCase):
         self.container.extend([unused, used, nested])
         self.handler.run()
         self.assertEqual(expected, list(self.container))
+
+    def test_filter_all_globals_with_actions(self) -> None:
+        classes = ClassFactory.list(6, tag=Tag.COMPLEX_TYPE)
+        base, child, middle, grandchild, used, unused = classes
+        element = ClassFactory.create(tag=Tag.ELEMENT)
+        bases = ((child, base), (middle, base), (grandchild, middle), (element, base))
+        for obj, parent in bases:
+            extension = ExtensionFactory.reference(parent.qname)
+            extension.type.reference = parent.ref
+            obj.extensions.append(extension)
+
+        child.attrs.append(AttrFactory.reference(used.qname, reference=used.ref))
+        self.container.extend([*classes, element])
+
+        unused.action = FilterAction.EXCLUDE
+        actual = self.handler.filter_all_globals()
+        self.assertEqual([base, child, middle, grandchild, used, element], actual)
+
+        unused.action = None
+        middle.action = FilterAction.EXCLUDE
+        base.action = FilterAction.INCLUDE
+        self.container.config.filters.filter.append(
+            GeneratorFilter(FilterType.CLASS, FilterAction.INCLUDE, base.name)
+        )
+        actual = self.handler.filter_all_globals()
+        self.assertEqual([base, child, middle, grandchild, used], actual)
+
+        grandchild.action = FilterAction.EXCLUDE
+        self.assertEqual([base, child, used], self.handler.filter_all_globals())
+
+        base.action = FilterAction.IGNORE
+        with self.assertRaises(CodegenError) as cm:
+            self.handler.run()
+
+        self.assertEqual("The filters leave no classes to generate", str(cm.exception))
 
     @mock.patch("xsdata.codegen.handlers.filter_classes.logger.warning")
     def test_run_with_no_global_types(self, mock_warning) -> None:

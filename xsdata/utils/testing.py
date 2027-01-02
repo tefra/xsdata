@@ -506,6 +506,7 @@ class XmlMetaFactory(Factory):
             attributes=attributes,
             any_attributes=any_attributes,
             wrappers={},
+            ignored=set(),
         )
 
 

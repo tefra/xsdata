@@ -4,7 +4,7 @@ from xsdata.codegen.container import ClassContainer
 from xsdata.codegen.handlers import ProcessAttributeTypes
 from xsdata.codegen.models import AttrType, Restrictions, Status
 from xsdata.codegen.utils import ClassUtils
-from xsdata.models.config import GeneratorConfig
+from xsdata.models.config import FilterAction, GeneratorConfig
 from xsdata.models.enums import DataType, Tag
 from xsdata.utils.testing import (
     AttrFactory,
@@ -397,6 +397,58 @@ class ProcessAttributeTypesTests(FactoryTestCase):
         self.assertEqual(1, len(target.attrs))
         self.processor.process_dependency_type(target, attr, attr_type)
         self.assertEqual(0, len(target.attrs))
+
+    def test_process_dependency_type_with_filtered_type(self) -> None:
+        exclude, ignore = FilterAction.EXCLUDE, FilterAction.IGNORE
+        cases = (
+            ("{a}b", Tag.ELEMENT, False, exclude, Tag.ANY, "@a_element", "a"),
+            ("b", Tag.ELEMENT, False, exclude, Tag.ANY, "@local_element", "##local"),
+            ("{a}b", Tag.COMPLEX_TYPE, True, exclude, Tag.ANY, "@a_element", "a"),
+            ("{a}b", Tag.COMPLEX_TYPE, False, exclude, Tag.ELEMENT, "foo", "x"),
+            ("{a}b", Tag.ELEMENT, True, ignore, Tag.IGNORED, "foo", "x"),
+        )
+        for qname, tag, declaration, action, *expected in cases:
+            with self.subTest(qname=qname, tag=tag, action=action):
+                source = ClassFactory.create(
+                    qname=qname, tag=tag, action=action, status=Status.FLATTENED
+                )
+                self.processor.container.set([source])
+                attr_type = AttrType(qname, declaration=declaration)
+                attr = AttrFactory.create(
+                    types=[attr_type],
+                    tag=Tag.ELEMENT,
+                    name="foo",
+                    namespace="x",
+                    default="1",
+                    fixed=True,
+                )
+                target = ClassFactory.create(attrs=[attr])
+                self.processor.process_dependency_type(target, attr, attr_type)
+
+                self.assertEqual(expected, [attr.tag, attr.name, attr.namespace])
+                self.assertEqual(attr.name, attr.local_name)
+                self.assertEqual(
+                    [AttrTypeFactory.native(DataType.ANY_TYPE)], attr.types
+                )
+                self.assertIsNone(attr.default)
+                self.assertFalse(attr.fixed)
+
+    def test_process_types_with_filtered_alternative(self) -> None:
+        for action in (FilterAction.EXCLUDE, FilterAction.IGNORE):
+            with self.subTest(action=action):
+                kept, filtered = ClassFactory.list(
+                    2, tag=Tag.COMPLEX_TYPE, status=Status.FLATTENED
+                )
+                filtered.action = action
+                self.processor.container.set([kept, filtered])
+                types = [AttrType(kept.qname), AttrType(filtered.qname)]
+                attr = AttrFactory.create(tag=Tag.ELEMENT, types=types)
+                self.processor.process_types(ClassFactory.create(attrs=[attr]), attr)
+
+                self.assertEqual(Tag.ELEMENT, attr.tag)
+                self.assertEqual(
+                    [AttrTypeFactory.native(DataType.ANY_TYPE)], attr.types
+                )
 
     @mock.patch.object(ProcessAttributeTypes, "update_restrictions")
     @mock.patch.object(ProcessAttributeTypes, "copy_attribute_properties")

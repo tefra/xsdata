@@ -14,6 +14,7 @@ from xsdata.codegen.handlers import (
     FlattenAlternatives,
     FlattenAttributeGroups,
     FlattenClassExtensions,
+    MatchFilters,
     MergeAttributes,
     MergeDuplicateClasses,
     MergeUnionEnumerations,
@@ -187,6 +188,7 @@ class ClassContainer:
     def process(self) -> None:
         """Run the processor and filter steps."""
         self.validate_classes()
+        self.match_filters()
         self.process_classes(Steps.UNGROUP)
         self.remove_groups()
         self.process_classes(Steps.FLATTEN)
@@ -201,6 +203,11 @@ class ClassContainer:
         """Merge redefined classes."""
         with stopwatch("ClassValidator"):
             ClassValidator(self).process()
+
+    def match_filters(self) -> None:
+        """Find the classes the filters of the config refer to."""
+        with stopwatch(MatchFilters.__name__):
+            MatchFilters(self).run()
 
     def process_classes(self, step: int) -> None:
         """Run the given step processors for all classes.

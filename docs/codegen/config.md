@@ -478,3 +478,102 @@ from my_project.decorators import register
 class Cores:
     ...
 ```
+
+## Filter Settings
+
+Schemas often bring a lot more than you need, like all of GML for a few coordinates.
+With filters you choose what to generate.
+
+For example, this starts from the LIDO namespace and leaves out GML. It generates about
+5,300 lines instead of 42,700:
+
+```xml
+<Filters>
+    <Filter type="namespace" action="include" name="http://www.lido-schema.org"/>
+    <Filter type="namespace" action="exclude" name="http://www.opengis.net/gml"/>
+</Filters>
+```
+
+**Attributes**
+
+- `type`: What the name refers to `[class|namespace]`
+- `action`: What to do with it `[include|exclude|ignore]`
+- `name`: The exact name in the schema, not the python one. If two namespaces have a
+  class with the same name, pick one with `{namespace}name`
+
+Only elements, complex types and SOAP operations of the top level have a name to filter.
+An operation has the name of its port type in front, like `InquiryService_AcctSrch`. An
+element and a type with the same name both match. A name that isn't in the schemas stops
+the generator.
+
+The order of the filters doesn't matter. `exclude` and `ignore` win over `include`, and
+a class can't have both.
+
+### `include`
+
+Start from these classes, and generate everything they need. Their subclasses are
+generated too, because a document can use them with `xsi:type`. Without any `include`,
+the generator starts from all classes.
+
+Simple types, like enumerations, are only generated if one of these classes uses them.
+No filter can add the unused ones, also not an `include` of their namespace.
+
+```xml
+<Filter type="class" action="include" name="InquiryService_AcctSrch"/>
+```
+
+### `exclude`
+
+Leave these classes out, and keep their content in generic objects. Nothing gets lost
+when you write the document again, but the excluded elements of a namespace are written
+together. Use [compound fields](#compoundfields) if their order matters.
+
+```xml
+<Filter type="namespace" action="exclude" name="http://www.opengis.net/gml"/>
+```
+
+- A reference to an excluded element becomes a [wildcard](../models/fields.md#wildcard):
+
+  ```python
+  gml_element: object | None = field(
+      default=None,
+      metadata={
+          "type": "Wildcard",
+          "namespace": "http://www.opengis.net/gml",
+      },
+  )
+  ```
+
+- A field with an excluded type keeps its name, and its type becomes `object`.
+- An excluded class stays if another class extends it.
+- Attributes and simple types stay, like `xlink:href`.
+
+If one type of an `xs:alternative` is excluded or ignored, the whole field becomes
+`object` and keeps its content.
+
+An `xsi:type` with the name of an excluded class fails with `Unknown property`, if the
+field has the type of a class that stays.
+
+### `ignore`
+
+Leave these classes out, and skip their elements in XML documents. It has the same rules
+as `exclude`, but the field only tells the parser what to skip, its value is always
+`None`:
+
+```python
+point: None = field(
+    default=None,
+    metadata={
+        "type": "Ignore",
+        "name": "Point",
+        "namespace": "http://www.opengis.net/gml",
+    },
+)
+```
+
+Other unknown elements still fail.
+
+!!! Warning
+
+    Use `ignore` only to read documents. The skipped elements aren't written again, so
+    the result is incomplete, and invalid if the schema requires them.

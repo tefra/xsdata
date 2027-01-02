@@ -26,7 +26,7 @@ class ProcessMixedContentClass(HandlerInterface):
         attrs = []
         choices = []
         for attr in target.attrs.copy():
-            if attr.is_attribute:
+            if attr.is_attribute or attr.is_ignored:
                 attrs.append(attr)
             elif attr.xml_type and not attr.is_any_type:
                 choice = attr.clone()

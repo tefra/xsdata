@@ -285,6 +285,7 @@ class Tag:
     EXTENSION = "Extension"
     FIELD = "Field"
     GROUP = "Group"
+    IGNORED = "Ignored"
     IMPORT = "Import"
     INCLUDE = "Include"
     KEY = "Key"

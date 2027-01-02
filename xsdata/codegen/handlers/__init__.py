@@ -11,6 +11,7 @@ from .filter_classes import FilterClasses
 from .flatten_alternatives import FlattenAlternatives
 from .flatten_attribute_groups import FlattenAttributeGroups
 from .flatten_class_extensions import FlattenClassExtensions
+from .match_filters import MatchFilters
 from .merge_attributes import MergeAttributes
 from .merge_duplicate_classes import MergeDuplicateClasses
 from .merge_union_enumerations import MergeUnionEnumerations
@@ -42,6 +43,7 @@ __all__ = [
     "FlattenAlternatives",
     "FlattenAttributeGroups",
     "FlattenClassExtensions",
+    "MatchFilters",
     "MergeAttributes",
     "MergeDuplicateClasses",
     "MergeUnionEnumerations",
